@@ -4,5 +4,21 @@
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f1f5f9",
-  "theme_color": "#075aa8"
+  "theme_color": "#075aa8",
+  "id": "./",
+  "scope": "./",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }

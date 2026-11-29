@@ -51,7 +51,12 @@ Deno.serve(async req => {
 
    const { data, error } = await admin.auth.admin.inviteUserByEmail(
     body.email.trim(),
-    { data: { full_name: body.name.trim() } }
+    {
+     data: { full_name: body.name.trim() },
+     ...(new URL(url).hostname === 'nrysdyykkqpsxefmoibt.supabase.co'
+      ? { redirectTo: 'https://cherrydale-employee-test.zts7tw2wgw.workers.dev/' }
+      : {})
+    }
    );
 
    if (error) return respond({ error: error.message }, 400);

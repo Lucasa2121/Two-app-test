@@ -1,0 +1,163 @@
+'use strict';
+const byId = id => document.getElementById(id);
+const client = window.cherrydaleClient;
+let account = null;
+let currentView = null;
+let revision = 0;
+let signingIn = false;
+let undoTimer;
+let deadline = 0;
+
+let passwordPromptShown = false;
+const passwordDialog = byId('passwordDialog');
+function openPassword(){
+ if(!account || passwordDialog.open) return;
+ passwordPromptShown = true;
+ byId('passwordForm').reset();
+ byId('passwordForm').hidden = false;
+ byId('passwordStatus').textContent = '';
+ passwordDialog.showModal();
+}
+byId('openPassword').onclick = openPassword;
+byId('closePassword').onclick = () => passwordDialog.close();
+passwordDialog.addEventListener('close', () => byId('passwordForm').reset());
+passwordDialog.addEventListener('cancel', e => { if(byId('savePassword').disabled) e.preventDefault(); });
+byId('passwordForm').onsubmit = async e => {
+ e.preventDefault();
+ const status = byId('passwordStatus');
+ const save = byId('savePassword');
+ if(save.disabled || !account) return;
+ const owner = account.user_id;
+ if(byId('newPassword').value !== byId('confirmPassword').value){
+  status.textContent = 'The passwords must match.';
+  return;
+ }
+ save.disabled = byId('closePassword').disabled = true;
+ status.textContent = 'Saving…';
+ try{
+  const {data,error} = await client.auth.getUser();
+  if(error || data.user?.id !== owner || account?.user_id !== owner) throw Error('Your session changed. Sign in again.');
+  const result = await client.auth.updateUser({password:byId('newPassword').value});
+  if(result.error) throw result.error;
+  byId('passwordForm').reset();
+  byId('passwordForm').hidden = true;
+  status.textContent = 'Password saved. Use your email and password the next time you sign in.';
+ }catch(error){status.textContent = error.message || 'Could not save the password. Try again.';}
+ finally{save.disabled = byId('closePassword').disabled = false;}
+};
+
+function lock() {
+  if (passwordDialog.open) passwordDialog.close();
+  revision++;
+  account = currentView = null;
+  clearInterval(undoTimer);
+  deadline = 0;
+  byId('shiftUndo').hidden = true;
+  byId('dashboard').removeAttribute('src');
+  byId('app').style.display = 'none';
+  byId('signout').style.display = 'none';
+  byId('login').style.display = 'block';
+}
+
+async function route(requested) {
+  const version = ++revision;
+  try {
+    const {data: {user}, error} = await client.auth.getUser();
+    if (version !== revision) return;
+    if (!user || error) { lock(); return; }
+    if (account && user.id !== account.user_id) { lock(); return route(); }
+    const profile = await client.from('team_profiles').select('user_id,role,active')
+      .eq('user_id', user.id).single();
+    if (version !== revision) return;
+    if (profile.error || !profile.data?.active || !['employee','admin'].includes(profile.data.role))
+      throw Error('Your dashboard is unavailable. Contact Management to verify access.');
+    account = profile.data;
+    const admin = account.role === 'admin';
+    const view = admin ? requested || currentView || 'management' : 'employee';
+    byId('login').style.display = 'none';
+    byId('app').style.display = 'block';
+    byId('signout').style.display = 'inline-block';
+    byId('switcher').style.display = admin ? 'flex' : 'none';
+    byId('dashboardTitle').textContent = view === 'management' ? 'Management Dashboard' : 'My Employee Dashboard';
+    if (view !== currentView) {
+      currentView = view;
+      byId('dashboard').src = view === 'management' ? './admin.html' : './employee.html';
+    }
+    if (openedFromEmail && !passwordPromptShown) openPassword();
+    return account;
+  } catch (err) {
+    if (version === revision) { lock(); byId('loginError').textContent = err.message; }
+  }
+}
+
+function undoStatus(message, canUndo = false) {
+  byId('shiftUndo').hidden = false;
+  byId('shiftUndoMessage').textContent = message;
+  byId('undoShift').hidden = !canUndo;
+}
+
+async function logOnLogin(owner) {
+  const {data,error} = await client.rpc('log_my_shift');
+  if (owner !== account?.user_id) return;
+  if (error) { undoStatus('Shift logging could not be confirmed. ' + error.message); return; }
+  deadline = Date.parse(data?.undo_deadline);
+  clearInterval(undoTimer);
+  function tick() {
+    const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    undoStatus(seconds ? 'Shift logged. Undo within ' + seconds + ' seconds.' : 'Today’s shift is recorded.', seconds > 0);
+    if (!seconds) clearInterval(undoTimer);
+  }
+  undoTimer = setInterval(tick, 250);
+  tick();
+  byId('dashboard').contentWindow?.dispatchEvent(new Event('shiftchange'));
+}
+
+byId('loginForm').onsubmit = async event => {
+  event.preventDefault();
+  if (signingIn || !client) return;
+  signingIn = true;
+  const button = event.currentTarget.querySelector('button');
+  const shouldLog = byId('loginShift').checked;
+  button.disabled = true;
+  byId('loginError').textContent = '';
+  try {
+    const {data,error} = await client.auth.signInWithPassword({email:byId('email').value.trim(),password:byId('password').value});
+    if (error) throw Error('Sign-in failed. Check your credentials.');
+    byId('password').value = '';
+    byId('loginShift').checked = false;
+    const verified = await route();
+    if (shouldLog && verified?.user_id === data.user.id) await logOnLogin(data.user.id);
+  } catch (err) { byId('loginError').textContent = err.message; }
+  finally { signingIn = false; button.disabled = false; }
+};
+byId('undoShift').onclick = async () => {
+  const owner = account?.user_id;
+  byId('undoShift').disabled = true;
+  try {
+    const {data,error} = await client.rpc('undo_my_shift');
+    if (owner !== account?.user_id) return;
+    clearInterval(undoTimer);
+    undoStatus(data && !error ? 'Shift log undone.' : 'Undo could not be confirmed. Check your shift history.');
+    byId('dashboard').contentWindow?.dispatchEvent(new Event('shiftchange'));
+  } finally { byId('undoShift').disabled = false; }
+};
+byId('signout').onclick = async () => {
+  lock();
+  const {error} = await client.auth.signOut({scope:'local'});
+  if (error) byId('loginError').textContent = 'Sign-out could not be confirmed. Please retry.';
+};
+byId('managementButton').onclick = () => route('management');
+byId('employeeButton').onclick = () => route('employee');
+if (client) {
+  const recheck = () => { if (!signingIn) void route(); };
+  client.auth.onAuthStateChange((event,session) => {
+    if (event === 'SIGNED_OUT') lock();
+    else if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
+      if (account && account.user_id !== session?.user?.id) lock();
+      setTimeout(recheck,0);
+    }
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) recheck(); });
+  window.addEventListener('pageshow', e => { if (e.persisted) recheck(); });
+  void route();
+} else byId('loginError').textContent = 'Sign-in service unavailable. Check your connection and reload.';

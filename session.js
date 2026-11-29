@@ -1,0 +1,28 @@
+const openedFromEmail = ['invite', 'signup', 'magiclink', 'recovery'].includes(new URLSearchParams(location.hash.slice(1)).get('type'));
+// Embedded dashboards use the shell's authenticated client. Direct links still work.
+const testProjectUrl = 'https://nrysdyykkqpsxefmoibt.supabase.co';
+const testPublishableKey = 'sb_publishable_wfZmj5HeN1gbmlAYIBR8tw_M1GEH1Hk';
+window.cherrydaleClient = (() => {
+  if (window.parent !== window && document.referrer &&
+      new URL(document.referrer).origin === location.origin && window.parent.cherrydaleClient) {
+    return window.parent.cherrydaleClient;
+  }
+  return window.supabase?.createClient(testProjectUrl, testPublishableKey) ?? null;
+})();
+
+function storeDay(date = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).format(date);
+}
+
+// In a standalone dashboard, discard the entire view when a different account signs in.
+function watchDashboardSession(client, owner, lock) {
+  const {data} = client.auth.onAuthStateChange((event, session) => {
+    if (owner() && (event === 'SIGNED_OUT' || session?.user?.id !== owner())) {
+      lock();
+      setTimeout(() => location.reload(), 0);
+    }
+  });
+  window.addEventListener('pagehide', () => data.subscription.unsubscribe(), {once:true});
+}
