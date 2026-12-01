@@ -47,6 +47,7 @@ byId('passwordForm').onsubmit = async e => {
 };
 
 function lock() {
+  document.body.classList.remove('dashboard-open');
   if (passwordDialog.open) passwordDialog.close();
   revision++;
   account = currentView = null;
@@ -72,6 +73,7 @@ async function route(requested) {
     if (profile.error || !profile.data?.active || !['employee','admin'].includes(profile.data.role))
       throw Error('Your dashboard is unavailable. Contact Management to verify access.');
     account = profile.data;
+    document.body.classList.add('dashboard-open');
     const admin = account.role === 'admin';
     const view = admin ? requested || currentView || 'management' : 'employee';
     byId('login').style.display = 'none';

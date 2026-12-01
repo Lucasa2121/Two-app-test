@@ -1,6 +1,48 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#075aa8"><title>Cherrydale Point OWS306</title><link rel="apple-touch-icon" href="./icon-192.png"><link rel="manifest" href="./manifest.webmanifest"><style>body{font:16px system-ui;margin:0;background:#f1f5f9;color:#152238}header{background:#075aa8;color:white;padding:16px}main{max-width:1100px;margin:20px auto;padding:0 16px}.card{background:white;border-radius:14px;padding:22px;box-shadow:0 2px 12px #0001;margin-bottom:15px}button,input{font:inherit;padding:10px;margin:6px 0}button{background:#075aa8;color:white;border:0;border-radius:8px;cursor:pointer}button:disabled{opacity:.5}.error{color:#b91c1c}iframe{width:100%;height:80vh;border:0;background:white}nav{display:flex;gap:10px}label{display:block}#app,#switcher,#signout{display:none}</style></head><body><header><strong>Cherrydale Point OWS306</strong> · Team Test App <button id="signout" style="float:right">Sign out</button></header><main><section class="card" id="login"><h1>Sign in</h1><p>Use your existing Cherrydale account.</p><form id="loginForm"><label>Email<input type="email" id="email" autocomplete="username" required></label><label>Password<input type="password" id="password" autocomplete="current-password" required></label><label><input type="checkbox" id="loginShift"> Log today’s shift when signing in</label><button type="submit">Sign in</button></form><button type="button" id="requestSetup">Email me a password setup link</button><p id="setupStatus" role="status"></p><p id="loginError" class="error" role="alert"></p></section><section id="app">
-<button type="button" id="openPassword">Set password</button>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#075aa8"><title>Cherrydale Point OWS306</title><link rel="apple-touch-icon" href="./icon-192.png"><link rel="manifest" href="./manifest.webmanifest"><style>body{font:16px system-ui;margin:0;background:#f1f5f9;color:#152238}header{background:#075aa8;color:white;padding:16px}main{max-width:1100px;margin:20px auto;padding:0 16px}.card{background:white;border-radius:14px;padding:22px;box-shadow:0 2px 12px #0001;margin-bottom:15px}button,input{font:inherit;padding:10px;margin:6px 0}button{background:#075aa8;color:white;border:0;border-radius:8px;cursor:pointer}button:disabled{opacity:.5}.error{color:#b91c1c}iframe{width:100%;height:80vh;border:0;background:white}nav{display:flex;gap:10px}label{display:block}#app,#switcher,#signout{display:none}
+/* The embedded dashboard owns its page margins. */
+body.dashboard-open { background: #102540; color: #f1f6ff; }
+.dashboard-open main { max-width: none; margin: 0; padding: 0; }
+#dashboard { display: block; background: #102540; }
+#shiftUndo { margin: 0; padding: 12px 16px; background: #152e4b; border-radius: 0; box-shadow: none; }
+#dashboardTitle { margin: 0; font-size: 1.25rem; }
+#openPassword { margin: 8px 16px; }
+#passwordDialog {
+  box-sizing: border-box;
+  width: min(26rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  margin: auto;
+  border: 1px solid #476785;
+  background: #162e49;
+  color: #f1f6ff;
+  box-shadow: 0 12px 40px #05122555;
+}
+#passwordDialog::backdrop { background: rgb(4 15 30 / 55%); }
+#passwordDialog h2 { margin-top: 0; }
+#passwordDialog input { display: block; width: 100%; box-sizing: border-box; border: 1px solid #7892ab; border-radius: 8px; }
+#passwordStatus:not(:empty) { display: block; margin: 10px 0; }
+
+.dashboard-open { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.dashboard-open header { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding: 6px 16px; }
+.dashboard-open header #signout { margin-left: auto; }
+.dashboard-open main { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.dashboard-open #app { display: flex !important; flex-direction: column; flex: 1; min-height: 0; }
+#dashboard { flex: 1; min-height: 0; height: auto; }
+.dashboard-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 16px; background: #152e4b; }
+.dashboard-toolbar #openPassword { margin: 0; }
+.dashboard-toolbar nav { flex-wrap: wrap; }
+#login { max-width: 28rem; margin-inline: auto; }
+#login input:not([type=checkbox]) { display: block; width: 100%; box-sizing: border-box; }
+@media (min-width: 48rem) {
+  .dashboard-open header, .dashboard-toolbar { padding-inline: clamp(20px, 3vw, 48px); }
+  .dashboard-toolbar h2 { margin-right: auto !important; }
+}
+@media (max-height: 30rem) {
+  .dashboard-open { height: auto; }
+  #dashboard { flex: none; height: 80vh; }
+}
+</style></head><body><header><strong>Cherrydale Point OWS306</strong> · Team Test App <button id="signout" style="float:right">Sign out</button></header><main><section class="card" id="login"><h1>Sign in</h1><p>Use your existing Cherrydale account.</p><form id="loginForm"><label>Email<input type="email" id="email" autocomplete="username" required></label><label>Password<input type="password" id="password" autocomplete="current-password" required></label><label><input type="checkbox" id="loginShift"> Log today’s shift when signing in</label><button type="submit">Sign in</button></form><button type="button" id="requestSetup">Email me a password setup link</button><p id="setupStatus" role="status"></p><p id="loginError" class="error" role="alert"></p></section><section id="app">
+
 <dialog id="passwordDialog" aria-labelledby="passwordTitle" class="card">
  <h2 id="passwordTitle">Set your password</h2>
  <form id="passwordForm">
@@ -11,4 +53,4 @@
  <small id="passwordStatus" role="status"></small>
  <button type="button" id="closePassword">Close</button>
 </dialog>
-<section class="card" id="shiftUndo" hidden><p id="shiftUndoMessage" role="status"></p><button id="undoShift" type="button">Undo shift log</button></section><nav class="card" id="switcher"><button id="managementButton">Management Dashboard</button><button id="employeeButton">My Employee Dashboard</button></nav><section class="card"><h2 id="dashboardTitle">Dashboard</h2></section><iframe id="dashboard" title="Cherrydale dashboard"></iframe></section></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script><script src="./session.js"></script><script src="./shell.js"></script></body></html>
+<section class="card" id="shiftUndo" hidden><p id="shiftUndoMessage" role="status"></p><button id="undoShift" type="button">Undo shift log</button></section><div class="dashboard-toolbar"><h2 id="dashboardTitle">Dashboard</h2><nav id="switcher"><button id="managementButton">Management Dashboard</button><button id="employeeButton">My Employee Dashboard</button></nav><button type="button" id="openPassword">Set password</button></div><iframe id="dashboard" title="Cherrydale dashboard"></iframe></section></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script><script src="./session.js"></script><script src="./shell.js"></script></body></html>
