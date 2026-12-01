@@ -1,4 +1,7 @@
-const openedFromEmail = ['invite', 'signup', 'magiclink', 'recovery'].includes(new URLSearchParams(location.hash.slice(1)).get('type'));
+const emailCallbackError = [location.hash.slice(1), location.search.slice(1)]
+  .map(part => new URLSearchParams(part))
+  .find(params => params.has('error') || params.has('error_code'));
+const openedFromEmail = !emailCallbackError && ['invite', 'signup', 'magiclink', 'recovery'].includes(new URLSearchParams(location.hash.slice(1)).get('type'));
 // Embedded dashboards use the shell's authenticated client. Direct links still work.
 const testProjectUrl = 'https://nrysdyykkqpsxefmoibt.supabase.co';
 const testPublishableKey = 'sb_publishable_wfZmj5HeN1gbmlAYIBR8tw_M1GEH1Hk';

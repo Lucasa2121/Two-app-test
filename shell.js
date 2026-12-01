@@ -112,6 +112,32 @@ async function logOnLogin(owner) {
   byId('dashboard').contentWindow?.dispatchEvent(new Event('shiftchange'));
 }
 
+if (emailCallbackError) {
+  byId('setupStatus').textContent = emailCallbackError.get('error_code') === 'otp_expired'
+    ? 'This email link has expired or has already been used. Enter your invited email address and request a new setup link.'
+    : 'This email link could not be verified. Enter your invited email address to request a new setup link.';
+}
+
+byId('requestSetup').onclick = async () => {
+  const email = byId('email');
+  const button = byId('requestSetup');
+  const status = byId('setupStatus');
+  if (button.disabled || !email.reportValidity()) return;
+  if (!client) { status.textContent = 'Sign-in service unavailable. Reload and try again.'; return; }
+  button.disabled = true;
+  status.textContent = 'Requesting a setup email…';
+  try {
+    const { error } = await client.auth.signInWithOtp({
+      email: email.value.trim(),
+      options: { shouldCreateUser: false, emailRedirectTo: 'https://cherrydale-employee-test.zts7tw2wgw.workers.dev/' }
+    });
+    if (error && (error.status === 429 || error.status >= 500)) throw error;
+    status.textContent = 'If this email address has access, check your inbox and open the newest Cherrydale setup email promptly.';
+  } catch {
+    status.textContent = 'The setup email request could not be completed. Wait a minute and try again.';
+  } finally { button.disabled = false; }
+};
+
 byId('loginForm').onsubmit = async event => {
   event.preventDefault();
   if (signingIn || !client) return;
