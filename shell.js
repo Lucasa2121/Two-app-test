@@ -48,6 +48,7 @@ byId('passwordForm').onsubmit = async e => {
 
 function lock() {
   document.body.classList.remove('dashboard-open');
+  document.body.classList.remove('employee-view');
   if (passwordDialog.open) passwordDialog.close();
   revision++;
   account = currentView = null;
@@ -76,6 +77,7 @@ async function route(requested) {
     document.body.classList.add('dashboard-open');
     const admin = account.role === 'admin';
     const view = admin ? requested || currentView || 'management' : 'employee';
+    document.body.classList.toggle('employee-view', view === 'employee');
     byId('login').style.display = 'none';
     byId('app').style.display = 'block';
     byId('signout').style.display = 'inline-block';
@@ -176,6 +178,15 @@ byId('signout').onclick = async () => {
 };
 byId('managementButton').onclick = () => route('management');
 byId('employeeButton').onclick = () => route('employee');
+window.addEventListener('message', event => {
+  if (event.origin !== location.origin || event.source !== byId('dashboard').contentWindow ||
+      event.data?.type !== 'employee-dashboard-action' || currentView !== 'employee' || !account) return;
+  switch (event.data.action) {
+    case 'password': openPassword(); break;
+    case 'signout': byId('signout').click(); break;
+    case 'management': if (account.role === 'admin') void route('management'); break;
+  }
+});
 if (client) {
   const recheck = () => { if (!signingIn) void route(); };
   client.auth.onAuthStateChange((event,session) => {
