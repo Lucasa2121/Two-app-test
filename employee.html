@@ -386,9 +386,11 @@ body.employeeMode #gpInput{pointer-events:none}
     <button type="button" id="installApp">▣ Install App</button>
     <button type="button" id="backToManagement" hidden>Management Dashboard</button>
     <button type="button" id="employeeResetPassword">Reset password</button>
+    <button type="button" id="employeeLogShift">Log shift</button>
     <button type="button" id="employeeSignOut">Sign out</button>
   </nav>
 </header>
+<p id="employeeShiftNotice" class="muted" role="status" style="margin:8px 16px" hidden></p>
 <div id="employeeUndo" role="status"><span id="employeeUndoMessage"></span><button id="employeeUndoButton" type="button">Undo Shift</button></div><div id="employeeWaiting">Waiting for Admin KPI Report. Your dashboard will populate after the Admin publishes a report.</div>
 <main><section class="card"><div class="setup"><div><div class="label-with-info"><label for="pdfFileInput">Upload KPI PDF</label><button type="button" class="info" id="uploadInfo" aria-label="Instructions for downloading your KPI PDF" title="How to get your KPI PDF">i</button></div><div class="file-row"><label for="pdfFileInput" class="file-button">Upload</label><input id="pdfFileInput" type="file" accept=".pdf,application/pdf,.txt,.csv"><span id="fileName" class="file-name">No file selected</span></div><p id="fileStatus" class="muted">PDF, TXT or CSV • Confirm actual shifts worked manually; the report date range is not shift count.</p></div><div><label for="shiftsWorkedInput">MTD Shifts Worked</label><div class="stepper"><button type="button" id="minus" aria-label="Decrease shifts">−</button><input id="shiftsWorkedInput" type="number" min="0" max="60" step="0.5"><button type="button" id="plus" aria-label="Increase shifts">+</button></div></div><div><div class="label-with-info"><label>Overall Progress</label><button type="button" class="info" id="overallInfo" aria-label="Explain overall progress">i</button><span class="store-progress-rank" id="storeProgressRank" aria-live="polite" title="Rank uses the displayed Overall Progress percentage. Equal percentages share a rank. A current approved report and logged shifts are required.">Rank in store: —</span></div><div class="light"><div class="lights" role="img" aria-label="Overall KPI progress"><div class="light-unit"><span id="lightRed" class="bulb red"></span><span class="light-caption">Not Met</span></div><div class="light-unit"><span id="lightYellow" class="bulb yellow"></span><span class="light-caption">Almost There</span></div><div class="light-unit"><span id="lightGreen" class="bulb green"></span><span class="light-caption">Met</span></div></div><strong id="lightLabel" class="light-summary" style="font-size:12px">Not calculated</strong></div></div></div><details style="margin-top:12px"><summary style="cursor:pointer;font-size:13px;font-weight:700">Review PDF KPI actuals (read-only)</summary><div id="pendingKpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px;padding-top:12px"></div></details><div class="actions"><button type="button" id="calculate" class="primary">Calculate</button><span id="pendingNotice" class="dirty" aria-live="polite"></span></div></section>
 <div class="kpi-summary-row"><section class="card gp-card"><h2>Employee Gross Profit</h2><div class="gp-line"><div><span id="gpActual" class="gp-number">—</span><div id="gpPct" class="muted">Goal: $15,000</div></div></div><div class="progress"><span id="gpBar" style="width:0%"></span></div></section><section class="card htp-card" aria-label="MTD HTP"><div class="htp-mini-title"><div class="htp-title">MTD HTP</div><button type="button" class="htp-rate-button" id="myHtpInfo" aria-label="Show HTP and attach rates" aria-haspopup="dialog"><span aria-hidden="true">i</span></button></div><div id="htpValue" class="htp-value" aria-live="polite">—</div></section><section class="card htp-card csat-card" aria-label="CSAT"><div class="htp-title">CSAT</div><div id="myCsatValue" class="htp-value csat-value" aria-live="polite">—</div><small id="myCsatDate">No approved Ranker this month</small></section></div><dialog id="myHtpDialog" aria-labelledby="myHtpHeading"><h2 id="myHtpHeading">HTP &amp; attach rates</h2><dl class="htp-rates-list"><dt>ProtAdv</dt><dd id="myProtAdv">—</dd><dt>HTP AR</dt><dd id="myHtpAr">—</dd><dt>Next Up</dt><dd id="myNextUp">—</dd></dl><p class="muted" id="myHtpDate">No approved Ranker this month</p><form method="dialog"><button type="submit">Close</button></form></dialog><div class="fast-section-row"><section class="card fast-start" aria-label="Fast Start progress"><div class="fast-heading"><span>⚡ Fast Start</span><button type="button" id="fastInfo" class="info" aria-label="Explain Fast Start">i</button></div><div class="fast-dates" id="fastPeriod">Days 1–7 · Monthly kickoff</div><p class="fast-caption">33% minimum · 50% goal (max)</p><div id="fastMetrics" class="fast-metrics" aria-live="polite"></div><p id="fastNote" class="fast-note"></p></section></div><section class="card unified-panel" aria-label="AGT ADT Results and Daily Shift Priority"><div class="section-head"><div><h2>AGT / ADT Results &amp; Priority</h2><p class="muted unified-intro">Official daily targets, progress, and shift priority in one view. Ranked from highest to lowest priority.</p><div class="priority-heading-actions"><button type="button" class="info" id="priorityInfo" aria-label="Explain Daily Shift Priority">i</button><button type="button" id="copyPriorityAdt" class="copy-priority" aria-label="Copy adjusted daily targets in priority order" title="Copy ADT in priority order" disabled><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2.2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button><button type="button" id="sharePriorityAdt" class="copy-priority share-priority" aria-label="Share adjusted daily targets in priority order" title="Share ADT in priority order" disabled><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg></button></div></div></div><div id="priorities" class="unified-list" aria-live="polite"></div><div class="stats unified-stats"><div class="stat">Met<strong id="greenCount" class="green-text">0</strong></div><div class="stat">Almost There<strong id="yellowCount" class="yellow-text">0</strong></div><div class="stat">Not Met<strong id="redCount" class="red-text">0</strong></div></div><p class="muted unified-legend">Met = 0 · Almost There = ≥75% or within one base unit · Not Met = otherwise</p></section>
@@ -417,6 +419,14 @@ body.employeeMode #gpInput{pointer-events:none}
 <dialog id="overallDialog"><h2>Overall Progress</h2><p><strong style="color:var(--green)">Green — Met:</strong> All seven KPIs meet their current month-to-date targets.</p><p><strong style="color:var(--yellow)">Yellow — Almost There:</strong> No KPI is red, but at least one is within 75% of target or within one base unit.</p><p><strong style="color:var(--red)">Red — Not Met:</strong> At least one KPI is below the Almost There threshold.</p><p>Based only on the latest confirmed calculation; shift history and Employee GP do not affect this status. The number inside the active light is the equal-weight average of each KPI’s progress toward its current MTD target, capped at 100% per KPI. The light color continues to use the existing official status rules.</p><button type="button" class="close-dialog">OK</button></dialog>
 <dialog id="priorityDialog"><h2>How Daily Shift Priority works</h2><p>Uses your latest confirmed month-to-date KPI actuals and manually entered shifts worked. Each KPI is compared with its cumulative target.</p><p>When behind, the next-shift recovery requirement is the MTD shortfall plus the KPI's base target (one whole unit for grouped KPIs). KPIs already at or above target show zero recovery needed.</p><p>Red KPIs appear first, then yellow, then green. Within a color, larger requirements come first. History notes are informational only and never change ranking, official calculations, or status.</p><button type="button" class="close-dialog">OK</button></dialog>
 <dialog id="trackerDialog"><h2>How Shift Progress Tracker works</h2><p>Upload one cumulative KPI PDF after each worked shift, enter that shift number, and press Calculate. For consecutive shift snapshots, the app subtracts the previous MTD total from the latest to find sales during that shift, then subtracts the normal per-shift KPI target.</p><p>The horizontal axis is shift number; the vertical axis is sales above (+) or below (−) target. Zero means exactly on target. If a shift is missing, the app does not invent its results. Shift 1 can be calculated directly when its first report contains only that shift's sales.</p><p>Select a KPI below the chart to show only its line; Clear selection shows all seven. History resets each calendar month and never affects AGT/ADT or overall progress.</p><button type="button" class="close-dialog">OK</button></dialog>
+<dialog id="logShiftDialog" aria-labelledby="logShiftTitle">
+  <h2 id="logShiftTitle">Log today’s shift?</h2>
+  <p>Are you sure you want to log a shift for <strong id="logShiftDate"></strong> (Eastern time)?</p>
+  <form method="dialog">
+    <button type="submit" value="cancel" autofocus>Cancel</button>
+    <button type="submit" value="log">Log shift</button>
+  </form>
+</dialog>
 <dialog id="helpDialog"><h2>How What If works</h2><p>Change the values in the What if…? column to explore possible adjusted daily targets. The What If table updates immediately using the same formulas as the official calculator.</p><p>These changes do not affect your official results, Daily Shift Priority, traffic light, Employee GP, or saved shift history. Press Calculate to commit pending upload values, shift count, and PDF-extracted Employee GP—not What If values.</p><button id="closeHelp" type="button">OK</button></dialog>
 <dialog id="fastDialog" class="wide-dialog"><div class="section-head"><h2>About Fast Start</h2><button type="button" class="close-dialog" aria-label="Close">✕</button></div><p>Fast Start measures your month-to-date PDF results against separate monthly goals during the first seven calendar days of each month.</p><p><strong>Yellow:</strong> at least 33% of a goal. <strong>Green:</strong> at least 50%. <strong>Red:</strong> below 33%. Each progress bar is scaled so 50% of the monthly goal fills the bar (100% Fast Start progress). The gray marker at 66% of the bar represents the 33% minimum; the gray end marker represents the 50% preferred goal.</p><p>Dollar-based GP and APO use dollar amounts. Sales KPIs use whole-number counts. The percentage is actual divided by monthly goal; reaching 33% or 50% is evaluated using the unrounded percentage.</p><p>Progress persists on this device and starts a new period on the first of each month. A report covering the 7th or earlier can lock in your deadline result. If no qualifying report was saved, later MTD values are shown as provisional and cannot prove the day-7 result.</p><p><strong>Volume-based metrics only:</strong> This Fast Start section tracks only volume-based performance metrics. For percentage-based Fast Start metrics, including Protection and Premium Mix, refer to the board.</p><p>Fast Start goals are separate from official AGT/ADT targets. No official calculation is affected.</p></dialog>
 <dialog id="adminDialog" class="wide-dialog"><div class="section-head"><h2>Admin · KPI Goals &amp; Formulas</h2><button type="button" id="closeAdmin" aria-label="Close Admin">✕</button></div>
@@ -886,7 +896,46 @@ async function refresh(){if(!current)return;if(refreshBusy){rerun=true;return}re
  }
  }catch(e){wait('Unable to load employee data: '+e.message)}finally{refreshBusy=false;if(rerun){rerun=false;void refresh()}}
 }
-async function logShift(){try{const {data,error}=await client.rpc('log_my_shift');if(error)throw error;await refresh();undoDeadline=Date.parse(data.undo_deadline);clearInterval(undoTimer);$('employeeUndo').style.display='block';undoTimer=setInterval(()=>{const seconds=Math.max(0,Math.ceil((undoDeadline-Date.now())/1000));$('employeeUndoMessage').textContent=seconds?'Shift logged. Undo within '+seconds+'s.':'Shift finalized for today.';$('employeeUndoButton').hidden=!seconds;if(!seconds)clearInterval(undoTimer)},250); }catch(e){alert(e.message||'Could not log shift')}}
+let shiftRequestBusy=false;
+function shiftNotice(message=''){
+ const node=$('employeeShiftNotice');
+ node.hidden=!message;
+ node.textContent=message;
+}
+async function logShift(expectedDay=storeDay()){
+ if(!current||shiftRequestBusy)return;
+ const owner=current.user_id,button=$('employeeLogShift');
+ shiftRequestBusy=true;button.disabled=true;shiftNotice('');
+ try{
+  if(expectedDay!==storeDay()){shiftNotice('It’s a new day. Open Log shift again to confirm today’s date.');return;}
+  const {data:existing,error:readError}=await client.from('shift_logs').select('shift_date')
+   .eq('employee_id',owner).eq('shift_date',expectedDay).eq('state','active').maybeSingle();
+  if(readError)throw readError;
+  if(current?.user_id!==owner)return;
+  if(expectedDay!==storeDay()){shiftNotice('It’s a new day. Open Log shift again to confirm today’s date.');return;}
+  if(existing){shiftNotice('Today’s shift is already recorded.');await refresh();return;}
+  // The server enforces one shift per employee per Eastern date, even when
+  // a second phone submits between the check above and this request.
+  const {data,error}=await client.rpc('log_my_shift');
+  if(error)throw error;
+  if(current?.user_id!==owner)return;
+  undoDeadline=Date.parse(data?.undo_deadline);
+  if(!Number.isFinite(undoDeadline))throw new Error('Shift confirmation was not received');
+  clearInterval(undoTimer);
+  $('employeeUndo').style.display='block';
+  function tick(){
+   const seconds=data.can_undo?Math.max(0,Math.ceil((undoDeadline-Date.now())/1000)):0;
+   $('employeeUndoMessage').textContent=seconds?'Today’s shift is recorded. Undo within '+seconds+'s.':'Today’s shift is recorded.';
+   $('employeeUndoButton').hidden=!seconds;
+   if(!seconds)clearInterval(undoTimer);
+  }
+  undoTimer=setInterval(tick,250);tick();
+  await refresh();
+ }catch(e){
+  if(current?.user_id===owner)shiftNotice('Could not confirm your shift. Please try again.');
+ }finally{shiftRequestBusy=false;button.disabled=false;}
+}
+
 async function activate(user,shouldLog=false){const {data,error}=await client.from('team_profiles').select('user_id,full_name,att_uid,role,active').eq('user_id',user.id).single();if(error||!data?.active){await client.auth.signOut();msg('Account is not active. Ask Admin to activate it.');return}if(current)return;current=data;employeeOwner=data.user_id;employeeUid=data.att_uid;init();document.body.classList.add('employeeMode');$('employeeGate').hidden=true;$('employeeGreeting').textContent=data.full_name;$('employeeName').value=data.full_name;
  $('backToManagement').hidden = data.role !== 'admin';
  // Clear legacy local-only official data to avoid leaking the prior phone user's KPI data.
@@ -897,17 +946,35 @@ async function activate(user,shouldLog=false){const {data,error}=await client.fr
 }
 $('employeeLogin').addEventListener('submit',async e=>{e.preventDefault();msg('Signing in…');const {data,error}=await client.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginPassword').value});if(error){msg(error.message);return}await activate(data.user,$('loginShift').checked);$('loginPassword').value='';$('loginShift').checked=false});
 
+function closeEmployeeMenu(){
+ $('appMenu').hidden=true;
+ $('menuButton').setAttribute('aria-expanded','false');
+ $('menuButton').focus();
+}
+const shiftDialog=$('logShiftDialog');
+let shiftPromptDay=null;
+$('employeeLogShift').onclick=()=>{
+ if(!current||shiftRequestBusy)return;
+ closeEmployeeMenu();
+ shiftPromptDay=storeDay();
+ $('logShiftDate').textContent=new Date(shiftPromptDay+'T12:00:00Z').toLocaleDateString('en-US',
+  {timeZone:'America/New_York',month:'long',day:'numeric'});
+ shiftDialog.returnValue='';
+ shiftDialog.showModal();
+};
+shiftDialog.addEventListener('close',()=>{
+ const day=shiftPromptDay;shiftPromptDay=null;
+ if(day&&shiftDialog.returnValue==='log')void logShift(day);
+});
 function requestDashboardAction(action) {
-  $('appMenu').hidden = true;
-  $('menuButton').setAttribute('aria-expanded', 'false');
-  $('menuButton').focus();
+  closeEmployeeMenu();
   window.parent.postMessage({type:'employee-dashboard-action', action}, location.origin);
 }
 $('employeeSignOut').onclick = () => requestDashboardAction('signout');
 $('employeeResetPassword').onclick = () => requestDashboardAction('password');
 $('backToManagement').onclick = () => requestDashboardAction('management');
 
-$('employeeUndoButton').onclick=async()=>{const {data,error}=await client.rpc('undo_my_shift');if(error||!data){alert(error?.message||'Undo window has expired');return}clearInterval(undoTimer);$('employeeUndo').style.display='none';await refresh()};
+$('employeeUndoButton').onclick=async()=>{const {data,error}=await client.rpc('undo_my_shift');if(error||!data){alert(error?.message||'Undo window has expired');return}clearInterval(undoTimer);$('employeeUndo').style.display='none';shiftNotice('Shift undone.');await refresh()};
 if(client)watchDashboardSession(client,()=>current?.user_id,()=>{document.body.hidden=true;current=null;employeeOwner=null});
 window.addEventListener('shiftchange',()=>refresh());
 if(!client){msg('Supabase library unavailable. Check internet access.');return}
