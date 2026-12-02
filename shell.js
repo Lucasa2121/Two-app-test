@@ -12,6 +12,7 @@ const loader = byId('dashboardLoader');
 function resetDashboardLoad() {
   clearTimeout(frameTimer);
   pendingDashboard = null;
+  if (!loader) return; // Older cached shells do not have a loading panel.
   frame.hidden = true;
   loader.hidden = true;
   byId('retryDashboard').hidden = true;
@@ -19,13 +20,15 @@ function resetDashboardLoad() {
 
 function openDashboardFrame(view) {
   resetDashboardLoad();
+  const path = view === 'management' ? './admin.html' : './employee.html';
+  if (!loader) { frame.src = path; return; }
   const request = String(++frameSequence);
   pendingDashboard = {view,request};
   const management = view === 'management';
   frame.title = management ? 'Management dashboard' : 'My Employee Dashboard';
   byId('dashboardLoadingText').textContent = management ? 'Opening Management…' : 'Opening My Employee Dashboard…';
   loader.hidden = false;
-  frame.src = (management ? './admin.html' : './employee.html')+'?elevate-view='+request;
+  frame.src = path+'?elevate-view='+request;
   frameTimer = setTimeout(() => {
     if (pendingDashboard?.request !== request) return;
     byId('dashboardLoadingText').textContent = 'This dashboard is taking longer than expected.';
@@ -33,7 +36,7 @@ function openDashboardFrame(view) {
   }, 12000);
 }
 
-byId('retryDashboard').onclick = () => {
+if (loader) byId('retryDashboard').onclick = () => {
   const requested = currentView;
   if (!requested) return;
   currentView = null;
