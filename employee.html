@@ -521,7 +521,8 @@ if(!priorityCopyRows.length){notify("Press Calculate first to generate official 
 const content=priorityCopyRows.map(r=>r.key+": "+fmt(r.adjusted)).join("\n");
 try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(content)}else{const area=document.createElement("textarea");area.value=content;area.setAttribute("readonly","");area.style.position="fixed";area.style.opacity="0";document.body.append(area);area.select();const ok=document.execCommand("copy");area.remove();if(!ok)throw Error("Copy unavailable")};notify("ADT targets copied in priority order.")}catch{notify("Could not copy. Please allow clipboard access and try again.")}
 }
-function renderGP(){const gp=official?.gp;$("gpActual").textContent=gp===null||gp===undefined?"Not available":money(gp);const pct=gp===null||gp===undefined?0:gp/15000*100;$("gpPct").textContent=gp===null||gp===undefined?"Goal: $15,000":fmt(pct)+"% of $15,000 goal";$("gpBar").style.width=Math.max(0,Math.min(100,pct))+"%";$("gpBar").style.background=gp===null||gp===undefined?"#64748b":pct>=100?"var(--green)":pct>=75?"var(--yellow)":"var(--red)";$("gpActual").style.color=gp===null||gp===undefined?"var(--muted)":pct>=100?"var(--green)":pct>=75?"var(--yellow)":"var(--red)"}
+let approvedDisplayGp=null;
+function renderGP(){const gp=official?.gp??approvedDisplayGp;$("gpActual").textContent=gp===null||gp===undefined?"Not available":money(gp);const pct=gp===null||gp===undefined?0:gp/15000*100;$("gpPct").textContent=gp===null||gp===undefined?"Goal: $15,000":fmt(pct)+"% of $15,000 goal";$("gpBar").style.width=Math.max(0,Math.min(100,pct))+"%";$("gpBar").style.background=gp===null||gp===undefined?"#64748b":pct>=100?"var(--green)":pct>=75?"var(--yellow)":"var(--red)";$("gpActual").style.color=gp===null||gp===undefined?"var(--muted)":pct>=100?"var(--green)":pct>=75?"var(--yellow)":"var(--red)"}
 function renderWhatIf(rebuild=false){const tbody=$("whatIfBody");if(rebuild){tbody.replaceChildren();for(const m of KPI_CONFIG){const tr=make("tr");const name=make("td");name.append(make("div","code",m.key),make("div","rule",m.name));const rule=make("td","rule",m.ruleText),cell=make("td","center"),input=make("input");input.type="number";input.min="0";input.step="0.5";input.dataset.key=m.key;input.setAttribute("aria-label",m.key+" What If actual");input.value=whatIf[m.key];cell.append(input);tr.append(name,rule,cell,make("td","right"),make("td","right"),make("td","right"));tbody.append(tr)}}const rows=compute(official?.shiftsWorked??pending.shiftsWorked,whatIf);[...tbody.children].forEach((tr,i)=>{const r=rows[i];const baseline=official?compute(official.shiftsWorked,official.actuals)[i].adjusted:null;tr.children[3].textContent=baseline===null?"—":fmt(baseline);tr.children[4].textContent=(r.variance>0?"+":"")+fmt(r.variance);tr.children[5].textContent=fmt(r.adjusted);tr.children[5].style.color={red:"var(--red)",yellow:"var(--yellow)",green:"var(--green)"}[r.status.code]})}
 function saveSnapshot(){pruneHistory();const date=localDate(),shifts=Number(official.shiftsWorked);const record={date,shiftsWorked:shifts,actuals:clone(official.actuals),gp:official.gp};const idx=history.records.findIndex(r=>r.date===date&&Number(r.shiftsWorked)===shifts);if(idx>=0)history.records[idx]=record;else history.records.push(record);history.records.sort((a,b)=>a.date.localeCompare(b.date)||a.shiftsWorked-b.shiftsWorked);writeJSON(HISTORY_KEY,history);archiveSnapshot(record)}
 function renderChart(){
@@ -803,7 +804,7 @@ async function refreshPrivateHistory(){
  }
 }
 function clearApproved(){
- official=null;whatIf=clone(DEFAULT_ACTUALS);renderOfficial();renderWhatIf(true);
+ official=null;approvedDisplayGp=null;writeJSON('ows306_htp_display_v1',{month:monthKey(),value:null});renderHtp();whatIf=clone(DEFAULT_ACTUALS);renderOfficial();renderWhatIf(true);
 }
 async function refresh(){if(!current)return;if(refreshBusy){rerun=true;return}refreshBusy=true;
  try{
@@ -826,8 +827,16 @@ async function refresh(){if(!current)return;if(refreshBusy){rerun=true;return}re
  if(!rows?.length){clearApproved();wait('Waiting for Admin KPI Report. No approved report is assigned to your account yet.');return}
  const r=rows[0],actuals=r.actuals;
  if(!['VGA','UP','CRU','FN','INT','OPPS','EVENTS'].every(k=>validNum(actuals?.[k]))){clearApproved();wait('Admin report needs correction: one or more official KPI values are missing.');return}
- if(!shifts){clearApproved();wait('Approved KPI report received. Log a worked shift to calculate official AGT/ADT results.');return}
- official={shiftsWorked:shifts,actuals,gp:r.gp};if(!pdfUploaded&&!uploadBusy){pending=clone(official);whatIf=clone(actuals);pendingVerified=new Set(KEYS);syncInputs();}renderOfficial();renderGP();renderWhatIf(true);renderChart();
+ if(!shifts){
+  clearApproved();
+  approvedDisplayGp=r.gp??null;
+  renderGP();
+  writeJSON('ows306_htp_display_v1',{month:monthKey(),value:r.htp});
+  renderHtp();
+  wait('Approved KPI report received. Log a worked shift to calculate official AGT/ADT results.');
+  return;
+ }
+ approvedDisplayGp=r.gp??null;official={shiftsWorked:shifts,actuals,gp:r.gp};if(!pdfUploaded&&!uploadBusy){pending=clone(official);whatIf=clone(actuals);pendingVerified=new Set(KEYS);syncInputs();}renderOfficial();renderGP();renderWhatIf(true);renderChart();
  writeJSON('ows306_htp_display_v1',{month:monthKey(),value:r.htp});renderHtp();
  {fastLatest={date:r.kpi_reports?.report_end||'',values:{GP:r.gp,VGA:actuals.VGA,INT:actuals.INT,FN:actuals.FN,CRU:actuals.CRU,OPPS:actuals.OPPS,UP:actuals.UP,EVENTS:actuals.EVENTS,APO:r.apo}};renderFast()}
  wait('Approved report synced · '+(r.kpi_reports?.report_end||'Latest report')+' · '+shifts+(testCount===null?' logged shifts.':' test shifts.'));
