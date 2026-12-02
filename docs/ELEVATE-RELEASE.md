@@ -104,3 +104,14 @@ assigned account and disappeared when test mode was turned off. This did not
 use real employee records, the live data API, or email delivery. The beta
 controls are off by default after migration. Keep the previous frontend
 available as a rollback without dropping the additive database changes.
+
+## Commission and Bonus Rules review queue
+
+Under Management Settings, a recognized rules PDF that passes validation
+still applies with one upload. A conflicting or unreadable rules PDF is saved
+privately with a reason in the Management-only queue and does not change active
+rules. Only recognized rules documents contribute extracted text to the queue.
+Duplicate uploads are identified by file hash. Document text is source material,
+not instructions. Keep the current rules unchanged until Management explicitly
+approves a proposed exception. Payout Center is for private estimates and
+history; the manual Commission and Bonus calculators have been removed.
