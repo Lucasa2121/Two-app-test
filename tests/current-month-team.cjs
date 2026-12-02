@@ -6,7 +6,7 @@ assert.ok(helpers.includes('function snap(')&&open.includes('function openEmploy
 const rep={user_id:'rep',att_uid:'ZZ00001',full_name:'Sample Rep'},elements={};
 const context=vm.createContext({
   reports:[],kpis:[],rankerSnapshot:null,profiles:[rep],shifts:[],storeDay:()=> '2026-12-02',
-  selected:null,selectedTestId:null,trial:null,testCountFor:()=>context.trial,total:()=>1,
+  selected:null,total:()=>1,
   $:id=>elements[id]??=( {classList:{remove(){}},scrollIntoView(){}} ),
   showPage:()=>{},esc:x=>String(x),money:x=>'$'+x,formatRankerRate:x=>x??'—',
   ratesForRep:()=>({}),compute:(shifts,actuals)=>[{key:'VGA',actual:actuals.VGA,target:1,adjusted:0,status:{label:'Met'}}],
@@ -20,11 +20,9 @@ context.kpis=[row('old',5721,'2026-12-02'),row('future',9999,'2026-12-03'),row('
 const card=()=>context.snap(rep),openRep=()=>context.openEmployee('rep');
 assert.match(card(),/No published Sales report for this rep this month/);
 assert.doesNotMatch(card(),/5721|9999|8888|7777/);
-for(const trial of [null,3]){
- context.trial=trial;openRep();
- assert.doesNotMatch(elements.detailMetrics.innerHTML,/5721|9999|8888|7777/);
- assert.match(elements.detailOfficial.innerHTML,/Waiting for a published Sales report/);
-}
+openRep();
+assert.doesNotMatch(elements.detailMetrics.innerHTML,/5721|9999|8888|7777/);
+assert.match(elements.detailOfficial.innerHTML,/Waiting for a published Sales report/);
 context.reports.push(report('current','2026-12-02'),report('earlier','2026-12-01'));
 context.kpis.push(row('current',1234,'2026-12-02'),row('earlier',4321,'2026-12-03'));
 assert.match(card(),/Sales through 2026-12-02/);

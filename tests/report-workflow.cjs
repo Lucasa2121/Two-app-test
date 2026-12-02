@@ -10,12 +10,12 @@ for (const id of ['rankerImport','commissionImport','salesImport','payoutLastRep
   assert.ok(markup.indexOf('id="'+id+'"') < markup.indexOf('id="accounts"'));
 }
 assert.match(markup, /id="stageDailyReports"[^>]*>Upload selected reports/);
-assert.match(markup, /id="testSalesReport"/);
+assert.doesNotMatch(markup, /id="(?:testSalesReport|cloudHistory|undoSnapshot|testEmployeeForm|toggleBetaShifts)"/);
 assert.doesNotMatch(markup, /id="publish"|id="reviewRows"|id="pdf"|id="kpiReportCard"/);
 assert.equal((markup.match(/<header\b/g)||[]).length,1);
 const reportsJs = fs.readFileSync(path.join(__dirname, '../reports.js'), 'utf8');
 const source=admin.slice(admin.indexOf('function reportNumber('),admin.indexOf('/* November 2026 payout'));
-const intake=admin.slice(admin.indexOf('function changeTestSalesMode('),admin.indexOf('// Exact original app calculation'));
+const intake=admin.slice(admin.indexOf("$('stageDailyReports').onclick"),admin.indexOf('// Exact original app calculation'));
 const period=reportsJs.slice(reportsJs.indexOf('function periodIn('),reportsJs.indexOf('function salesMetrics('));
 const headers=[
  ['Market','Employee','ATTUid','Location'],
@@ -53,14 +53,11 @@ function harness({duplicate=false,rowError=null,refreshError=false,active=['ZZ12
    }},
    rpc:async(name,args)=>{calls.push({name,args});return {data:{matched:1,rows:2},error:duplicate?{code:'23505',message:'Duplicate report period'}:rowError||(!active.length?{message:'No active employee accounts'}:active.length>1?{message:'More than one account matches that AT&T UID'}:null)}}
   },
-  testEmployees:[{att_uid:'ZZ55555'}],testKpis:{},testReportMeta:null,
-  storeSavedPdf:()=>true,reconcileTestingFromPublished:()=>{},saveLocalTestData:()=>true,
   render:()=>calls.push('render'),loadSalesHistory:async()=>{}
  };
  vm.runInNewContext(period+source+intake,box);
  const post=()=>{ $('salesImport').files=[{name:'report.pdf',size:1234}];return $('stageDailyReports').onclick(); };
- const local=()=>{ $('testSalesReport').checked=true;return post(); };
- return {calls,$,post,local,extract:vm.runInNewContext('extractCollectiveReport',box)};
+ return {calls,$,post,extract:vm.runInNewContext('extractCollectiveReport',box)};
 }
 (async()=>{
  let t=harness();
@@ -105,9 +102,6 @@ function harness({duplicate=false,rowError=null,refreshError=false,active=['ZZ12
   assert.deepEqual(t.calls,['parse']);
   assert.match(t.$('kpiPublishStatus').textContent,expected);
  }
- t=harness();await t.local();
- assert.deepEqual(t.calls,['parse','render']);
- assert.match(t.$('kpiPublishStatus').textContent,/No official employee dashboards changed/);
  t=harness();t.$('commissionImport').files=[{name:'commission.pdf'}];t.$('rankerImport').files=[{name:'ranker.xlsx'}];await t.post();
  assert.deepEqual(t.calls.filter(c=>typeof c==='string'),['parse','load','commission-posted','rsc_ranker']);
  assert.equal(t.calls.filter(c=>typeof c==='object').length,1);
@@ -127,7 +121,7 @@ function harness({duplicate=false,rowError=null,refreshError=false,active=['ZZ12
   assert.equal(actual.rows.reduce((sum,row)=>sum+row.VGA,0),31);
   console.log('Original PDF layout and three-row voice total passed');
  }
- console.log('Unified uploader posting, wrong-file blocking, duplicate handling, and separate local test passed');
+ console.log('Unified uploader posting, wrong-file blocking, and duplicate handling passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
 
 const apoCode=admin.slice(admin.indexOf('function approvedStoreApo('),admin.indexOf('async function refreshDailyImports'));
@@ -149,5 +143,10 @@ const ctx={storeDay,reports,collectiveStoreTotals,kpis,testReportMeta:{end:'2026
 const official=vm.runInNewContext(storeCode+'\ncurrentStoreRows()',ctx);
 assert.equal(official.effectiveDate,'2026-12-06');
 assert.equal(official.aggregate.totals.VGA,31);
-assert.equal(official.testing.length,0,'Local test totals must not replace or double-count the approved whole-store report');
+assert.equal(official.list.length,1);
+ctx.reports.length=0;
+const empty=vm.runInNewContext(storeCode+'\ncurrentStoreRows()',ctx);
+assert.equal(empty.effectiveDate,undefined);
+assert.equal(empty.list.length,0,'Leftover browser test rows must not populate an empty live store view');
+assert.doesNotMatch(fs.readFileSync(path.join(__dirname,'../employee.html'),'utf8'),/rep_shift_tests/);
 console.log('Store Overview selects the full published store report over local test rows');

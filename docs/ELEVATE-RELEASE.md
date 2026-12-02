@@ -154,3 +154,13 @@ repository. Once registered, application writes (including service-role
 requests) cannot demote, deactivate or delete that account. Test with
 disposable accounts; a deliberate change requires privileged database
 administration, not the Elevate account controls.
+
+
+## Beta controls retired
+
+The live Management screens no longer create browser-only testing profiles,
+save Sales PDFs into the testing view, or set simulated shifts. Management
+and Employee dashboards use real logged shifts; Store Overview does not
+use old browser testing figures. Existing browser snapshots are listed
+read-only in Published Reports. Keep the old tables for compatibility
+until a separately reviewed database retirement; leave beta shift testing off.

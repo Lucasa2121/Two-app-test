@@ -848,14 +848,8 @@ function clearApproved(){
 async function refresh(){if(!current)return;if(refreshBusy){rerun=true;return}refreshBusy=true;
  try{
  await Promise.allSettled([refreshEmployeeExtras(),refreshPrivateHistory(),refreshMyRanker(),refreshPrivateCommission()]);
- const realShifts=await countShifts();
- let testCount=null;
- try {
-  const test=await client.from('rep_shift_tests').select('shift_count').eq('employee_id',current.user_id).eq('store_month',storeDay().slice(0,7)+'-01').maybeSingle();
-  if(!test.error&&Number.isSafeInteger(test.data?.shift_count))testCount=test.data.shift_count;
- }catch{}
- const shifts=testCount??realShifts;
- $('employeeShiftCount').textContent=testCount===null?shifts+' shifts MTD':shifts+' test shifts · '+realShifts+' real';
+ const shifts=await countShifts();
+ $('employeeShiftCount').textContent=shifts+(shifts===1?' shift MTD':' shifts MTD');
 
  const {data:rows,error}=await client.from('employee_kpis').select('actuals,gp,apo,htp,published_at,kpi_reports!inner(report_end,status)').eq('employee_id',current.user_id).eq('kpi_reports.status','published').gte('kpi_reports.report_end',storeDay().slice(0,7)+'-01').lte('kpi_reports.report_end',storeDay()).order('kpi_reports(report_end)',{ascending:false}).order('published_at',{ascending:false}).order('report_id',{ascending:false}).limit(1);
  if(error)throw error;
@@ -883,7 +877,7 @@ async function refresh(){if(!current)return;if(refreshBusy){rerun=true;return}re
     &&KEYS.every(k=>previous.actuals[k]===actuals[k]))storeRankState.official=snapshot;if(!pdfUploaded&&!uploadBusy){pending=clone(official);whatIf=clone(actuals);pendingVerified=new Set(KEYS);syncInputs();}renderOfficial();renderGP();renderWhatIf(true);renderChart();
  writeJSON('ows306_htp_display_v1',{month:monthKey(),value:r.htp});renderHtp();
  {fastLatest={date:r.kpi_reports?.report_end||'',values:{GP:r.gp,VGA:actuals.VGA,INT:actuals.INT,FN:actuals.FN,CRU:actuals.CRU,OPPS:actuals.OPPS,UP:actuals.UP,EVENTS:actuals.EVENTS,APO:r.apo}};renderFast()}
- wait('Approved report synced · '+(r.kpi_reports?.report_end||'Latest report')+' · '+shifts+(testCount===null?' logged shifts.':' test shifts.'));
+ wait('Approved report synced · '+(r.kpi_reports?.report_end||'Latest report')+' · '+shifts+(shifts===1?' logged shift.':' logged shifts.'));
  try{
   const {data,error:rankError}=await client.rpc('get_my_store_progress_rank');
   if(current?.user_id===rankingOwner&&official===snapshot){
