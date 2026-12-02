@@ -27,58 +27,59 @@ function action(label,run) {
   return button;
 }
 
-async function storeRuleDocument(kind,file,month) {
-  if(!file.size||file.size>15*1024*1024)throw Error('Choose a PDF under 15 MB.');
+async function activateUploadedRules(kind,file){
+  if(!me?.active||me.role!=='admin')throw Error('Sign in as an active administrator.');
+  if(!/\.pdf$/i.test(file.name)||!file.size||file.size>15*1024*1024)throw Error('Choose a PDF under 15 MB.');
+  const parsed=parsePayoutRules(kind,await textPages(file));
+  const month=parsed.month+'-01';
   const digest=await documentDigest(file);
-  const pages=await textPages(file);
-  const lines=pages.flatMap(page=>pdfRows(page).map(row=>row.cells.map(c=>c.text).join(' ')));
-  const text=lines.join('\n');
-  if(!text.trim())throw Error('Text unavailable. Use a searchable rule PDF.');
-  const existing=take(await db.from('payout_plans').select('id').eq('plan_type',kind)
-    .eq('effective_from',month+'-01').eq('extracted_rules->>sha256',digest).maybeSingle());
-  if(existing)return;
-  const path=me.user_id+'/plans/'+digest+'.pdf';
-  const upload=await db.storage.from('management-report-files').upload(path,file,{upsert:false,contentType:'application/pdf'});
-  if(upload.error && !/already exists|duplicate/i.test(upload.error.message))throw upload.error;
-  take(await db.from('payout_plans').insert({plan_type:kind,effective_from:month+'-01',original_filename:file.name,
-    storage_path:path,uploaded_by:me.user_id,extracted_rules:{sha256:digest,document_text:text},status:'pending'}));
+  const query=()=>db.from('payout_plans').select('id,status').eq('plan_type',kind)
+    .eq('effective_from',month).eq('extracted_rules->>sha256',digest).maybeSingle();
+  let plan=take(await query());
+  if(plan?.status==='approved')return {parsed,already:true};
+  if(plan?.status==='rejected')throw Error('This version was rejected. Upload the corrected rules PDF.');
+  if(!plan){
+    const path=me.user_id+'/plans/'+digest+'.pdf';
+    const upload=await db.storage.from('management-report-files').upload(path,file,{upsert:false,contentType:'application/pdf'});
+    if(upload.error&&!/already exists|duplicate/i.test(upload.error.message))throw upload.error;
+    const pending=await db.from('payout_plans').insert({plan_type:kind,effective_from:month,original_filename:file.name,
+      storage_path:path,uploaded_by:me.user_id,extracted_rules:{sha256:digest},status:'pending'}).select('id,status').single();
+    if(pending.error?.code==='23505')plan=take(await query());
+    else plan=take(pending);
+  }
+  if(plan?.status==='approved')return {parsed,already:true};
+  if(plan?.status!=='pending')throw Error('The saved document is not ready for activation.');
+  const rules={parameters:parsed.parameters,...(kind==='commission'?{payroll_calendar:parsed.payrollCalendar,accessory_pct:parsed.accessoryPct}:{})};
+  const affected=take(await db.from('payout_plans').update({status:'approved',
+    extracted_rules:{sha256:digest,rules,review_note:'Validated against the supported document layout.'}
+  }).eq('id',plan.id).eq('status','pending').select('id'));
+  if(!affected.length){
+    if(take(await query())?.status==='approved')return {parsed,already:true};
+    throw Error('The document changed before activation.');
+  }
+  return {parsed,already:false};
 }
 
-async function loadPayoutReview() {
-  const plans=take(await db.from('payout_plans').select('*').order('created_at',{ascending:false}));
+async function refreshRuleSettings(){
+  const plans=take(await db.from('payout_plans').select('effective_from,plan_type,status,original_filename').order('effective_from',{ascending:false}).order('created_at',{ascending:false}).limit(20))||[];
   const root=$('payoutRulesReviewDetails');
   root.replaceChildren();
   for(const plan of plans){
-    const card=reviewElement('details'), title=reviewElement('summary',
-      plan.effective_from.slice(0,7)+' · '+plan.plan_type+' · '+plan.status+' · '+plan.original_filename);
-    const extract=reviewElement('pre',plan.extracted_rules.document_text||'No extracted text on this version.');
-    extract.style.whiteSpace='pre-wrap'; card.append(title,extract);
-    if(plan.status==='pending'){
-      const note=reviewElement('textarea');
-      note.placeholder='Verified rules, exceptions and payroll clarifications';note.setAttribute('aria-label',note.placeholder);
-      const params=reviewElement('textarea');
-      params.setAttribute('aria-label','Calculator parameters to verify against the extracted document');
-      params.rows=8;params.style.width='100%';
-      const proposals=plan.plan_type==='commission'?
-        plan.extracted_rules.document_text.split('\n').flatMap(line=>{
-          const parsed=line.match(/^(.+?)\s+\$([\d,]+\.\d{2})(?:\s|$)/);
-          return parsed ? [[parsed[1],Number(parsed[2].replace(/,/g,''))]] : [];
-        }):bonusTemplate(bonusTable);
-      params.value=JSON.stringify(proposals,null,2);
-      card.append(reviewElement('p','Compare each calculator parameter with the PDF. Bonus parameters start from the November detailed table.'),params,note,action('Approve this plan version',async()=>{
-        const parameters=validateRules(plan.plan_type,JSON.parse(params.value));
-        if(!note.value.trim())throw Error('Enter the verified rules and exceptions.');
-        if(plan.plan_type==='bonus' && plan.effective_from==='2026-11-01')throw Error('November bonus approval awaits payroll confirmation of the conflicting point maximum.');
-        if(!confirm('Approve this version for '+plan.effective_from.slice(0,7)+'?'))return;
-        const updated=take(await db.from('payout_plans').update({status:'approved',extracted_rules:{
-          ...plan.extracted_rules,rules:{parameters},review_note:note.value.trim()
-        }}).eq('id',plan.id).eq('status','pending').select('id'));
-        if(!updated.length)throw Error('Another administrator already reviewed this version.');
-        await syncEstimator();await loadPayoutReview();
-      }));
-    }
-    root.append(card);
+   const status=plan.status==='approved'?'Applied':plan.status==='pending'?'Not applied':plan.status;
+   root.append(reviewElement('p',plan.effective_from.slice(0,7)+' · '+plan.plan_type+' · '+status+' · '+plan.original_filename));
   }
+  if(!plans.length)root.append(reviewElement('p','No rule documents uploaded yet.'));
+  const source=take(await db.from('monthly_estimator_rules').select('rules,effective_month').eq('kind','commission')
+   .order('effective_month',{ascending:false}).order('approved_at',{ascending:false}).limit(15))||[];
+  const upcoming=source.flatMap(p=>Array.isArray(p.rules?.payroll_calendar)?p.rules.payroll_calendar:[]);
+  const unique=Array.from(new Map(upcoming.filter(p=>p.payDate>=storeDay()).reverse().map(p=>[p.start,p])).values())
+   .sort((a,b)=>a.start.localeCompare(b.start)).slice(0,8);
+  const calendar=$('payrollCalendarSummary');calendar.replaceChildren();
+  for(const p of unique)calendar.append(reviewElement('p',p.start+' to '+p.end+' · Pay date '+p.payDate));
+  if(!unique.length)calendar.append(reviewElement('p','No upcoming pay dates in the uploaded rules.'));
+}
+
+async function loadPayoutReview() {
   const records=take(await db.from('estimate_publications').select('*').order('period_end',{ascending:false}));
   const history=$('payoutHistory');history.replaceChildren(reviewElement('h3','Payout history'));
   for(const row of records)history.append(reviewElement('p',name(row.employee_id)+' · '+row.kind+' · '+row.period_start+' to '+row.period_end+' · '+money(row.amount)+' · estimate only'));
@@ -111,17 +112,26 @@ async function loadPayoutReview() {
   }
 }
 
-$('payoutRulesReview').onclick=async()=>{
-  const month=$('payoutRulesMonth').value, button=$('payoutRulesReview');
-  const files=[['commission',$('payoutCommissionRulesFile')],['bonus',$('payoutBonusRulesFile')]].filter(([,input])=>input.files.length);
-  if(!month||!files.length)return flash('Choose a month and at least one rule PDF.');
-  button.disabled=true;
+let rulesUploadBusy=false;
+for(const [kind,id] of [['commission','payoutCommissionRulesFile'],['bonus','payoutBonusRulesFile']]){
+ const input=$(id);
+ input.onchange=async()=>{
+  const file=input.files?.[0],status=$('payoutRulesReviewStatus');
+  if(!file||rulesUploadBusy)return;
+  rulesUploadBusy=true;
+  const inputs=[$('payoutCommissionRulesFile'),$('payoutBonusRulesFile')];
+  inputs.forEach(control=>control.disabled=true);
+  status.textContent='Checking '+kind+' rules PDF…';
   try{
-    for(const [kind,input] of files){await storeRuleDocument(kind,input.files[0],month);input.value='';}
-    $('payoutRulesReviewStatus').textContent='Documents saved privately for review.';await loadPayoutReview();
-  }catch(e){$('payoutRulesReviewStatus').textContent=e.message;}
-  finally{button.disabled=false;}
-};
+   const {parsed,already}=await activateUploadedRules(kind,file);
+   const summary=(kind==='commission'?'Commission':'Bonus')+' rules for '+parsed.month+
+    (already?' were already applied.':' applied.')+(kind==='commission'?' '+parsed.payrollCalendar.length+' verified pay periods.':'');
+   status.textContent=summary;
+   try{await syncEstimator();await refreshRuleSettings();}catch{status.textContent=summary+' Refresh Settings to see the update.';}
+  }catch(e){status.textContent='Not applied. '+e.message;}
+  finally{rulesUploadBusy=false;input.value='';inputs.forEach(control=>control.disabled=false);}
+ };
+}
 
 async function reviewSubmissions(){
   const rows=take(await db.from('shift_submissions').select('*').eq('status','pending').order('report_end',{ascending:false}));
