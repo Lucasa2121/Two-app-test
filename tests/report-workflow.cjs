@@ -93,3 +93,14 @@ function harness({existing = false, accepted = true, rowError = null, refreshErr
   assert.match(t.$('kpiPublishStatus').textContent,/Do not guess/);
   console.log('Report routing, validation, official publish and local-only paths passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+const apoCode=admin.slice(admin.indexOf('function approvedStoreApo('),admin.indexOf('async function refreshDailyImports'));
+const end='2026-12-02', start='2026-12-01';
+const row=(value,date=end)=>({period_start:start,period_end:date,extracted_data:{verified_store_apo:value,store:{accessory_gp:397.01,postpaid_opportunities:31}}});
+const checkApo=rows=>vm.runInNewContext(apoCode+'\napprovedStoreApo',{reviewedSales:rows})(end);
+assert.equal(checkApo([row(undefined)]),null,'Unverified ratio must not appear as Store APO');
+assert.equal(checkApo([row(0)]),0);
+assert.equal(checkApo([row(15.25)]),15.25);
+assert.equal(checkApo([row(15.25,'2026-12-01')]),null);
+assert.equal(checkApo([row(15.25),row(15.26)]),null,'Conflicting reviewed values must not be silently selected');
+console.log('Store APO requires a matching, non-conflicting verified value');
