@@ -43,3 +43,47 @@ rows and ignores the new store rollup. It will not show unlinked rows in the sto
 total while rolled back. Avoid dropping the store table or rerunning publication.
 A rollback of already published data is a separate decision, not part of reverting
 the frontend. Rehearse with disposable data only.
+
+## Ranker rates and beta shift rehearsal
+
+- Apply `20261202050045_private_ranker_rates.sql` then
+  `20261202050252_monthly_test_shifts.sql` only to the isolated rehearsal
+  database first. Leave the existing Management-only policies on
+  `report_imports` and the private workbook bucket unchanged.
+- Upload and approve a disposable, current-month RSC Ranker. Check CSAT and
+  the three HTP details on Management and two separately signed-in Employee
+  accounts. Each rep should see only the row for their own UID. An older,
+  pending, missing or ambiguous Ranker must not produce a current value.
+- In **Employee Management**, choose **Turn on test shifts**. Enter 3 by one
+  account and click **Log shifts**. That account should calculate using 3 on
+  both dashboards and still show the real count alongside it. The other
+  account's count, real attendance, and payout records must stay unchanged.
+  Repeat with 0, then **Clear**, then **Turn off test shifts**. Verify the
+  real count returns on Employee after reload and that the editing controls
+  are gone. Older builds ignore these isolated overrides.
+- Run `node tests/private-ranker-rates.cjs` and
+  `node tests/monthly-test-shifts.cjs` with `@electric-sql/pglite`.
+
+## Cleanup before the full launch
+
+1. In Employee Management click **Turn off test shifts**. Reopen the Employee
+   and Management dashboards and confirm both are using real counts. The
+   toggle is off by default; disabling it does not delete old test rows.
+2. Export a private backup and make an inventory with Lucas: identify the
+   protected real account, disposable accounts, test-only reports and
+   originals, test shifts, overrides, payouts/estimates, and browser-local
+   snapshots. Separate real input files and real KPI history from experiments.
+   Review the exact deletion list and its dependencies before any purge; never
+   identify a disposable account by name pattern alone.
+3. After the list is approved, clear the disposable overrides and other
+   approved beta data. Remove only the confirmed test users and their
+   corresponding records/files, using the supported Auth admin and private
+   storage operations. The existing account-deactivation check is a preflight,
+   not a purge. Clear temporary browser profiles/local test snapshots on any
+   device used for testing. Do not use a bulk 'delete all' action.
+4. In the launch release remove the beta toggle, per-account **Log shifts**
+   controls, and calculator override read paths. After browser and database
+   verification, retire the beta-only database functions/table and option
+   with a separate reviewed migration. Keep the Ranker-rate reader and
+   ordinary shift/Undo workflow. Smoke-test a real management login, distinct
+   Employee accounts, reports, and payouts without mutating payroll records.
