@@ -136,11 +136,36 @@ async function refreshRuleSettings(){
   if(!unique.length)calendar.append(reviewElement('p','No upcoming pay dates in the uploaded rules.'));
 }
 
+async function postCommissionUpload(file){
+ const status=$('commissionPostStatus');
+ try{
+  if(!me?.active||me.role!=='admin')throw Error('Management sign-in required.');
+  if(!/\.pdf$/i.test(file.name)||!file.size||file.size>30*1024*1024)throw Error('Choose a Commission Detail PDF under 30 MB.');
+  status.textContent='Verifying dated transactions and subtotals…';
+  const report=parseDatedCommissionReport(await textPages(file));
+  const digest=await documentDigest(file);
+  const path=me.user_id+'/commission/'+digest+'.pdf';
+  const saved=await db.storage.from('management-report-files').upload(path,file,{upsert:false,contentType:'application/pdf'});
+  if(saved.error&&!/already exists|duplicate/i.test(saved.error.message))throw saved.error;
+  const posted=take(await db.rpc('post_commission_detail',{p_start:report.start,p_end:report.end,p_digest:digest,p_roster:report.roster}));
+  status.textContent=posted.duplicate?'This Commission Detail PDF was already posted.':'Posted '+posted.estimates+' private pay-period estimate(s) for '+posted.employees+' matched account(s). '+posted.partial+' partial period(s). No payroll was sent.';
+  return true;
+ }catch(e){status.textContent='Commission not posted. '+(e.message||'Try the original report again.');return false;}
+}
+
+async function showCommissionPayPeriods(history){
+ const result=await db.from('commission_pay_period_estimates').select('employee_id,period_start,period_end,pay_date,amount_cents,covered_days,last_report_date').order('pay_date',{ascending:false}).limit(100);
+ if(result.error||!result.data.length)return;
+ history.append(reviewElement('h4','Commission Detail estimates'));
+ for(const r of result.data)history.append(reviewElement('p',name(r.employee_id)+' · '+r.period_start+' to '+r.period_end+' · Pay date '+r.pay_date+' · '+money(r.amount_cents/100)+' · '+(r.covered_days<14?'Partial ('+r.covered_days+'/14 days)':'All 14 days covered')+' · Reported through '+(r.last_report_date>r.period_end?r.period_end:r.last_report_date)));
+}
+
 async function loadPayoutReview() {
   const records=take(await db.from('estimate_publications').select('*').order('period_end',{ascending:false}));
   const history=$('payoutHistory');history.replaceChildren(reviewElement('h3','Payout history'));
   for(const row of records)history.append(reviewElement('p',name(row.employee_id)+' · '+row.kind+' · '+row.period_start+' to '+row.period_end+' · '+money(row.amount)+' · estimate only'));
-  if(!records.length)history.append(reviewElement('p','No published estimates yet.'));
+  await showCommissionPayPeriods(history);
+  if(!records.length&&history.children.length===1)history.append(reviewElement('p','No published estimates yet.'));
   const sources=take(await db.from('report_imports').select('*').eq('status','approved').order('period_end',{ascending:false}));
   const active=take(await db.from('monthly_estimator_rules').select('plan_id,kind,effective_month').order('approved_at',{ascending:false}));
   for(const source of sources.filter(s=>s.extracted_data?.metrics_verified)){

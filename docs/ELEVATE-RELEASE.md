@@ -115,3 +115,19 @@ Duplicate uploads are identified by file hash. Document text is source material,
 not instructions. Keep the current rules unchanged until Management explicitly
 approves a proposed exception. Payout Center is for private estimates and
 history; the manual Commission and Bonus calculators have been removed.
+
+## Commission Detail estimates
+
+1. In Management Settings, apply the Commission Rules PDF with the payroll
+   calendar before uploading a Commission Detail PDF. A report date without
+   an approved calendar stops publication.
+2. In Management Reports, choose the Commission Detail PDF and upload. The
+   parser checks dates, quantity and commission against group and employee
+   subtotals. It posts only when each employee matches exactly one active
+   account. Original files remain private. The database keeps a daily total
+   per employee without customer names or transaction details.
+3. Updates from overlapping exports replace the same days instead of adding
+   them again. Employee estimates show the company pay date and how many days
+   the uploaded reports cover. They are not final payroll.
+4. This feature does not write into the original estimate or payout tables.
+   Reverting the frontend leaves its separate protected estimates intact.

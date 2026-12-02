@@ -42,7 +42,7 @@ function harness({duplicate=false,rowError=null,refreshError=false,active=['ZZ12
  const calls=[],elements=new Map();
  const $=id=>{if(!elements.has(id))elements.set(id,{});return elements.get(id)};
  for(const id of ['salesImport','rankerImport','commissionImport'])$(id).files=[];
- const box={$,saveIntakeFiles:async(input)=>{for(const item of input)calls.push(item.type)},
+ const box={$,postCommissionUpload:async()=>{calls.push('commission-posted');return true},saveIntakeFiles:async(input)=>{for(const item of input)calls.push(item.type)},
   me:admin?{role:'admin',active:true}:null,
   textPages:async()=>{calls.push('parse');return pages},
   storeDay:()=> '2026-12-02',
@@ -111,10 +111,10 @@ function harness({duplicate=false,rowError=null,refreshError=false,active=['ZZ12
  assert.deepEqual(t.calls,['parse','render']);
  assert.match(t.$('kpiPublishStatus').textContent,/No official employee dashboards changed/);
  t=harness();t.$('commissionImport').files=[{name:'commission.pdf'}];t.$('rankerImport').files=[{name:'ranker.xlsx'}];await t.post();
- assert.deepEqual(t.calls.filter(c=>typeof c==='string'),['parse','load','rsc_ranker','commission']);
+ assert.deepEqual(t.calls.filter(c=>typeof c==='string'),['parse','load','commission-posted','rsc_ranker']);
  assert.equal(t.calls.filter(c=>typeof c==='object').length,1);
  t=harness();t.$('commissionImport').files=[{name:'commission.pdf'}];await t.$('stageDailyReports').onclick();
- assert.deepEqual(t.calls,['commission'],'Commission-only upload must not publish KPIs');
+ assert.deepEqual(t.calls,['commission-posted'],'Commission-only upload must not publish KPIs');
  if(process.env.ELEVATE_PRIVATE_TEST_PDF){
   const reader=require('pdfjs-dist/legacy/build/pdf.js');
   const doc=await reader.getDocument({data:new Uint8Array(fs.readFileSync(process.env.ELEVATE_PRIVATE_TEST_PDF))}).promise;

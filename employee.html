@@ -400,13 +400,13 @@ body.employeeMode #gpInput{pointer-events:none}
   <dialog id="payoutInfoDialog" aria-labelledby="payoutInfoTitle">
     <h2 id="payoutInfoTitle">About payout estimates</h2>
     <p>Commission and monthly performance-bonus estimates are projections, not guaranteed earnings or confirmed paycheck amounts. Final pay may change due to missing sales, eligibility, returns, chargebacks, adjustments, or payroll processing.</p>
-    <p>Commission follows the biweekly pay calendar. The performance bonus is monthly. Management normally reviews new reports every three days to refresh estimates.</p>
+    <p>Commission is an estimate from dated transactions assigned to the company payroll calendar. Partial periods show only the dates covered by uploaded reports. Payroll confirms the final payment. Performance bonuses are monthly.</p>
     <form method="dialog"><button type="submit">Close</button></form>
   </dialog>
   <p id="employeePayoutStatus" role="status">Loading payout estimates…</p>
-  <div id="publishedEstimateHistory"></div>
+  <div id="commissionPeriodHistory" hidden></div><div id="publishedEstimateHistory"></div>
   <div class="payoutTotals">
-    <div>Estimated Commission<strong id="employeeCommission">—</strong></div>
+    <div>Previously posted commission<strong id="employeeCommission">—</strong></div>
     <div>Estimated Bonus<strong id="employeeBonus">—</strong></div>
   </div>
 </section>
@@ -717,6 +717,26 @@ async function countShifts(){const month=storeDay().slice(0,7);const {data,error
 
 
 $("payoutInfo").addEventListener("click", () => $("payoutInfoDialog").showModal());
+async function refreshPrivateCommission(){
+ const root=$('commissionPeriodHistory');root.replaceChildren();root.hidden=true;
+ const employee=current?.user_id;
+ try{
+  const {data,error}=await client.from('commission_pay_period_estimates')
+   .select('period_start,period_end,pay_date,amount_cents,covered_days,last_report_date')
+   .eq('employee_id',employee).order('pay_date',{ascending:false}).limit(8);
+  if(error||!data?.length||current?.user_id!==employee)return;
+  root.hidden=false;
+  const h=document.createElement('h3');h.textContent='Commission by pay period';root.append(h);
+  const usd=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+  for(const r of data){
+   const item=document.createElement('p');
+   item.textContent=r.period_start+' to '+r.period_end+' · Pay date '+r.pay_date+' · '+
+    usd.format(r.amount_cents/100)+(r.covered_days<14?' · Partial estimate: '+r.covered_days+' of 14 days covered':' · Estimate: all 14 days covered')+
+    ' · Data through '+(r.last_report_date>r.period_end?r.period_end:r.last_report_date);
+   root.append(item);
+  }
+ }catch{}
+}
 async function refreshEmployeeExtras(){
  const [o,p]=await Promise.all([
  client.from('app_options').select('value').eq('key','allow_individual_uploads').maybeSingle(),
@@ -808,7 +828,7 @@ function clearApproved(){
 }
 async function refresh(){if(!current)return;if(refreshBusy){rerun=true;return}refreshBusy=true;
  try{
- await Promise.allSettled([refreshEmployeeExtras(),refreshPrivateHistory(),refreshMyRanker()]);
+ await Promise.allSettled([refreshEmployeeExtras(),refreshPrivateHistory(),refreshMyRanker(),refreshPrivateCommission()]);
  const realShifts=await countShifts();
  let testCount=null;
  try {
