@@ -50,9 +50,11 @@ body.elevate-shell:not(.dashboard-open), body.elevate-management {
   -webkit-backdrop-filter: blur(26px) saturate(142%);
 }
 .elevate-brand { display: flex; align-items: center; gap: 13px; margin-bottom: 15px; }
-.elevate-brand img { width: 58px; height: 58px; flex: 0 0 58px; border-radius: 15px; }
+.elevate-brand .elevate-app-mark { width: 58px; height: 58px; flex: 0 0 58px; border-radius: 15px; }
+.elevate-lockup { min-width: 0; }
 .elevate-brand strong { display: block; font-size: clamp(25px, 8vw, 32px); line-height: 1.02; letter-spacing: -.035em; }
-.elevate-brand span { display: block; color: var(--elevate-accent); font-size: .69rem; font-weight: 740; letter-spacing: .14em; text-transform: uppercase; margin-top: 6px; }
+.elevate-partner { display: flex; align-items: center; gap: 6px; margin-top: 3px; color: var(--elevate-muted); font-size: .78rem; font-weight: 650; }
+.cellular-world-mark { display: block; min-width: 0; width: clamp(98px, 38vw, 140px); max-width: calc(100% - 20px); height: auto; filter: drop-shadow(0 0 .9px rgba(224, 249, 255, .65)); }
 .login-slogan { margin: 0 0 24px; color: var(--elevate-ink); line-height: 1.35; font-size: clamp(17px, 5.1vw, 21px); font-weight: 680; text-wrap: balance; }
 .elevate-shell #login h1 { margin: 0 0 6px; font-size: 1.35rem; letter-spacing: -.02em; }
 .login-help { margin: 0 0 16px; color: var(--elevate-muted); font-size: .89rem; line-height: 1.45; }
