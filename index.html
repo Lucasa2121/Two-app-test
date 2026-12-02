@@ -40,6 +40,8 @@ body.dashboard-open { background: #102540; color: #f1f6ff; }
 #dashboard[hidden], #dashboardLoader[hidden] { display: none; }
 #dashboardLoader { min-height: 180px; flex: 1; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 24px; text-align: center; color: #d1e3f5; background: var(--elevate-bg,#102540); }
 #dashboardLoader p { margin: 0; }
+#dailySignInStatus { color: #cbe6fe; font-size: .85rem; line-height: 1.45; margin: 12px 0 0; }
+#dailySignInStatus:empty { display: none; }
 #retryDashboard { min-height: 44px; padding-inline: 16px; }
 .dashboard-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 16px; background: #152e4b; }
 .dashboard-toolbar nav { flex-wrap: wrap; }
@@ -73,6 +75,7 @@ body.dashboard-open { background: #102540; color: #f1f6ff; }
     <button type="submit">Sign in</button>
   </form>
   <button type="button" id="requestSetup">Email me a password setup link</button>
+  <p id="dailySignInStatus" role="status"></p>
   <p id="setupStatus" role="status"></p><p id="loginError" class="error" role="alert"></p>
 </section><section id="app">
 
@@ -89,4 +92,4 @@ body.dashboard-open { background: #102540; color: #f1f6ff; }
 <section class="card" id="shiftUndo" hidden><p id="shiftUndoMessage" role="status"></p><button id="undoShift" type="button">Undo shift log</button></section><div class="dashboard-toolbar"><h2 id="dashboardTitle">Dashboard</h2><nav id="switcher"><button id="managementButton">Management Dashboard</button><button id="employeeButton">My Employee Dashboard</button></nav></div><section id="dashboardLoader" hidden aria-label="Dashboard loading">
   <p id="dashboardLoadingText" role="status" aria-live="polite"></p>
   <button type="button" id="retryDashboard" hidden>Try again</button>
-</section><iframe id="dashboard" title="Elevate dashboard" hidden></iframe></section></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script><script src="./session.js?v=dashboard-4"></script><script src="./shell.js?v=dashboard-4"></script></body></html>
+</section><iframe id="dashboard" title="Elevate dashboard" hidden></iframe></section></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script><script src="./session.js?v=dashboard-4"></script><script src="./shell.js?v=daily-sign-in-1"></script></body></html>

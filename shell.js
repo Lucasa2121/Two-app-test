@@ -8,6 +8,91 @@ let pendingDashboard = null;
 let frameTimer;
 const frame = byId('dashboard');
 const loader = byId('dashboardLoader');
+const dailyStatus = byId('dailySignInStatus');
+const dailyStampKey = 'elevate.daily-sign-in.v1';
+let activeDailySession = null;
+let dayExpiryTimer;
+let endingDailySession = false;
+
+function sessionClaims(session) {
+  try {
+    const payload = session.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+    return JSON.parse(atob(payload));
+  } catch { return {}; }
+}
+
+function sessionDayStamp(user, session) {
+  const claims = sessionClaims(session);
+  const sessionId = typeof claims.session_id === 'string' ? claims.session_id : null;
+  try {
+    const saved = JSON.parse(localStorage.getItem(dailyStampKey));
+    if (sessionId && saved?.sessionId === sessionId && saved.userId === user.id &&
+        /^\d{4}-\d{2}-\d{2}$/.test(saved.day)) return saved;
+  } catch {}
+  // AMR is the authentication time of this session, not the issue time of a refreshed JWT.
+  const authTimes = Array.isArray(claims.amr) ? claims.amr.map(a=>a?.timestamp)
+    .filter(t=>Number.isFinite(t)&&t>0) : [];
+  const signedIn = authTimes.length ? new Date(Math.min(...authTimes)*1000) : new Date(user.last_sign_in_at);
+  const day = Number.isFinite(signedIn.getTime()) ? storeDay(signedIn) : null;
+  const stamp = {userId:user.id,sessionId,day};
+  if (sessionId && day) try { localStorage.setItem(dailyStampKey,JSON.stringify(stamp)); } catch {}
+  return stamp;
+}
+
+function nextEasternDateChange(now) {
+  const today = storeDay(now);
+  let low = now.getTime(), high = low + 27*60*60*1000;
+  // A store-local day can be 23 or 25 hours when daylight saving time changes.
+  while (high-low > 1) {
+    const mid = Math.floor((low+high)/2);
+    if (storeDay(new Date(mid)) === today) low = mid;
+    else high = mid;
+  }
+  return high;
+}
+
+function watchDailySession(stamp) {
+  activeDailySession = stamp;
+  clearTimeout(dayExpiryTimer);
+  const now = new Date();
+  dayExpiryTimer = setTimeout(() => {
+    if (!checkDailySession() && activeDailySession) watchDailySession(activeDailySession);
+  }, Math.max(1,nextEasternDateChange(now)-now.getTime()));
+}
+
+function checkDailySession() {
+  if (endingDailySession) return true;
+  if (!activeDailySession || activeDailySession.day === storeDay()) return false;
+  void expireDailySession(activeDailySession);
+  return true;
+}
+
+async function expireDailySession(expired) {
+  if (endingDailySession) return;
+  endingDailySession = true;
+  lock();
+  if (dailyStatus) dailyStatus.textContent = 'It’s a new day. Sign in again to open your dashboard and log today’s shift.';
+  const signInButton = byId('loginForm').querySelector('button[type="submit"]');
+  signInButton.disabled = true;
+  let anotherSession = false;
+  try {
+    const {data} = await client.auth.getSession();
+    const session = data?.session;
+    if (session && (session.user?.id !== expired.userId ||
+        (expired.sessionId && sessionClaims(session).session_id !== expired.sessionId))) {
+      anotherSession = true;
+    } else if (session) {
+      await client.auth.signOut({scope:'local'});
+    }
+  } catch {
+    // Keep the dashboard locked even if the device is offline.
+  } finally {
+    endingDailySession = false;
+    if (!signingIn) signInButton.disabled = false;
+  }
+  if (anotherSession) void route();
+}
+
 
 function resetDashboardLoad() {
   clearTimeout(frameTimer);
@@ -92,6 +177,8 @@ function lock() {
   if (passwordDialog.open) passwordDialog.close();
   revision++;
   account = currentView = null;
+  activeDailySession = null;
+  clearTimeout(dayExpiryTimer);
   clearInterval(undoTimer);
   deadline = 0;
   byId('shiftUndo').hidden = true;
@@ -103,6 +190,7 @@ function lock() {
 }
 
 async function route(requested) {
+  if (checkDailySession()) return;
   const version = ++revision;
   try {
     const {data: {user}, error} = await client.auth.getUser();
@@ -114,6 +202,18 @@ async function route(requested) {
     if (version !== revision) return;
     if (profile.error || !profile.data?.active || !['employee','admin'].includes(profile.data.role))
       throw Error('Your dashboard is unavailable. Contact Management to verify access.');
+    const sessionResult = await client.auth.getSession();
+    if (version !== revision) return;
+    const session = sessionResult.data?.session;
+    if (sessionResult.error || session?.user?.id !== user.id) { lock(); return; }
+    const stamp = sessionDayStamp(user,session);
+    if (stamp.day !== storeDay()) {
+      void expireDailySession(stamp);
+      return;
+    }
+    if (!activeDailySession || activeDailySession.sessionId !== stamp.sessionId ||
+        activeDailySession.day !== stamp.day) watchDailySession(stamp);
+    if (dailyStatus) dailyStatus.textContent = '';
     account = profile.data;
     document.body.classList.add('dashboard-open');
     const admin = account.role === 'admin';
@@ -188,7 +288,7 @@ byId('requestSetup').onclick = async () => {
 
 byId('loginForm').onsubmit = async event => {
   event.preventDefault();
-  if (signingIn || !client) return;
+  if (signingIn || endingDailySession || !client) return;
   signingIn = true;
   const button = event.currentTarget.querySelector('button');
   const shouldLog = byId('loginShift').checked;
@@ -244,7 +344,7 @@ window.addEventListener('message', event => {
   }
 });
 if (client) {
-  const recheck = () => { if (!signingIn) void route(); };
+  const recheck = () => { if (!signingIn && !checkDailySession()) void route(); };
   client.auth.onAuthStateChange((event,session) => {
     if (event === 'SIGNED_OUT') lock();
     else if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
@@ -253,6 +353,7 @@ if (client) {
     }
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) recheck(); });
+  window.addEventListener('focus', recheck);
   window.addEventListener('pageshow', e => { if (e.persisted) recheck(); });
   void route();
 } else byId('loginError').textContent = 'Sign-in service unavailable. Check your connection and reload.';
