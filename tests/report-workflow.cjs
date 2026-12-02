@@ -9,92 +9,120 @@ for (const id of ['pdf','rankerImport','commissionImport','salesImport','payoutL
   assert.ok(markup.indexOf('id="'+id+'"') > markup.indexOf('id="reports"'));
   assert.ok(markup.indexOf('id="'+id+'"') < markup.indexOf('id="accounts"'));
 }
-assert.match(markup, /id="publish" type="button">Publish to Store and Employee Dashboards/);
-assert.match(markup, /id="saveTestSnapshot" type="button">Save local test snapshot only/);
+assert.match(markup, /<input type="file" id="pdf"/);
+assert.match(markup, /id="localKpiPdf"/);
+assert.doesNotMatch(markup, /id="publish"|id="reviewRows"/);
 assert.equal((markup.match(/<header\b/g)||[]).length,1);
-
-const save = admin.slice(admin.indexOf('async function saveKpiReport('), admin.indexOf("$('publish').onclick=()=>saveKpiReport"));
-const sample = {uid:'ZZ12345',gp:1050.21,VGA:18,UP:11,CRU:0,FN:1,INT:3,OPPS:31,EVENTS:0,APO:19.57,HTP:3};
-function harness({existing = false, accepted = true, rowError = null, refreshError = false, cloud = false}={}) {
-  const rows = [{...sample},{...sample,uid:'ZZ55555',VGA:5,testing:true}];
-  const calls = [];
-  const elements = new Map();
-  const $=id=>{if(!elements.has(id))elements.set(id,{});return elements.get(id)};
-  $('start').value='2026-12-01';
-  $('end').value='2026-12-02';
-  $('cloudHistory').checked=cloud;
-  const box={$,
-    reviewRows:rows,
-    storeDay:()=> '2026-12-02',
-    confirm:()=>{calls.push('confirm');return accepted},
-    flash:()=>{},
-    load:async()=>{calls.push('load');if(refreshError)throw Error('refresh unavailable')},
-    db:{
-      from:table=>{assert.equal(table,'kpi_reports');return {select(){return this},eq(){return this},limit:async()=>({data:existing?[{id:'report'}]:[]})}},
-      rpc:async(name,args)=>{calls.push({name,args});return {error:rowError}}
-    },
-    compactHistory:[],
-    testKpis:{},
-    testReportMeta:null,
-    storeSavedPdf:()=>true,
-    reconcileTestingFromPublished:()=>{},
-    saveLocalTestData:()=>true,
-    render:()=>calls.push('render')
-  };
-  return {calls, rows, $, run:vm.runInNewContext(save+'\nsaveKpiReport',box)};
+const reportsJs = fs.readFileSync(path.join(__dirname, '../reports.js'), 'utf8');
+const source=admin.slice(admin.indexOf('function reportNumber('),admin.indexOf('/* November 2026 payout'));
+const period=reportsJs.slice(reportsJs.indexOf('function periodIn('),reportsJs.indexOf('function salesMetrics('));
+const headers=[
+ ['Market','Employee','ATTUid','Location'],
+ ['Employee GP','PSTPD Acts','FN PSTPD Acts','PSTPD \\ 50%PPD','PSTPD Voice Acts','CRU Acts'],
+ ['CRU Voice Acts','Ups','PSTPD Opps','Prepaid Acts','Wearables','Tablets','WHP','MiFi'],
+ ['Strategics','Internet Air','Prem TV','HSI','Entertainment','Hometech','Accy GP','APO'],
+ ['Event Sales']
+];
+function makePages(){
+ const store='#306 Cherrydale Point Store';
+ const values=[
+  [['Market A','Example One','ZZ12345',store],['Market A','Example Two','ZZ55555',store]],
+  [['$1,050.21','19','1','0','18','0'],['$500.00','5','0','0','5','0']],
+  [['0','11','31','0','0','0','0','0'],['0','3','9','0','0','0','0','0']],
+  [['0','1','0','2','0','3','0','$19.57'],['0','0','0','1','0','0','0','$10.00']],
+  [['0'],['2']]
+ ];
+ return headers.map((h,i)=>[
+  ...(i?[]:[{text:'Sales Performance Report: 12/1/2026 - 12/2/2026',x:0,y:110}]),
+  ...[h,...values[i]].flatMap((r,j)=>r.map((text,k)=>({text,x:k*55,y:90-15*j})))
+ ]);
+}
+function harness({duplicate=false,rowError=null,refreshError=false,active=['ZZ12345'],pages=makePages(),admin=true}={}){
+ const calls=[],elements=new Map();
+ const $=id=>{if(!elements.has(id))elements.set(id,{});return elements.get(id)};
+ const box={$,
+  me:admin?{role:'admin',active:true}:null,
+  textPages:async()=>{calls.push('parse');return pages},
+  storeDay:()=> '2026-12-02',
+  load:async()=>{calls.push('load');if(refreshError)throw Error('refresh unavailable')},
+  db:{
+   from:table=>{assert.equal(table,'team_profiles');return {
+    select(){return this},eq:async(key,value)=>{assert.equal(key,'active');assert.equal(value,true);return {data:active.map(att_uid=>({att_uid}))}}
+   }},
+   rpc:async(name,args)=>{calls.push({name,args});return {error:duplicate?{code:'23505',message:'Duplicate report period'}:rowError}}
+  },
+  testEmployees:[{att_uid:'ZZ55555'}],testKpis:{},testReportMeta:null,
+  storeSavedPdf:()=>true,reconcileTestingFromPublished:()=>{},saveLocalTestData:()=>true,
+  render:()=>calls.push('render'),loadSalesHistory:async()=>{}
+ };
+ vm.runInNewContext(period+source,box);
+ const post=()=> $('pdf').onchange({target:{files:[{}]}});
+ const local=()=> $('localKpiPdf').onchange({target:{files:[{}]}});
+ return {calls,$,post,local,extract:vm.runInNewContext('extractCollectiveReport',box)};
 }
 (async()=>{
-  let t=harness();
-  await t.run(false);
-  assert.equal(t.calls[0],'confirm');
-  const [{name,args}]=t.calls.filter(c=>typeof c==='object');
-  assert.equal(name,'publish_collective_report_with_store');
-  assert.equal(args.p_store_employee_count,2);
-  assert.equal(args.p_store_totals.VGA,23);
-  assert.equal(args.p_store_totals.APO,undefined);
-  assert.equal(args.p_rows.length,1);
-  assert.equal(args.p_rows[0].uid,'ZZ12345');
-  assert.equal(args.p_rows[0].actuals.VGA,18);
-  assert.equal(args.p_rows[0].apo,19.57);
-  assert.equal(t.calls.at(-1),'load');
-  assert.match(t.$('kpiPublishStatus').textContent,/Published 1 employee KPI row/);
-  assert.equal(t.$('review').hidden,true);
+ let t=harness();
+ await Promise.all([t.post(),t.post()]);
+ const rpcs=t.calls.filter(c=>typeof c==='object');
+ assert.equal(rpcs.length,1);
+ const [{name,args}]=rpcs;
+ assert.equal(name,'publish_collective_report_with_store');
+ assert.equal(args.p_store_employee_count,2);
+ assert.equal(args.p_store_totals.VGA,23);
+ assert.equal(args.p_store_totals.APO,undefined);
+ assert.equal(args.p_rows.length,1);
+ assert.equal(args.p_rows[0].uid,'ZZ12345');
+ assert.equal(args.p_rows[0].actuals.VGA,18);
+ assert.equal(args.p_rows[0].actuals.INT,3);
+ assert.equal(args.p_rows[0].apo,19.57);
+ assert.equal(t.calls.at(-1),'load');
+ assert.match(t.$('kpiPublishStatus').textContent,/Posted.*2 rows.*Updated 1.*unmatched/);
+ assert.equal(t.$('pdf').disabled,false);
+ assert.equal(t.$('pdf').value,'');
 
-  t=harness({accepted:false});
-  await t.run(false);
-  assert.deepEqual(t.calls,['confirm']);
-
-  t=harness({existing:true});
-  await t.run(false);
-  assert.deepEqual(t.calls,['confirm']);
-  assert.match(t.$('kpiPublishStatus').textContent,/already published/);
-
-  t=harness({cloud:true});
-  await t.run(false);
-  assert.deepEqual(t.calls,[]);
-  assert.match(t.$('kpiPublishStatus').textContent,/monthly history/);
-
-  t=harness({rowError:{message:'permission denied'}});
-  await t.run(false);
-  assert.match(t.$('kpiPublishStatus').textContent,/failed/);
-  assert.equal(t.$('publish').disabled,false);
-
-  t=harness({refreshError:true});
-  await t.run(false);
-  assert.match(t.$('kpiPublishStatus').textContent,/Published.*Refresh Management/);
-
-  t=harness();
-  t.rows[1].VGA=0;
-  await t.run(true);
-  assert.deepEqual(t.calls,['confirm','render']);
-  assert.match(t.$('kpiPublishStatus').textContent,/No official employee records changed/);
-
-  t=harness();
-  t.rows[1].HTP='';
-  await t.run(false);
-  assert.deepEqual(t.calls,[]);
-  assert.match(t.$('kpiPublishStatus').textContent,/Do not guess/);
-  console.log('Report routing, validation, official publish and local-only paths passed');
+ for(const [options,expected] of [
+  [{duplicate:true},/already posted/],
+  [{rowError:{message:'permission denied'}},/Not posted.*Publishing failed/],
+  [{refreshError:true},/Posted.*Refresh Management/],
+  [{active:[]},/No active employee accounts/],
+  [{active:['zz12345','ZZ12345']},/same AT&T UID/],
+  [{admin:false},/Sign in to Management/]
+ ]){
+  t=harness(options);
+  await t.post();
+  assert.match(t.$('kpiPublishStatus').textContent,expected);
+  assert.equal(t.$('pdf').disabled,false);
+ }
+ for(const [alter,expected] of [
+  [p=>{p[0][0].text='Sales Performance Report: 12/1/2026 - 12/3/2026'},/no later than today/],
+  [p=>{p[0][8].text='#999 Another Store'},/different store/],
+  [p=>p[3].splice(16,1),/Missing or misaligned/],
+  [p=>{p[2][1].text='PSTPD Opps';p[2][2].text='Ups'},/Unexpected column headings/],
+  [p=>{p[4][2].y-=4},/do not line up/],
+  [p=>{p[4][2].text='1,2'},/Missing or invalid/]
+ ]){
+  const pages=makePages();alter(pages);t=harness({pages});await t.post();
+  assert.deepEqual(t.calls,['parse']);
+  assert.match(t.$('kpiPublishStatus').textContent,expected);
+ }
+ t=harness();await t.local();
+ assert.deepEqual(t.calls,['parse','render']);
+ assert.match(t.$('localKpiStatus').textContent,/No official employee dashboards changed/);
+ if(process.env.ELEVATE_PRIVATE_TEST_PDF){
+  const reader=require('pdfjs-dist/legacy/build/pdf.js');
+  const doc=await reader.getDocument({data:new Uint8Array(fs.readFileSync(process.env.ELEVATE_PRIVATE_TEST_PDF))}).promise;
+  const pages=[];
+  for(let n=1;n<=doc.numPages;n++){
+   const {items}=await (await doc.getPage(n)).getTextContent();
+   pages.push(items.filter(i=>i.str.trim()).map(i=>({text:i.str.trim(),x:i.transform[4],y:i.transform[5]})));
+  }
+  await doc.destroy();
+  const actual=t.extract(pages,'2026-12-02');
+  assert.equal(actual.rows.length,3);
+  assert.equal(actual.rows.reduce((sum,row)=>sum+row.VGA,0),31);
+  console.log('Original PDF layout and three-row voice total passed');
+ }
+ console.log('Automatic file-change posting, wrong-file blocking, duplicate handling, and separate local test passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
 
 const apoCode=admin.slice(admin.indexOf('function approvedStoreApo('),admin.indexOf('async function refreshDailyImports'));
