@@ -98,7 +98,7 @@ async function inspectRankerWorkbook(file) {
       const values={};
       for(const cell of row.getElementsByTagName('c')) {
         const raw=cell.querySelector('v')?.textContent;
-        values[cell.getAttribute('r').replace(/\d/g,'')]=cell.getAttribute('t')==='s'?strings[Number(raw)]:raw;
+        values[cell.getAttribute('r').replace(/\d/g,'')]=cell.getAttribute('t')==='s'?strings[Number(raw)]:cell.getAttribute('t')==='e'?undefined:raw;
       }
       return values;
     });
@@ -114,8 +114,38 @@ async function inspectRankerWorkbook(file) {
   if(!store.length)throw Error('No Cherrydale #306 rows found.');
   const metrics=ranking[0];
   const fields=Object.entries(metrics).filter(([,label])=>['PSTPD Voice Acts','FirstNet GA','APO','CRU Voice Pstpd GA CT','Premium Out of Store Event Sales - PPV/Fiber/AIA'].includes(label));
-  return {detected_dates:dates,review_required:true,ranker_rows:store.map(r=>({
+  const rateIds={'1674':'csat','3487':'protAdv','3491':'htpAr','3493':'nextUp'};
+  const sources=Object.create(null), duplicates=new Set();
+  const storeUids=new Set(store.map(row=>normalizeRankerUid(get(row,'ATT UID'))).filter(Boolean));
+  const sourceRows=sheets.some(s=>s.getAttribute('name')==='My Results Rep Data')?rows('My Results Rep Data'):[];
+  const currentMonth=dates[0]?new Intl.DateTimeFormat('en-US',{month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(dates[0]+'T12:00:00Z')):'';
+  const sourceHeader=sourceRows.findIndex(r=>r.G==='ATTUID'&&r.J==='KPI ID'&&r.K===currentMonth+' Actual');
+  if(sourceHeader>=0){
+   for(const row of sourceRows.slice(sourceHeader+1)){
+    const uid=normalizeRankerUid(row.G),key=rateIds[row.J];
+    if(!storeUids.has(uid)||!Object.hasOwn(rateIds,row.J))continue;
+    const pair=uid+':'+key, rates=sources[uid]||=(Object.create(null));
+    if(duplicates.has(pair))continue;
+    if(Object.hasOwn(rates,key)){delete rates[key];duplicates.add(pair);continue;}
+    const raw=String(row.K??'').trim();
+    const value=raw&&Number(raw);
+    rates[key]=Number.isFinite(value)&&value>=0?value:null;
+   }
+  }
+  // A missing source row is not the SUMIFS zero cached in the ranking worksheet.
+  return {detected_dates:dates,review_required:true,ranker_rate_version:sourceHeader>=0?1:0,ranker_rows:store.map(r=>({
     uid:get(r,'ATT UID'),name:get(r,'Employee Name'),tier:get(r,'Location Tier'),
+    rates:{...sources[normalizeRankerUid(get(r,'ATT UID'))]},
     metrics:Object.fromEntries(fields.filter(([col])=>r[col]!=null&&Number.isFinite(Number(r[col]))).map(([col,label])=>[label,Number(r[col])]))
   }))};
+}
+
+
+function normalizeRankerUid(value){
+ const uid=String(value??'').trim().toUpperCase();
+ return /^[A-Z0-9]{4,20}$/.test(uid)?uid:'';
+}
+function formatRankerRate(value){
+ if(typeof value!=='number'||!Number.isFinite(value)||value<0)return '—';
+ return new Intl.NumberFormat('en-US',{style:'percent',maximumFractionDigits:2}).format(value);
 }

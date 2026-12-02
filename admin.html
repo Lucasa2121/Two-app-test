@@ -97,7 +97,16 @@ input,select,button{min-width:0}
 .import-metrics{margin:8px 0 12px;padding:0;list-style:none;display:grid;gap:7px}
 .import-metrics li{padding:8px 10px;border:1px solid #416485;border-radius:9px;overflow-wrap:anywhere}
 .import-metrics small,.import-metrics strong{display:block}
-</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script><script src="./session.js?v=dashboard-4"></script><script src="./estimator.js"></script><script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script><script src="./reports.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><!-- deployment-refresh: 2026-11-16; feature/management-completion; Fast Start and Payout Center --><link rel="stylesheet" href="./elevate-theme.css"></head><body class="elevate-management">
+
+.ranker-kpi-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+.ranker-htp .help-toggle{flex-basis:44px}
+.ranker-htp .help-heading{margin-bottom:2px;min-height:44px}
+.ranker-mini{padding:10px 0 0;color:#c5dff0;line-height:1.45}
+.ranker-mini[hidden]{display:none!important}
+.ranker-mini div{display:flex;gap:8px;justify-content:space-between}
+.ranker-date{display:block;color:#c5dff0;margin:.35rem 0 0}
+
+</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script><script src="./session.js?v=dashboard-4"></script><script src="./estimator.js"></script><script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script><script src="./reports.js?v=ranker-rates-1"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><!-- deployment-refresh: 2026-11-16; feature/management-completion; Fast Start and Payout Center --><link rel="stylesheet" href="./elevate-theme.css"></head><body class="elevate-management">
 <div id="login"><div class="card"><div class="tag">ELEVATE · MANAGEMENT</div><h1>Management Sign In</h1><p class="muted">Admin accounts only</p><form id="loginForm" onsubmit="return false"><label class="field">Email<input id="email" type="email" required autocomplete="username"></label><label class="field">Password<input id="password" type="password" required autocomplete="current-password"></label><button type="submit">Sign In</button></form><p id="loginError" class="warning"></p></div></div>
 <main><header class="home-banner management-header"><div><div class="tag">ELEVATE · STORE #306</div><h1>Management Center</h1><small id="identity">Cherrydale Point</small><small id="homeSystem">Management dashboard · Connected data</small></div><details id="managementMenu"><summary aria-label="Management menu">☰</summary><div class="management-menu-items"><button type="button" id="managementEmployee">My Employee Dashboard</button><button type="button" id="managementPassword">Reset password</button><button type="button" id="logout">Sign out</button></div></details></header><div class="page-navigation" id="pageNavigation" hidden><button type="button" id="homeButton" class="home-back" aria-label="Return to home dashboard">⌂ &nbsp; Home</button><span id="currentPageTitle" aria-live="polite"></span></div>
 <section id="home" class="section active">
@@ -149,6 +158,26 @@ function approvedStoreApo(date){
  const s=row?.extracted_data?.store;
  return s && Number.isFinite(s.accessory_gp) && s.postpaid_opportunities>0 ? s.accessory_gp/s.postpaid_opportunities : null;
 }
+let rankerSnapshot=null;
+function ratesForRep(uid){
+ const key=normalizeRankerUid(uid);
+ if(!key||rankerSnapshot?.end?.slice(0,7)!==storeDay().slice(0,7))return {};
+ const rows=rankerSnapshot.rows.filter(r=>normalizeRankerUid(r.uid)===key);
+ return rows.length===1?rows[0].rates||{}:{};
+}
+async function refreshRankerRates(){
+ const today=storeDay();
+ try{
+  const {data,error}=await db.from('report_imports').select('period_start,period_end,extracted_data')
+   .eq('report_type','rsc_ranker').eq('status','approved').eq('period_start',today.slice(0,7)+'-01')
+   .lte('period_end',today).order('period_end',{ascending:false}).limit(1);
+  if(error)throw error;
+  const row=data?.[0], info=row?.extracted_data;
+  rankerSnapshot=info?.period_manually_verified===true&&info.metrics_verified===true&&info.ranker_rate_version===1
+   &&Array.isArray(info.ranker_rows)&&info.detected_dates?.[0]===row.period_start&&info.detected_dates?.[1]===row.period_end
+   ?{end:row.period_end,rows:info.ranker_rows}:null;
+ }catch{rankerSnapshot=null;}
+}
 function importNode(tag,text,className){
  const node=document.createElement(tag);
  if(text!=null)node.textContent=text;
@@ -198,7 +227,7 @@ function describeReportImport(r){
  return card;
 }
 async function refreshDailyImports(){const {data,error}=await db.from('report_imports').select('id,report_type,original_filename,storage_path,status,period_start,period_end,extracted_data,created_at').order('created_at',{ascending:false}).limit(30);if(error)throw error;const sales=await db.from('report_imports').select('period_start,period_end,extracted_data').eq('report_type','sales').eq('status','approved').order('period_end',{ascending:false}).limit(40);
-if(sales.error)throw sales.error;reviewedSales=(sales.data||[]).filter(r=>r.extracted_data?.metrics_verified);render();const el=$('dailyImportHistory');
+if(sales.error)throw sales.error;reviewedSales=(sales.data||[]).filter(r=>r.extracted_data?.metrics_verified);await refreshRankerRates();render();const el=$('dailyImportHistory');
 const openReports=new Set([...el.querySelectorAll('details[open]')].map(x=>x.dataset.importId));
 el.replaceChildren();
 const imports=data||[];
@@ -213,7 +242,18 @@ $('stageDailyReports').onclick=async()=>{const inputs=[['rankerImport','rsc_rank
 const KPI_CONFIG=[{key:'VGA',name:'Voice Gross Adds',type:'daily',dailyTarget:1.25,groupSpan:1,groupTarget:1.25},{key:'UP',name:'Upgrades',type:'daily',dailyTarget:1.1,groupSpan:1,groupTarget:1.1},{key:'CRU',name:'Corporate Responsibility User',type:'grouped',dailyTarget:.25,groupSpan:4,groupTarget:1},{key:'FN',name:'FirstNet',type:'grouped',dailyTarget:1/6,groupSpan:6,groupTarget:1},{key:'INT',name:'Internet (Internet Air + HSI)',type:'grouped',dailyTarget:.5,groupSpan:2,groupTarget:1},{key:'OPPS',name:'Opportunities',type:'daily',dailyTarget:2.35,groupSpan:1,groupTarget:2.35},{key:'EVENTS',name:'Premium Out-of-Store Events',type:'grouped',dailyTarget:.25,groupSpan:4,groupTarget:1}];
 function statusFor(target,actual,variance,base){if(variance<=1e-9)return{code:'green',label:'Met'};const ratio=target>0?actual/target:0;if(ratio>=.75||variance<=base)return{code:'yellow',label:'Almost There'};return{code:'red',label:'Not Met'}}
 function compute(shifts,actuals){const s=Math.max(0,Number(shifts)||0);return KPI_CONFIG.map(m=>{const actual=Math.max(0,Number(actuals[m.key])||0);let target,base;if(m.type==='daily'){target=m.dailyTarget*s;base=m.dailyTarget}else{target=m.groupTarget*(s/m.groupSpan);base=m.groupTarget}const variance=target-actual,adjusted=variance>1e-9?variance+base:0;return{key:m.key,name:m.name,actual,target,variance,adjusted,status:statusFor(target,actual,variance,base)}})}
-function snap(p){const r=latest(p.user_id),a=values(r);return `<button class="staff" data-employee="${esc(p.user_id)}"><div class="row space"><strong>${esc(p.full_name)}</strong><span class="pill">${esc(p.att_uid||'No UID')}</span></div><div class="metrics4">${[['GP',r?.gp==null?'—':money(r.gp)],['Voice',r?.actuals?.VGA??'—'],['INT',r?.actuals?.INT??'—'],['HTP',r?.htp??'—']].map(([label,value])=>`<div class="metric"><small>${label}</small><b>${esc(value)}</b></div>`).join('')}</div><small>Open employee dashboard →</small></button>`}
+function snap(p,detail=false){
+ const r=latest(p.user_id),rates=ratesForRep(p.att_uid),through=rankerSnapshot?.end;
+ const metrics=[['GP',r?.gp==null?'—':money(r.gp)],['Voice',r?.actuals?.VGA??'—'],['INT',r?.actuals?.INT??'—']];
+ const htp=detail?'<div class="metric ranker-htp"><div class="help-heading"><small>HTP MTD</small><button type="button" class="help-toggle" aria-label="HTP and attach rates" aria-expanded="false" aria-controls="repHtpRates"><span aria-hidden="true">i</span></button></div><b>'+esc(r?.htp??'—')+'</b><div class="ranker-mini" id="repHtpRates" hidden>'+
+  [['ProtAdv','protAdv'],['HTP AR','htpAr'],['Next Up','nextUp']].map(([label,key])=>'<div><span>'+label+'</span><strong>'+formatRankerRate(rates[key])+'</strong></div>').join('')+
+  '<small class="ranker-date">'+(through&&through.slice(0,7)===storeDay().slice(0,7)?'Ranker through '+esc(through):'No approved Ranker this month')+'</small></div></div>':
+  '<div class="metric"><small>HTP</small><b>'+esc(r?.htp??'—')+'</b></div>';
+ const body='<div class="row space"><strong>'+esc(p.full_name)+'</strong><span class="pill">'+esc(p.att_uid||'No UID')+'</span></div>'+
+  '<div class="metrics4 ranker-kpi-grid">'+metrics.map(([label,value])=>'<div class="metric"><small>'+label+'</small><b>'+esc(value)+'</b></div>').join('')+htp+
+  '<div class="metric"><small>CSAT</small><b>'+formatRankerRate(rates.csat)+'</b></div></div>';
+ return detail?'<div class="staff">'+body+'</div>':'<button class="staff" data-employee="'+esc(p.user_id)+'">'+body+'<small>Open employee dashboard →</small></button>';
+}
 
 const homeIcons={
 overview:'<path d="M4 20V12m6 8V7m6 13V4m6 16H2"/>',
@@ -416,7 +456,7 @@ function renderHome(){
  $('homeSystem').textContent=most?'Latest report: '+reportDate:'No approved report yet';
 }
 
-function render(){renderCompactHistory();renderHome();renderTestEmployees();bindTestShifts($('testEmployeeList'));const people=profiles.filter(p=>p.active);$('staffList').innerHTML=people.map(snap).concat(testEmployees.map(testEmployeeCard)).join('');document.querySelectorAll('[data-employee]').forEach(b=>b.onclick=()=>openEmployee(b.dataset.employee));document.querySelectorAll('[data-test-employee]').forEach(b=>b.onclick=()=>openTestEmployee(b.dataset.testEmployee));
+function render(){renderCompactHistory();renderHome();renderTestEmployees();bindTestShifts($('testEmployeeList'));const people=profiles.filter(p=>p.active);$('staffList').innerHTML=people.map(p=>snap(p)).concat(testEmployees.map(testEmployeeCard)).join('');document.querySelectorAll('[data-employee]').forEach(b=>b.onclick=()=>openEmployee(b.dataset.employee));document.querySelectorAll('[data-test-employee]').forEach(b=>b.onclick=()=>openTestEmployee(b.dataset.testEmployee));
 const {most,list,testing,effectiveDate}=currentStoreRows();const sum=key=>list.reduce((a,r)=>a+n(values(r)[key]),0)+testing.reduce((a,r)=>a+n(r.actuals?.[key]),0);const gp=list.reduce((a,r)=>a+n(r.gp),0)+testing.reduce((a,r)=>a+n(r.gp),0);
 const prev=reports.filter(r=>r.id!==most?.id&&String(r.report_end).slice(0,7)===String(most?.report_end).slice(0,7)).sort((a,b)=>String(b.report_end).localeCompare(String(a.report_end)))[0];
 const prevList=prev?kpis.filter(r=>r.report_id===prev.id):[];
@@ -431,7 +471,7 @@ $('storeBreakdown').textContent=effectiveDate?new Date(String(effectiveDate)+'T1
 $('reportHistory').innerHTML=reports.slice().sort((a,b)=>b.created_at.localeCompare(a.created_at)).map(r=>`<p>${esc(r.report_start)} – ${esc(r.report_end)} · ${esc(r.status)}</p>`).join('')||'No reports yet.';
 $('accountList').innerHTML=profiles.map(p=>`<div class="row space" style="border-bottom:1px solid #385472;padding:9px 0"><div><strong>${esc(p.full_name)}</strong><br><small>${esc(p.att_uid)} · ${esc(p.role)} · ${p.active?'Active':'Inactive'}</small></div><div class="actions"><button data-toggle="${esc(p.user_id)}" ${p.user_id===me?.user_id?'disabled':''}>${p.active?'Deactivate':'Reactivate'}</button><button data-role="${esc(p.user_id)}" ${p.user_id===me?.user_id?'disabled':''}>${p.role==='admin'?'Make Employee':'Make Admin'}</button></div></div>`).join('');document.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>changeAccount(b.dataset.toggle,'active'));document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>changeAccount(b.dataset.role,'role'));
 }
-function openEmployee(id){selectedTestId=null;$('markWorked').disabled=false;$('markMissed').disabled=false;selected=id;const p=profiles.find(x=>x.user_id===id),r=latest(id),count=total(id);$('detailName').textContent=p.full_name+' · Employee Dashboard';$('detailMetrics').innerHTML=snap(p).replace('data-employee','data-readonly');
+function openEmployee(id){selectedTestId=null;$('markWorked').disabled=false;$('markMissed').disabled=false;selected=id;const p=profiles.find(x=>x.user_id===id),r=latest(id),count=total(id);$('detailName').textContent=p.full_name+' · Employee Dashboard';$('detailMetrics').innerHTML=snap(p,true);
 $('detailOfficial').innerHTML=!r?'<p class="warning">Waiting for Admin KPI Report.</p>':!count?'<p class="warning">No logged shifts this month; official targets cannot be calculated.</p>':`<h3>Official AGT / ADT Results · ${count} shifts</h3><div class="table-scroll"><table><thead><tr><th>KPI</th><th>Actual</th><th>Target</th><th>Adjusted Daily Target</th><th>Status</th></tr></thead><tbody>${compute(count,values(r)).map(x=>`<tr><td>${x.key}</td><td>${x.actual}</td><td>${x.target.toFixed(2)}</td><td>${x.adjusted.toFixed(2)}</td><td>${x.status.label}</td></tr>`).join('')}</tbody></table></div>`;
 $('detailShifts').textContent=shifts.filter(s=>s.employee_id===id).sort((a,b)=>b.shift_date.localeCompare(a.shift_date)).map(s=>s.shift_date+' ('+s.state+')').join(' · ')||'No shifts logged.';
 $('fixDate').value=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'});$('employeeDetail').classList.remove('hidden');showPage('team');$('employeeDetail').scrollIntoView({behavior:'smooth'});
