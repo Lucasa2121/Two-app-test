@@ -357,6 +357,13 @@ body.employeeMode #employeeHistoryNotice{display:block}
 body.employeeMode.allowIndividualUploads .setup>div:nth-child(1),body.employeeMode.allowIndividualUploads .setup>div:nth-child(2){display:block!important}
 body.employeeMode.allowIndividualUploads #calculate{display:inline-block!important}
 #employeePayoutPanel{display:none}body.employeeMode #employeePayoutPanel{display:block}
+#commissionPeriodHistory{display:grid;gap:10px;margin:12px 0}
+#commissionPeriodHistory[hidden]{display:none}
+#commissionPeriodHistory section,#commissionPeriodHistory details{border:1px solid #334155;border-radius:12px;padding:12px;min-width:0}
+#commissionPeriodHistory h3,#commissionPeriodHistory summary{font-size:15px;font-weight:700;margin:0 0 4px}
+#commissionPeriodHistory summary{cursor:pointer}
+#commissionPeriodHistory p{margin:5px 0 0;line-height:1.4}
+#commissionPeriodHistory p+p:not(.muted){margin-top:12px}
 #employeePayoutPanel .payoutTotals{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px}
 #employeePayoutPanel .payoutTotals>div{flex:1;min-width:120px;padding:12px;border:1px solid #334155;border-radius:12px}
 #employeePayoutPanel .payoutTotals strong{display:block;font-size:23px;margin-top:6px}
@@ -403,7 +410,7 @@ body.employeeMode #gpInput{pointer-events:none}
   <dialog id="payoutInfoDialog" aria-labelledby="payoutInfoTitle">
     <h2 id="payoutInfoTitle">About payout estimates</h2>
     <p>Commission and monthly performance-bonus estimates are projections, not guaranteed earnings or confirmed paycheck amounts. Final pay may change due to missing sales, eligibility, returns, chargebacks, adjustments, or payroll processing.</p>
-    <p>Commission is an estimate from dated transactions assigned to the company payroll calendar. Partial periods show only the dates covered by uploaded reports. Payroll confirms the final payment. Performance bonuses are monthly.</p>
+    <p>Commission is an estimate from dated transactions assigned to the company payroll calendar. Partial periods show only the dates covered by uploaded reports. An upcoming check moves to commission history the day after its pay date (Eastern time). Payroll confirms the final payment. Performance bonuses are monthly.</p>
     <form method="dialog"><button type="submit">Close</button></form>
   </dialog>
   <p id="employeePayoutStatus" role="status">Loading payout estimates…</p>
@@ -737,24 +744,55 @@ async function countShifts(){const month=storeDay().slice(0,7);const {data,error
 
 $("payoutInfo").addEventListener("click", () => $("payoutInfoDialog").showModal());
 async function refreshPrivateCommission(){
- const root=$('commissionPeriodHistory');root.replaceChildren();root.hidden=true;
- const employee=current?.user_id;
+ const root=$('commissionPeriodHistory'),employee=current?.user_id,today=storeDay();
+ if(!employee)return;
+ const estimates=()=>client.from('commission_pay_period_estimates')
+  .select('period_start,period_end,pay_date,amount_cents,covered_days,last_report_date')
+  .eq('employee_id',employee).lte('period_start',today);
  try{
-  const {data,error}=await client.from('commission_pay_period_estimates')
-   .select('period_start,period_end,pay_date,amount_cents,covered_days,last_report_date')
-   .eq('employee_id',employee).order('pay_date',{ascending:false}).limit(8);
-  if(error||!data?.length||current?.user_id!==employee)return;
-  root.hidden=false;
-  const h=document.createElement('h3');h.textContent='Commission by pay period';root.append(h);
+  const [active,past]=await Promise.all([
+   estimates().gte('pay_date',today).order('pay_date',{ascending:true}),
+   estimates().lt('pay_date',today).order('pay_date',{ascending:false}).limit(8)
+  ]);
+  if(current?.user_id!==employee)return;
+  if(storeDay()!==today){void refreshPrivateCommission();return}
+  if(active.error||past.error)throw active.error||past.error;
   const usd=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
-  for(const r of data){
-   const item=document.createElement('p');
-   item.textContent=r.period_start+' to '+r.period_end+' · Pay date '+r.pay_date+' · '+
-    usd.format(r.amount_cents/100)+(r.covered_days<14?' · Partial estimate: '+r.covered_days+' of 14 days covered':' · Estimate: all 14 days covered')+
+  const box=(tag,id,label)=>{
+   const node=document.createElement(tag);node.id=id;
+   const heading=document.createElement(tag==='details'?'summary':'h3');
+   heading.textContent=label;node.append(heading);return node;
+  };
+  const add=(node,r)=>{
+   const item=document.createElement('p'),amount=document.createElement('strong'),sub=document.createElement('p');
+   amount.textContent=usd.format(r.amount_cents/100);
+   item.append(amount,' · Estimated payday '+r.pay_date);
+   sub.className='muted';
+   sub.textContent=r.period_start+' to '+r.period_end+' · '+
+    (r.covered_days<14?'Partial estimate: '+r.covered_days+' of 14 days covered':'All 14 days covered')+
     ' · Data through '+(r.last_report_date>r.period_end?r.period_end:r.last_report_date);
-   root.append(item);
+   node.append(item,sub);
+  };
+  const earning=box('section','commissionCurrentPeriod','Current pay period');
+  const currentRows=(active.data||[]).filter(r=>r.period_end>=today);
+  for(const r of currentRows)add(earning,r);
+  if(!currentRows.length){
+   const blank=document.createElement('p');
+   blank.textContent='No commission estimate for the current pay period yet.';earning.append(blank);
   }
- }catch{}
+  const upcoming=(active.data||[]).filter(r=>r.period_end<today);
+  const next=box('section','commissionUpcomingPay','Upcoming paychecks');
+  for(const r of upcoming)add(next,r);
+  const history=box('details','commissionPaidHistory','Commission estimate history');
+  history.open=$('commissionPaidHistory')?.open??false;
+  for(const r of (past.data||[]))add(history,r);
+  root.replaceChildren(earning,...(upcoming.length?[next]:[]),...(past.data?.length?[history]:[]));
+  root.hidden=false;
+ }catch{
+  if(current?.user_id!==employee)return;
+  const unavailable=document.createElement('p');unavailable.textContent='Pay-period commission estimates are unavailable right now.';
+  root.replaceChildren(unavailable);root.hidden=false;
+ }
 }
 async function refreshEmployeeExtras(){
  const [o,p]=await Promise.all([
