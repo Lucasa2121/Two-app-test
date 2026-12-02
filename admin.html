@@ -104,7 +104,7 @@ try{
 }catch(e){loginMessage('Startup error: '+e.message);}
 window.addEventListener('error',e=>{if(!$('login').hidden)loginMessage('App error: '+e.message);});
 window.addEventListener('unhandledrejection',e=>{if(!$('login').hidden)loginMessage('Connection error: '+String(e.reason?.message||e.reason));});
-let me=null,profiles=[],kpis=[],shifts=[],reports=[],reviewRows=[],selected=null,selectedTestId=null,testEmployees=[],testKpis={},testReportMeta=null;
+let me=null,profiles=[],kpis=[],shifts=[],reports=[],collectiveStoreTotals=[],reviewRows=[],selected=null,selectedTestId=null,testEmployees=[],testKpis={},testReportMeta=null;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n=x=>Number(x)||0,money=x=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n(x));
 const flash=t=>{$('notice').textContent=t;$('notice').style.display='block';setTimeout(()=>$('notice').style.display='none',5500)};
@@ -327,17 +327,18 @@ function currentStoreRows(){
  const month=storeDay().slice(0,7);
  const most=reports.filter(r=>r.status==='published'&&r.report_end?.startsWith(month)&&r.report_end<=storeDay()).sort((a,b)=>b.report_end.localeCompare(a.report_end))[0];
  const localDate=testReportMeta?.end?.startsWith(month)&&testReportMeta.end<=storeDay()?testReportMeta.end:null;
- const effectiveDate=[most?.report_end,localDate].filter(Boolean).sort().pop();
+ const aggregate=collectiveStoreTotals.find(r=>r.report_id===most?.id)||null;
+ const effectiveDate=aggregate?most.report_end:[most?.report_end,localDate].filter(Boolean).sort().pop();
  const local=compactHistory.find(x=>x.e===effectiveDate&&x.s===month+'-01');
  const list=most?.report_end===effectiveDate?kpis.filter(r=>r.report_id===most?.id):[];
  const publishedUids=new Set(list.map(r=>profiles.find(p=>p.user_id===r.employee_id)?.att_uid?.toUpperCase()));
- const testing=(local?local.r.map(r=>expandRow(r,local.s,local.e)):Object.values(testKpis))
+ const testing=(aggregate?[]:local?local.r.map(r=>expandRow(r,local.s,local.e)):Object.values(testKpis))
    .filter(r=>r&&r.report_end===effectiveDate&&!publishedUids.has(r.uid?.toUpperCase()));
- return {most,list,testing,effectiveDate};
+ return {most,list,testing,effectiveDate,aggregate};
 }
 function renderHome(){
- const people=profiles.filter(p=>p.active),{most,list,testing:extra,effectiveDate}=currentStoreRows();
- const all=[...list,...extra],gp=all.reduce((v,r)=>v+n(r.gp),0),voice=all.reduce((v,r)=>v+n(r.actuals?.VGA),0),internet=all.reduce((v,r)=>v+n(r.actuals?.INT),0);
+ const people=profiles.filter(p=>p.active),{most,list,testing:extra,effectiveDate,aggregate}=currentStoreRows();
+ const all=[...list,...extra],voice=aggregate?.totals.VGA??all.reduce((v,r)=>v+n(r.actuals?.VGA),0),internet=aggregate?.totals.INT??all.reduce((v,r)=>v+n(r.actuals?.INT),0);
  const reportDate=effectiveDate||'No approved report';
  const current=new Date().toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'America/New_York'});
  const tiles=[
@@ -363,17 +364,20 @@ function renderHome(){
 }
 
 function render(){renderCompactHistory();renderHome();renderTestEmployees();bindTestShifts($('testEmployeeList'));const people=profiles.filter(p=>p.active);$('staffList').innerHTML=people.map(snap).concat(testEmployees.map(testEmployeeCard)).join('');document.querySelectorAll('[data-employee]').forEach(b=>b.onclick=()=>openEmployee(b.dataset.employee));document.querySelectorAll('[data-test-employee]').forEach(b=>b.onclick=()=>openTestEmployee(b.dataset.testEmployee));
-const {most,list,testing,effectiveDate}=currentStoreRows();const sum=key=>list.reduce((a,r)=>a+n(values(r)[key]),0)+testing.reduce((a,r)=>a+n(r.actuals?.[key]),0);const gp=list.reduce((a,r)=>a+n(r.gp),0)+testing.reduce((a,r)=>a+n(r.gp),0);
+const {most,list,testing,effectiveDate,aggregate}=currentStoreRows();
+const sum=key=>aggregate?.totals[key]??(list.reduce((a,r)=>a+n(values(r)[key]),0)+testing.reduce((a,r)=>a+n(r.actuals?.[key]),0));
+const gp=aggregate?.totals.gp??(list.reduce((a,r)=>a+n(r.gp),0)+testing.reduce((a,r)=>a+n(r.gp),0));
 const prev=reports.filter(r=>r.id!==most?.id&&String(r.report_end).slice(0,7)===String(most?.report_end).slice(0,7)).sort((a,b)=>String(b.report_end).localeCompare(String(a.report_end)))[0];
 const prevList=prev?kpis.filter(r=>r.report_id===prev.id):[];
-const entries=[['Gross Profit',gp,'gp',true],['Voice',sum('VGA'),'VGA'],['Upgrades',sum('UP'),'UP'],['CRU',sum('CRU'),'CRU'],['FirstNet',sum('FN'),'FN'],['Internet',sum('INT'),'INT'],['Opportunities',sum('OPPS'),'OPPS'],['Event Sales',sum('EVENTS'),'EVENTS'],['Hometech',list.reduce((a,r)=>a+n(r.htp),0)+testing.reduce((a,r)=>a+n(r.htp),0),'htp'],['APO',approvedStoreApo(effectiveDate),'apo',true]];
+const entries=[['Gross Profit',gp,'gp',true],['Voice',sum('VGA'),'VGA'],['Upgrades',sum('UP'),'UP'],['CRU',sum('CRU'),'CRU'],['FirstNet',sum('FN'),'FN'],['Internet',sum('INT'),'INT'],['Opportunities',sum('OPPS'),'OPPS'],['Event Sales',sum('EVENTS'),'EVENTS'],['Hometech',aggregate?.totals.HTP??(list.reduce((a,r)=>a+n(r.htp),0)+testing.reduce((a,r)=>a+n(r.htp),0)),'htp'],['APO',approvedStoreApo(effectiveDate),'apo',true]];
 $('storeMetrics').innerHTML=entries.map(([label,val,key,isMoney])=>{
- const previous=key!=='apo'&&prevList.length&&!testing.length?(key==='gp'?prevList.reduce((a,r)=>a+n(r.gp),0):key==='htp'?prevList.reduce((a,r)=>a+n(r.htp),0):prevList.reduce((a,r)=>a+n(values(r)[key]),0)):null;
+ const previousAggregate=collectiveStoreTotals.find(r=>r.report_id===prev?.id);
+ const previous=key==='apo'?null:aggregate?(previousAggregate?.totals[key==='htp'?'HTP':key]??null):prevList.length&&!testing.length?(key==='gp'?prevList.reduce((a,r)=>a+n(r.gp),0):key==='htp'?prevList.reduce((a,r)=>a+n(r.htp),0):prevList.reduce((a,r)=>a+n(values(r)[key]),0)):null;
  const delta=val!==null&&previous!==null?val-previous:null;
  const change=delta===null?'':('<span class="kpi-delta">'+(delta>0?'+':'')+(isMoney?money(delta):delta)+' since prior report</span>');
  return '<div class="metric store-kpi"><small>'+esc(label)+'</small><b>'+(!effectiveDate||val===null?'—':isMoney?money(val):val)+'</b>'+(val===null?'<span class="kpi-note">No verified Store APO for this report period</span>':change)+'</div>';
 }).join('');
-$('storeBreakdown').textContent=effectiveDate?new Date(String(effectiveDate)+'T12:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'})+' · MTD · Data through '+String(effectiveDate)+' · '+list.length+' published + '+testing.length+' local testing record(s)':'No approved collective report yet. Upload and approve a KPI PDF to populate store totals.';
+$('storeBreakdown').textContent=effectiveDate?new Date(String(effectiveDate)+'T12:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'})+' · MTD · Data through '+String(effectiveDate)+' · '+(aggregate?aggregate.employee_count+' report rows · '+list.length+' linked to employee dashboards':list.length+' published + '+testing.length+' local testing record(s)'):'No approved collective report yet. Upload and approve a KPI PDF to populate store totals.';
 $('reportHistory').innerHTML=reports.slice().sort((a,b)=>b.created_at.localeCompare(a.created_at)).map(r=>`<p>${esc(r.report_start)} – ${esc(r.report_end)} · ${esc(r.status)}</p>`).join('')||'No reports yet.';
 $('accountList').innerHTML=profiles.map(p=>`<div class="row space" style="border-bottom:1px solid #385472;padding:9px 0"><div><strong>${esc(p.full_name)}</strong><br><small>${esc(p.att_uid)} · ${esc(p.role)} · ${p.active?'Active':'Inactive'}</small></div><div class="actions"><button data-toggle="${esc(p.user_id)}" ${p.user_id===me?.user_id?'disabled':''}>${p.active?'Deactivate':'Reactivate'}</button><button data-role="${esc(p.user_id)}" ${p.user_id===me?.user_id?'disabled':''}>${p.role==='admin'?'Make Employee':'Make Admin'}</button></div></div>`).join('');document.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>changeAccount(b.dataset.toggle,'active'));document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>changeAccount(b.dataset.role,'role'));
 }
@@ -437,7 +441,7 @@ $('historyScope').onchange=renderSalesHistory;
 $('historyEmployee').onchange=renderSalesHistory;
 $('historyMetric').onchange=renderSalesHistory;
 
-async function load(){await syncEstimator().catch(()=>{rulesReady=false});const queries=await Promise.all([db.from('team_profiles').select('*'),db.from('employee_kpis').select('*'),db.from('shift_logs').select('*'),db.from('kpi_reports').select('*'),db.from('app_options').select('*')]);for(const q of queries)if(q.error)throw q.error;[profiles,kpis,shifts,reports]=queries.slice(0,4).map(x=>x.data);$('individual').checked=queries[4].data.find(x=>x.key==='allow_individual_uploads')?.value===true;render();try{await refreshDailyImports()}catch(e){$('dailyImportStatus').textContent='Could not load intake queue: '+e.message}try{await loadFastGoals()}catch(e){$('fastGoalStatus').textContent='Could not load shared goals: '+e.message}}
+async function load(){await syncEstimator().catch(()=>{rulesReady=false});const queries=await Promise.all([db.from('team_profiles').select('*'),db.from('employee_kpis').select('*'),db.from('shift_logs').select('*'),db.from('kpi_reports').select('*'),db.from('app_options').select('*')]);for(const q of queries)if(q.error)throw q.error;[profiles,kpis,shifts,reports]=queries.slice(0,4).map(x=>x.data);const store=await db.from('collective_store_totals').select('report_id,employee_count,totals');if(store.error&&!['PGRST205','42P01'].includes(store.error.code))throw store.error;collectiveStoreTotals=store.data||[];$('individual').checked=queries[4].data.find(x=>x.key==='allow_individual_uploads')?.value===true;render();try{await refreshDailyImports()}catch(e){$('dailyImportStatus').textContent='Could not load intake queue: '+e.message}try{await loadFastGoals()}catch(e){$('fastGoalStatus').textContent='Could not load shared goals: '+e.message}}
 
 let refreshBusy=false;
 async function refreshManagementData(scope){
@@ -661,7 +665,7 @@ async function parsePDF(file){
   const found=reviewRows.reduce((sum,r)=>sum+keys.filter(k=>r[k]!=='').length,0);
   $('parseStatus').textContent='Extracted '+found+'/'+(reviewRows.length*keys.length)+' fields for '+order.length+' employee(s). '+warnings.join(' ')+' Review all figures against the PDF before approving. Testing rows will stay local to this device.';
   const realCount=reviewRows.filter(r=>!r.testing).length;
-  $('kpiDestination').textContent=realCount+' active employee account(s) matched by AT&T UID. Unmatched and testing rows never publish to employee dashboards.';
+  $('kpiDestination').textContent=realCount+' active employee account(s) matched by AT&T UID. All verified rows count toward Store Overview; only matched rows go to employee dashboards.';
   $('publish').disabled=!realCount;
   $('review').hidden=false;drawReview();updateReplaceWarning();
  }catch(e){if(request===kpiParseRequest)$('parseStatus').textContent='This file could not be opened for KPI publication: '+e.message;}
@@ -674,15 +678,15 @@ async function saveKpiReport(localOnly){
  const buttons=[$('publish'),$('saveTestSnapshot')];
  if(buttons[1].disabled)return;
  const real=reviewRows.filter(r=>!r.testing),testing=reviewRows.filter(r=>r.testing);
- const rowsToValidate=localOnly?reviewRows:real;
+ const rowsToValidate=reviewRows;
  const tell=message=>{status.textContent=message;flash(message);};
  const fields=['gp','VGA','UP','CRU','FN','INT','OPPS','EVENTS','APO','HTP'];
  if(!start||!end||start>end)return tell('Enter a valid report start and end date.');
- if(!rowsToValidate.length)return tell(localOnly?'No rows to save.':'No active employee accounts matched. Check AT&T UIDs in Employee Management.');
- if(rowsToValidate.some(r=>fields.some(k=>String(r[k]??'').trim()===''||!Number.isFinite(Number(r[k]))||Number(r[k])<0)))return tell('Verify every KPI in the rows you are saving, including APO and Hometech. Do not guess missing values.');
+ if(!rowsToValidate.length||(!localOnly&&!real.length))return tell(localOnly?'No rows to save.':'No active employee accounts matched. Check AT&T UIDs in Employee Management.');
+ if(rowsToValidate.some(r=>fields.some(k=>(localOnly||!r.testing||k!=='APO')&&(String(r[k]??'').trim()===''||!Number.isFinite(Number(r[k]))||Number(r[k])<0))))return tell('Verify every KPI in the rows you are saving, including APO and Hometech. Do not guess missing values.');
  if(!localOnly&&$('cloudHistory').checked)return tell('Uncheck monthly history before publishing. Save monthly history separately using the local test action.');
  const toKpiRow=r=>({uid:r.uid,gp:Number(r.gp),apo:Number(r.APO),htp:Number(r.HTP),actuals:Object.fromEntries(['VGA','UP','CRU','FN','INT','OPPS','EVENTS'].map(k=>[k,Number(r[k])]))});
- const confirmText=localOnly?'Save '+reviewRows.length+' verified rows for local testing only? No employee dashboards will change.':'Publish '+real.length+' verified employee rows for '+start+' through '+end+'? '+testing.length+' unmatched or testing rows will be skipped. This updates official dashboards and cannot be undone with local Undo.';
+ const confirmText=localOnly?'Save '+reviewRows.length+' verified rows for local testing only? No employee dashboards will change.':'Publish '+real.length+' verified employee rows for '+start+' through '+end+'? All '+reviewRows.length+' reviewed rows count toward Store Overview. '+testing.length+' unmatched or testing rows will not be sent to employee dashboards. This updates official dashboards and cannot be undone with local Undo.';
  if(!confirm(confirmText))return;
  buttons.forEach(button=>button.disabled=true);
  $('pdf').disabled=true;
@@ -692,7 +696,11 @@ async function saveKpiReport(localOnly){
    const reportCheck=await db.from('kpi_reports').select('id').eq('report_start',start).eq('report_end',end).limit(1);
    if(reportCheck.error)throw Error('Unable to check for an existing report: '+reportCheck.error.message);
    if(reportCheck.data?.length)throw Error('This period was already published. No new report was created.');
-   const {error}=await db.rpc('publish_collective_report',{p_start:start,p_end:end,p_rows:real.map(toKpiRow)});
+   const storeFields=fields.filter(k=>k!=='APO');
+   const storeTotals=Object.fromEntries(storeFields.map(key=>[key,Number(reviewRows.reduce((sum,row)=>sum+Number(row[key]),0).toFixed(2))]));
+   const {error}=await db.rpc('publish_collective_report_with_store',{
+    p_start:start,p_end:end,p_rows:real.map(toKpiRow),p_store_employee_count:reviewRows.length,p_store_totals:storeTotals
+   });
    if(error)throw Error('Official publishing failed: '+error.message);
    $('review').hidden=true;
    const currentPeriod=start>=storeDay().slice(0,7)+'-01'&&end<=storeDay();

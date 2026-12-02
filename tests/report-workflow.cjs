@@ -16,7 +16,7 @@ assert.equal((markup.match(/<header\b/g)||[]).length,1);
 const save = admin.slice(admin.indexOf('async function saveKpiReport('), admin.indexOf("$('publish').onclick=()=>saveKpiReport"));
 const sample = {uid:'ZZ12345',gp:1050.21,VGA:18,UP:11,CRU:0,FN:1,INT:3,OPPS:31,EVENTS:0,APO:19.57,HTP:3};
 function harness({existing = false, accepted = true, rowError = null, refreshError = false, cloud = false}={}) {
-  const rows = [{...sample},{...sample,uid:'ZZ55555',VGA:'',testing:true}];
+  const rows = [{...sample},{...sample,uid:'ZZ55555',VGA:5,testing:true}];
   const calls = [];
   const elements = new Map();
   const $=id=>{if(!elements.has(id))elements.set(id,{});return elements.get(id)};
@@ -48,7 +48,10 @@ function harness({existing = false, accepted = true, rowError = null, refreshErr
   await t.run(false);
   assert.equal(t.calls[0],'confirm');
   const [{name,args}]=t.calls.filter(c=>typeof c==='object');
-  assert.equal(name,'publish_collective_report');
+  assert.equal(name,'publish_collective_report_with_store');
+  assert.equal(args.p_store_employee_count,2);
+  assert.equal(args.p_store_totals.VGA,23);
+  assert.equal(args.p_store_totals.APO,undefined);
   assert.equal(args.p_rows.length,1);
   assert.equal(args.p_rows[0].uid,'ZZ12345');
   assert.equal(args.p_rows[0].actuals.VGA,18);
@@ -87,7 +90,7 @@ function harness({existing = false, accepted = true, rowError = null, refreshErr
   assert.match(t.$('kpiPublishStatus').textContent,/No official employee records changed/);
 
   t=harness();
-  t.rows[0].APO='';
+  t.rows[1].HTP='';
   await t.run(false);
   assert.deepEqual(t.calls,[]);
   assert.match(t.$('kpiPublishStatus').textContent,/Do not guess/);
@@ -104,3 +107,14 @@ assert.equal(checkApo([row(15.25)]),15.25);
 assert.equal(checkApo([row(15.25,'2026-12-01')]),null);
 assert.equal(checkApo([row(15.25),row(15.26)]),null,'Conflicting reviewed values must not be silently selected');
 console.log('Store APO requires a matching, non-conflicting verified value');
+const storeCode=admin.slice(admin.indexOf('function currentStoreRows('),admin.indexOf('function renderHome('));
+const storeDay=()=> '2026-12-09';
+const reports=[{id:'official',status:'published',report_end:'2026-12-06'}];
+const collectiveStoreTotals=[{report_id:'official',employee_count:3,totals:{VGA:31}}];
+const kpis=[{report_id:'official',actuals:{VGA:11}}];
+const ctx={storeDay,reports,collectiveStoreTotals,kpis,testReportMeta:{end:'2026-12-07'},compactHistory:[],profiles:[],testKpis:{test:{report_end:'2026-12-07'}}};
+const official=vm.runInNewContext(storeCode+'\ncurrentStoreRows()',ctx);
+assert.equal(official.effectiveDate,'2026-12-06');
+assert.equal(official.aggregate.totals.VGA,31);
+assert.equal(official.testing.length,0,'Local test totals must not replace or double-count the approved whole-store report');
+console.log('Store Overview selects the full published store report over local test rows');
