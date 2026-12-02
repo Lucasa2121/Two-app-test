@@ -164,3 +164,18 @@ and Employee dashboards use real logged shifts; Store Overview does not
 use old browser testing figures. Existing browser snapshots are listed
 read-only in Published Reports. Keep the old tables for compatibility
 until a separately reviewed database retirement; leave beta shift testing off.
+
+## Employee deactivation
+
+In **Employee Management**, **Deactivate** opens a permanent deletion warning.
+It shows the employee and counts of individual records that would be removed.
+Choose **Cancel** to leave the account unchanged, or **Delete permanently** to
+confirm; no typed UID is needed. The server requires an active administrator,
+rechecks the inventory, and does not allow the protected owner or any other
+administrator to be removed through this action.
+
+The confirmed transaction removes the employee login, sessions, and individual
+shift, KPI, payout, estimate, and history rows. Shared reports, original
+uploads, store totals and audit records remain. If the employee owns shared
+uploads or is linked to records that would prevent independent store totals
+from being preserved, the app blocks deletion and explains why.
