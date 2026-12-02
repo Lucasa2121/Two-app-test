@@ -180,11 +180,15 @@ byId('managementButton').onclick = () => route('management');
 byId('employeeButton').onclick = () => route('employee');
 window.addEventListener('message', event => {
   if (event.origin !== location.origin || event.source !== byId('dashboard').contentWindow ||
-      event.data?.type !== 'employee-dashboard-action' || currentView !== 'employee' || !account) return;
+      !account) return;
+  const fromEmployee=currentView === 'employee' && event.data?.type === 'employee-dashboard-action';
+  const fromManagement=currentView === 'management' && account.role === 'admin' && event.data?.type === 'management-dashboard-action';
+  if(!fromEmployee && !fromManagement)return;
   switch (event.data.action) {
     case 'password': openPassword(); break;
     case 'signout': byId('signout').click(); break;
-    case 'management': if (account.role === 'admin') void route('management'); break;
+    case 'management': if (fromEmployee && account.role === 'admin') void route('management'); break;
+    case 'employee': if (fromManagement) void route('employee'); break;
   }
 });
 if (client) {
