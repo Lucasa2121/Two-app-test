@@ -21,8 +21,8 @@ at the shared database. Never commit employee exports, credentials, or test data
 3. Run `node tests/staging-build.cjs`, `node tests/report-workflow.cjs`, and
    `node tests/official-kpis.cjs`. Run
    `node tests/collective-store-totals.cjs` with `@electric-sql/pglite` available.
-4. In the test app, sign in as Management and choose a current-month collective
-   report with two linked rows and one unlinked row. Verify it posts without a review step and Store
+4. In the test app, sign in as Management, choose a current-month collective
+   report with two linked rows and one unlinked row, and select Upload selected reports. Verify it posts without a review step and Store
    Overview counts all three, only matched accounts receive employee KPIs, and
    repeating the same report is blocked. Compare employee APO to the PDF; leave
    Store APO blank unless the source prints it for the same period.

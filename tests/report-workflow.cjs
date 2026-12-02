@@ -5,16 +5,17 @@ const vm = require('node:vm');
 
 const admin = fs.readFileSync(path.join(__dirname, '../admin.html'), 'utf8');
 const markup = admin.slice(0, admin.indexOf('const SUPABASE_URL'));
-for (const id of ['pdf','rankerImport','commissionImport','salesImport','payoutLastReportDate']) {
+for (const id of ['rankerImport','commissionImport','salesImport','payoutLastReportDate']) {
   assert.ok(markup.indexOf('id="'+id+'"') > markup.indexOf('id="reports"'));
   assert.ok(markup.indexOf('id="'+id+'"') < markup.indexOf('id="accounts"'));
 }
-assert.match(markup, /<input type="file" id="pdf"/);
-assert.match(markup, /id="localKpiPdf"/);
-assert.doesNotMatch(markup, /id="publish"|id="reviewRows"/);
+assert.match(markup, /id="stageDailyReports"[^>]*>Upload selected reports/);
+assert.match(markup, /id="testSalesReport"/);
+assert.doesNotMatch(markup, /id="publish"|id="reviewRows"|id="pdf"|id="kpiReportCard"/);
 assert.equal((markup.match(/<header\b/g)||[]).length,1);
 const reportsJs = fs.readFileSync(path.join(__dirname, '../reports.js'), 'utf8');
 const source=admin.slice(admin.indexOf('function reportNumber('),admin.indexOf('/* November 2026 payout'));
+const intake=admin.slice(admin.indexOf('function changeTestSalesMode('),admin.indexOf('// Exact original app calculation'));
 const period=reportsJs.slice(reportsJs.indexOf('function periodIn('),reportsJs.indexOf('function salesMetrics('));
 const headers=[
  ['Market','Employee','ATTUid','Location'],
@@ -40,7 +41,8 @@ function makePages(){
 function harness({duplicate=false,rowError=null,refreshError=false,active=['ZZ12345'],pages=makePages(),admin=true}={}){
  const calls=[],elements=new Map();
  const $=id=>{if(!elements.has(id))elements.set(id,{});return elements.get(id)};
- const box={$,
+ for(const id of ['salesImport','rankerImport','commissionImport'])$(id).files=[];
+ const box={$,saveIntakeFiles:async(input)=>{for(const item of input)calls.push(item.type)},
   me:admin?{role:'admin',active:true}:null,
   textPages:async()=>{calls.push('parse');return pages},
   storeDay:()=> '2026-12-02',
@@ -55,9 +57,9 @@ function harness({duplicate=false,rowError=null,refreshError=false,active=['ZZ12
   storeSavedPdf:()=>true,reconcileTestingFromPublished:()=>{},saveLocalTestData:()=>true,
   render:()=>calls.push('render'),loadSalesHistory:async()=>{}
  };
- vm.runInNewContext(period+source,box);
- const post=()=> $('pdf').onchange({target:{files:[{}]}});
- const local=()=> $('localKpiPdf').onchange({target:{files:[{}]}});
+ vm.runInNewContext(period+source+intake,box);
+ const post=()=>{ $('salesImport').files=[{name:'report.pdf',size:1234}];return $('stageDailyReports').onclick(); };
+ const local=()=>{ $('testSalesReport').checked=true;return post(); };
  return {calls,$,post,local,extract:vm.runInNewContext('extractCollectiveReport',box)};
 }
 (async()=>{
@@ -77,8 +79,8 @@ function harness({duplicate=false,rowError=null,refreshError=false,active=['ZZ12
  assert.equal(args.p_rows[0].apo,19.57);
  assert.equal(t.calls.at(-1),'load');
  assert.match(t.$('kpiPublishStatus').textContent,/Posted.*2 rows.*Updated 1.*unmatched/);
- assert.equal(t.$('pdf').disabled,false);
- assert.equal(t.$('pdf').value,'');
+ assert.equal(t.$('salesImport').disabled,false);
+ assert.equal(t.$('salesImport').value,'');
 
  for(const [options,expected] of [
   [{duplicate:true},/already posted/],
@@ -91,7 +93,7 @@ function harness({duplicate=false,rowError=null,refreshError=false,active=['ZZ12
   t=harness(options);
   await t.post();
   assert.match(t.$('kpiPublishStatus').textContent,expected);
-  assert.equal(t.$('pdf').disabled,false);
+  assert.equal(t.$('salesImport').disabled,false);
  }
  for(const [alter,expected] of [
   [p=>{p[0][0].text='Sales Performance Report: 12/1/2026 - 12/3/2026'},/no later than today/],
@@ -107,7 +109,12 @@ function harness({duplicate=false,rowError=null,refreshError=false,active=['ZZ12
  }
  t=harness();await t.local();
  assert.deepEqual(t.calls,['parse','render']);
- assert.match(t.$('localKpiStatus').textContent,/No official employee dashboards changed/);
+ assert.match(t.$('kpiPublishStatus').textContent,/No official employee dashboards changed/);
+ t=harness();t.$('commissionImport').files=[{name:'commission.pdf'}];t.$('rankerImport').files=[{name:'ranker.xlsx'}];await t.post();
+ assert.deepEqual(t.calls.filter(c=>typeof c==='string'),['parse','load','rsc_ranker','commission']);
+ assert.equal(t.calls.filter(c=>typeof c==='object').length,1);
+ t=harness();t.$('commissionImport').files=[{name:'commission.pdf'}];await t.$('stageDailyReports').onclick();
+ assert.deepEqual(t.calls,['commission'],'Commission-only upload must not publish KPIs');
  if(process.env.ELEVATE_PRIVATE_TEST_PDF){
   const reader=require('pdfjs-dist/legacy/build/pdf.js');
   const doc=await reader.getDocument({data:new Uint8Array(fs.readFileSync(process.env.ELEVATE_PRIVATE_TEST_PDF))}).promise;
@@ -122,7 +129,7 @@ function harness({duplicate=false,rowError=null,refreshError=false,active=['ZZ12
   assert.equal(actual.rows.reduce((sum,row)=>sum+row.VGA,0),31);
   console.log('Original PDF layout and three-row voice total passed');
  }
- console.log('Automatic file-change posting, wrong-file blocking, duplicate handling, and separate local test passed');
+ console.log('Unified uploader posting, wrong-file blocking, duplicate handling, and separate local test passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
 
 const apoCode=admin.slice(admin.indexOf('function approvedStoreApo('),admin.indexOf('async function refreshDailyImports'));
