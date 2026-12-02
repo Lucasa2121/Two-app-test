@@ -26,13 +26,19 @@ const {PGlite}=require('@electric-sql/pglite');
    end
    $body$;
   `);
-  await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261202030000_collective_store_totals.sql'),'utf8'));
+  const migration=fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261202030000_collective_store_totals.sql'),'utf8');
   const counts={VGA:6,UP:9,CRU:1,FN:0,INT:2,OPPS:20,EVENTS:0};
   const matched=[{uid:'ZZ111',gp:123.45,htp:1,actuals:counts}];
   const totals={...counts,VGA:14,OPPS:39,gp:240,HTP:3};
   const call=(values=totals,size=2)=>db.query(
     "select public.publish_collective_report_with_store('2026-12-01','2026-12-02',$1::jsonb,$2,$3::jsonb) as id",
     [JSON.stringify(matched),size,JSON.stringify(values)]);
+  const legacy=()=>db.query("select public.publish_collective_report('2026-11-01','2026-11-02',$1::jsonb) as id",[JSON.stringify(matched)]);
+  await db.exec("set elevate.role = 'admin'");
+  const preExistingId=(await legacy()).rows[0].id;
+  await assert.rejects(call(),/does not exist/);
+  await db.exec(migration);
+  assert.equal((await db.query("select id from public.kpi_reports where report_end='2026-11-02'")).rows[0].id,preExistingId);
   await db.exec("set role authenticated; set elevate.role = 'employee'");
   await assert.rejects(call(),/Admin required/);
   await db.exec("set elevate.role = 'admin'");
@@ -48,8 +54,15 @@ const {PGlite}=require('@electric-sql/pglite');
   await db.exec("set elevate.role = 'employee'");
   assert.deepEqual((await db.query('select * from public.collective_store_totals')).rows,[]);
   await db.exec('reset role');
-  assert.deepEqual((await db.query('select uid from public.employee_kpis')).rows,[{uid:'ZZ111'}]);
-  assert.equal((await db.query('select * from public.kpi_reports')).rows.length,1);
-  console.log('Postgres: atomic publishing, full store totals, matched employee rows, and admin-only rollup passed (isolated database)');
+  assert.deepEqual((await db.query('select uid from public.employee_kpis where report_id=$1',[rid])).rows,[{uid:'ZZ111'}]);
+  const legacyRead=await db.query('select report_end::text from public.kpi_reports where id=$1',[rid]);
+  assert.equal(legacyRead.rows[0].report_end,'2026-12-02');
+  // A frontend rollback calls only the legacy function; it does not remove the new table or publication.
+  await db.exec("set elevate.role = 'admin'");
+  const legacyAfterUpdate=(await legacy()).rows[0].id;
+  assert.notEqual(legacyAfterUpdate,preExistingId);
+  assert.equal((await db.query('select * from public.kpi_reports')).rows.length,3);
+  assert.equal((await db.query('select * from public.collective_store_totals')).rows.length,1);
+  console.log('Postgres: atomic publishing, full store totals, matched employee rows, and admin-only rollup and old-client compatibility passed (isolated database)');
  }finally{await db.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
