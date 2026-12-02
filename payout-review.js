@@ -30,9 +30,16 @@ function action(label,run) {
 async function activateUploadedRules(kind,file){
   if(!me?.active||me.role!=='admin')throw Error('Sign in as an active administrator.');
   if(!/\.pdf$/i.test(file.name)||!file.size||file.size>15*1024*1024)throw Error('Choose a PDF under 15 MB.');
+  const digest=await documentDigest(file);
+  // An exact already-approved document is idempotent, including one-off
+  // versions explicitly reconciled outside automatic PDF validation.
+  const approved=take(await db.from('payout_plans').select('effective_from').eq('plan_type',kind)
+    .eq('extracted_rules->>sha256',digest).eq('status','approved').limit(2))||[];
+  if(approved.length===1){
+   return {parsed:{month:approved[0].effective_from.slice(0,7)},already:true};
+  }
   const parsed=parsePayoutRules(kind,await textPages(file));
   const month=parsed.month+'-01';
-  const digest=await documentDigest(file);
   const query=()=>db.from('payout_plans').select('id,status').eq('plan_type',kind)
     .eq('effective_from',month).eq('extracted_rules->>sha256',digest).maybeSingle();
   let plan=take(await query());
@@ -125,7 +132,7 @@ for(const [kind,id] of [['commission','payoutCommissionRulesFile'],['bonus','pay
   try{
    const {parsed,already}=await activateUploadedRules(kind,file);
    const summary=(kind==='commission'?'Commission':'Bonus')+' rules for '+parsed.month+
-    (already?' were already applied.':' applied.')+(kind==='commission'?' '+parsed.payrollCalendar.length+' verified pay periods.':'');
+    (already?' were already applied.':' applied.')+(kind==='commission'&&parsed.payrollCalendar?' '+parsed.payrollCalendar.length+' verified pay periods.':'');
    status.textContent=summary;
    try{await syncEstimator();await refreshRuleSettings();}catch{status.textContent=summary+' Refresh Settings to see the update.';}
   }catch(e){status.textContent='Not applied. '+e.message;}
