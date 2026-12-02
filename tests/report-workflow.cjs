@@ -51,7 +51,7 @@ function harness({duplicate=false,rowError=null,refreshError=false,active=['ZZ12
    from:table=>{assert.equal(table,'team_profiles');return {
     select(){return this},eq:async(key,value)=>{assert.equal(key,'active');assert.equal(value,true);return {data:active.map(att_uid=>({att_uid}))}}
    }},
-   rpc:async(name,args)=>{calls.push({name,args});return {error:duplicate?{code:'23505',message:'Duplicate report period'}:rowError}}
+   rpc:async(name,args)=>{calls.push({name,args});return {data:{matched:1,rows:2},error:duplicate?{code:'23505',message:'Duplicate report period'}:rowError||(!active.length?{message:'No active employee accounts'}:active.length>1?{message:'More than one account matches that AT&T UID'}:null)}}
   },
   testEmployees:[{att_uid:'ZZ55555'}],testKpis:{},testReportMeta:null,
   storeSavedPdf:()=>true,reconcileTestingFromPublished:()=>{},saveLocalTestData:()=>true,
@@ -68,11 +68,9 @@ function harness({duplicate=false,rowError=null,refreshError=false,active=['ZZ12
  const rpcs=t.calls.filter(c=>typeof c==='object');
  assert.equal(rpcs.length,1);
  const [{name,args}]=rpcs;
- assert.equal(name,'publish_collective_report_with_store');
- assert.equal(args.p_store_employee_count,2);
- assert.equal(args.p_store_totals.VGA,23);
- assert.equal(args.p_store_totals.APO,undefined);
- assert.equal(args.p_rows.length,1);
+ assert.equal(name,'publish_sales_with_refresh');
+ assert.equal(args.p_rows.length,2);
+ assert.equal(args.p_rows.reduce((sum,row)=>sum+row.actuals.VGA,0),23);
  assert.equal(args.p_rows[0].uid,'ZZ12345');
  assert.equal(args.p_rows[0].actuals.VGA,18);
  assert.equal(args.p_rows[0].actuals.INT,3);
@@ -87,7 +85,7 @@ function harness({duplicate=false,rowError=null,refreshError=false,active=['ZZ12
   [{rowError:{message:'permission denied'}},/Not posted.*Publishing failed/],
   [{refreshError:true},/Posted.*Refresh Management/],
   [{active:[]},/No active employee accounts/],
-  [{active:['zz12345','ZZ12345']},/same AT&T UID/],
+  [{active:['zz12345','ZZ12345']},/More than one account matches/],
   [{admin:false},/Sign in to Management/]
  ]){
   t=harness(options);

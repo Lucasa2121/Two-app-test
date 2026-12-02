@@ -131,3 +131,26 @@ history; the manual Commission and Bonus calculators have been removed.
    the uploaded reports cover. They are not final payroll.
 4. This feature does not write into the original estimate or payout tables.
    Reverting the frontend leaves its separate protected estimates intact.
+
+## Refreshing a newly added account from Sales
+
+In **Employee Management**, choose **Refresh from Sales report** by the
+account. The latest current-month posted collective Sales report is the
+only source. Unlinked employee rows from new reports are stored in a
+non-exposed schema and consumed on a successful match by AT&T UID. This
+never changes the already-posted store total or other employee rows.
+
+For an older report with a store rollup but no saved unmatched rows, the
+app prompts for the original Sales Performance Report PDF. It verifies
+the dates, total row count, store metrics and already-posted employee
+metrics before using the unlinked rows. If an old report lacks a store
+rollup or the original no longer reconciles, use the next new report.
+
+## Owner account guard
+
+Register the verified owner UUID privately, per environment, in
+`elevate_private.protected_elevate_owners`. Never put that UUID in the
+repository. Once registered, application writes (including service-role
+requests) cannot demote, deactivate or delete that account. Test with
+disposable accounts; a deliberate change requires privileged database
+administration, not the Elevate account controls.
