@@ -1,19 +1,25 @@
-/* Elevate's common glass palette. KPI status colors stay in each dashboard. */
+/* Elevate icon palette: midnight, pearl, cyan and electric blue.
+   Keep KPI colors separate so red, yellow and green retain their meaning. */
 :root {
-  --elevate-ink: #f4faff;
-  --elevate-muted: #d1e3f5;
-  --elevate-accent: #8de7ff;
-  --elevate-line: rgba(200, 232, 255, .34);
-  --elevate-bg: radial-gradient(ellipse 70% 56% at 4% 7%, rgba(0, 195, 255, .53), transparent 72%),
-    radial-gradient(ellipse 70% 55% at 96% 30%, rgba(162, 72, 255, .50), transparent 75%),
-    radial-gradient(ellipse 80% 58% at 25% 95%, rgba(0, 221, 195, .34), transparent 75%),
-    linear-gradient(135deg, #06152d, #142c57 48%, #090d30);
-  --elevate-glass: linear-gradient(135deg, rgba(56, 101, 155, .52), rgba(17, 34, 70, .84) 56%, rgba(45, 48, 107, .58));
-  --elevate-panel: linear-gradient(145deg, #243f68, #15294e 70%, #1c2f59);
-  --elevate-button: linear-gradient(145deg, #286ebe, #224a92);
-  --elevate-shadow: 0 14px 36px #0006, inset 0 1px rgba(255,255,255,.22);
+  --elevate-midnight: #080c1a;
+  --elevate-surface: #101a30;
+  --elevate-ink: #f4f7ff;
+  --elevate-pearl: #f4f7ff;
+  --elevate-muted: #bacce3;
+  --elevate-accent: #54e6fa;
+  --elevate-blue: #0855bb;
+  --elevate-line: rgba(175, 212, 247, .35);
+  --elevate-bg: radial-gradient(ellipse 75% 60% at 5% 0%, rgba(9, 112, 188, .34), transparent 72%),
+    radial-gradient(ellipse 66% 55% at 100% 28%, rgba(0, 73, 206, .29), transparent 76%),
+    linear-gradient(146deg, #101b30, #080c1a 57%, #0b142b);
+  --elevate-glass: linear-gradient(134deg, #233953, #111e35 52%, #10254a);
+  --elevate-panel: linear-gradient(145deg, #1a2b43, #101a30 72%, #10244a);
+  --elevate-header: linear-gradient(125deg, #203953, #121f38 52%, #152f55);
+  --elevate-button: linear-gradient(145deg, var(--elevate-blue), #104392);
+  --elevate-control: linear-gradient(145deg, #234568, #182f52);
+  --elevate-shadow: 0 14px 36px #0006, inset 0 1px rgba(255,255,255,.18);
 }
-body.elevate-shell:not(.dashboard-open), body.elevate-management {
+body.elevate-shell:not(.dashboard-open), body.elevate-management, body.elevate-employee {
   background: var(--elevate-bg);
   color: var(--elevate-ink);
   color-scheme: dark;
@@ -22,7 +28,8 @@ body.elevate-shell:not(.dashboard-open), body.elevate-management {
 }
 .elevate-shell *, .elevate-management * { box-sizing: border-box; }
 .elevate-shell button:focus-visible, .elevate-shell input:focus-visible,
-.elevate-management :is(button, input, select, summary):focus-visible {
+.elevate-management :is(button, input, select, summary):focus-visible,
+.elevate-employee :is(button, input, select, summary):focus-visible {
   outline: 3px solid var(--elevate-accent);
   outline-offset: 3px;
 }
@@ -66,7 +73,7 @@ body.elevate-shell:not(.dashboard-open), body.elevate-management {
   padding: 10px 12px;
   font-size: 16px;
   color: var(--elevate-ink);
-  background: #101e3a;
+  background: var(--elevate-midnight);
   border: 1px solid #7998bf;
   border-radius: 12px;
 }
@@ -82,10 +89,10 @@ body.elevate-shell:not(.dashboard-open), body.elevate-management {
   font-size: .85rem;
   line-height: 1.4;
 }
-.elevate-shell .login-shift input { width: 18px; height: 18px; flex: 0 0 18px; margin: 0; accent-color: #79daff; }
+.elevate-shell .login-shift input { width: 18px; height: 18px; flex: 0 0 18px; margin: 0; accent-color: var(--elevate-accent); }
 .elevate-shell #login button { min-height: 44px; width: 100%; margin: 0; border-radius: 12px; font-weight: 720; white-space: normal; }
 .elevate-shell #loginForm button { background: var(--elevate-button); border: 1px solid #a4d6ff8c; }
-.elevate-shell #login #requestSetup { margin-top: 10px; background: #1b2c50a6; border: 1px solid #98b7db70; color: var(--elevate-ink); font-size: .85rem; }
+.elevate-shell #login #requestSetup { margin-top: 10px; background: var(--elevate-surface); border: 1px solid #98b7db70; color: var(--elevate-ink); font-size: .85rem; }
 .elevate-shell :is(#setupStatus,#loginError):empty { display: none; }
 .elevate-shell :is(#setupStatus,#loginError) { font-size: .85rem; overflow-wrap: anywhere; margin: 10px 0 0; }
 .elevate-shell #setupStatus { color: var(--elevate-muted); }
@@ -98,7 +105,7 @@ body.elevate-shell:not(.dashboard-open), body.elevate-management {
   box-shadow: var(--elevate-shadow);
 }
 .elevate-management .management-header {
-  background: linear-gradient(115deg, rgba(102,184,255,.34), rgba(80,105,197,.28), rgba(36,74,148,.36));
+  background: var(--elevate-header);
   border-color: rgba(240,251,255,.55);
   padding: clamp(14px, 3.5vw, 22px);
 }
@@ -106,7 +113,7 @@ body.elevate-shell:not(.dashboard-open), body.elevate-management {
 .elevate-management :is(.grid,.grid>* , .field,.row>label,.actions>button) { min-width: 0; }
 .elevate-management .management-header h1 { line-height: 1.12; overflow-wrap: anywhere; }
 .elevate-management .management-header small + small { margin-top: 3px; }
-.elevate-management .management-header summary { background: linear-gradient(135deg, #678bc86d, #294d9390); border-color: #c9e6ff90; }
+.elevate-management .management-header summary { background: var(--elevate-control); border-color: #c9e6ff90; }
 .elevate-management .management-menu-items { background: var(--elevate-panel); border-color: var(--elevate-line); }
 .elevate-management .card h2 { color: var(--elevate-accent); }
 .elevate-management :is(.muted,.subtle) { color: var(--elevate-muted); line-height: 1.48; }
@@ -115,13 +122,65 @@ body.elevate-shell:not(.dashboard-open), body.elevate-management {
   border-color: var(--elevate-line);
 }
 .elevate-management button { background: var(--elevate-button); border-color: #a4d6ff65; border-radius: 12px; }
-.elevate-management button:hover { background-color: #3471bb; filter: brightness(1.12); }
+.elevate-management button:hover { background-color: var(--elevate-blue); filter: brightness(1.12); }
 .elevate-management :is(button, .field, h2, h3, .tile-desc, .tile-foot, .subtle) { overflow-wrap: anywhere; }
-.elevate-management :is(input,select) { max-width: 100%; background-color: #101e3a; border-color: #7998bf; }
+.elevate-management :is(input,select) { max-width: 100%; background-color: var(--elevate-midnight); border-color: #7998bf; }
 .elevate-management input[type=file] { min-width: 0; }
 .elevate-management .home-tile .tile-desc { font-size: clamp(.77rem, 3.2vw, .94rem); line-height: 1.42; }
 .elevate-management .home-tile .tile-title { overflow-wrap: anywhere; }
 .elevate-management .table-scroll { max-width: 100%; }
+/* Theme the shared navigation and dashboard surfaces, not status cards. */
+.elevate-shell.dashboard-open, .elevate-shell #dashboard { background: var(--elevate-midnight); color: var(--elevate-ink); }
+.elevate-shell #sessionSplash, .elevate-shell #dashboardLoader { background: var(--elevate-bg); color: var(--elevate-ink); }
+.elevate-shell .splash-brand p { color: var(--elevate-ink); }
+.elevate-shell :is(#sessionSplash, #dashboardLoader, #passwordDialog) button { background: var(--elevate-button); }
+.elevate-shell #dailySignInStatus { color: var(--elevate-muted); }
+
+.elevate-management :is(.tile-icon,.management-header .tag) { color: var(--elevate-accent); }
+.elevate-management :is(.home-back,.management-menu-items button,.help-toggle) { background: var(--elevate-control); }
+.elevate-management .home-tile .tile-desc { color: var(--elevate-muted); }
+
+body.elevate-employee {
+  --navy: var(--elevate-surface);
+  --deep: var(--elevate-midnight);
+  --edge: var(--elevate-line);
+  --muted: var(--elevate-muted);
+  --cyan: var(--elevate-accent);
+  color: var(--elevate-ink);
+  background: var(--elevate-bg) !important;
+}
+.elevate-employee header { background: var(--elevate-header) !important; }
+.elevate-employee .card { background: var(--elevate-glass) !important; }
+.elevate-employee .card::before {
+  background: linear-gradient(90deg, transparent 3%, var(--elevate-pearl) 23%, #54e6fa94 66%, transparent 97%) !important;
+}
+.elevate-employee :is(.setup>div,.results,.table-wrap,.stat,.chart-wrap,.history-entry,.admin-field,.fast-admin) {
+  background: var(--elevate-panel) !important;
+}
+.elevate-employee :is(.app-menu,dialog,.authCard,#employeeWaiting) { background: var(--elevate-panel) !important; }
+.elevate-employee #employeeGate { background: var(--elevate-bg); }
+.elevate-employee :is(.hamburger,.info,.htp-rate-button) { background: var(--elevate-control) !important; }
+.elevate-employee :is(.file-button,dialog button,.copy-priority) { background: var(--elevate-button); }
+.elevate-employee :is(.htp-title,.store-progress-rank) { color: var(--elevate-accent); }
+.elevate-shell button, .elevate-management button, .elevate-employee :is(button,.file-button) {
+  color: var(--elevate-ink);
+}
+.elevate-management :is(.tile-title,.tile-foot b,.metric b,.staff strong,.management-header h1),
+.elevate-employee :is(h1,h2,.authCard,.app-menu,#employeeWaiting,#employeeGreeting,dialog) {
+  color: var(--elevate-ink);
+}
+.elevate-management .home-tile .tile-icon { color: var(--elevate-accent); }
+.elevate-employee input:not([type=checkbox]):not([type=file]) {
+  background: var(--elevate-midnight);
+  border-color: var(--elevate-line);
+  color: var(--elevate-ink);
+}
+.elevate-employee #gpInput { color: inherit; }
+.elevate-shell :is(#sessionSplash,#dashboardLoader) .splash-brand img {
+  box-shadow: 0 0 0 1px #54e6fa42, 0 12px 32px #0049ce33;
+}
+
+
 @media (max-width: 600px) {
   body.elevate-shell:not(.dashboard-open), body.elevate-management { background-attachment: scroll; }
   .elevate-management .home-tile { aspect-ratio: auto; min-height: 158px; padding: 14px 12px; }
@@ -138,8 +197,9 @@ body.elevate-shell:not(.dashboard-open), body.elevate-management {
   .elevate-management .home-tile { min-height: 125px; }
 }
 @media (prefers-reduced-transparency: reduce) {
+  .elevate-employee :is(.card,header,.app-menu,dialog) { background: var(--elevate-surface) !important; }
   .elevate-shell #login, .elevate-management :is(.card,.home-banner,.home-tile,.overview-intro) {
-    background: #15284c;
+    background: var(--elevate-surface);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
