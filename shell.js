@@ -118,6 +118,7 @@ function openDashboardFrame(view) {
     if (pendingDashboard?.request !== request) return;
     byId('dashboardLoadingText').textContent = 'This dashboard is taking longer than expected.';
     byId('retryDashboard').hidden = false;
+    showSessionSplash(false);
   }, 12000);
 }
 
@@ -171,7 +172,16 @@ byId('passwordForm').onsubmit = async e => {
  finally{save.disabled = byId('closePassword').disabled = false;}
 };
 
-function lock() {
+function showSignIn(visible) {
+  const login = byId('login');
+  login.hidden = !visible;
+  login.style.display = visible ? 'block' : 'none';
+}
+function showSessionSplash(visible) {
+  const splash = byId('sessionSplash');
+  if (splash) splash.hidden = !visible;
+}
+function lock(showLogin = true) {
   document.body.classList.remove('dashboard-open');
   document.body.classList.remove('employee-view');
   if (passwordDialog.open) passwordDialog.close();
@@ -186,7 +196,8 @@ function lock() {
   frame.removeAttribute('src');
   byId('app').style.display = 'none';
   byId('signout').style.display = 'none';
-  byId('login').style.display = 'block';
+  showSignIn(showLogin);
+  showSessionSplash(!showLogin);
 }
 
 async function route(requested) {
@@ -196,7 +207,7 @@ async function route(requested) {
     const {data: {user}, error} = await client.auth.getUser();
     if (version !== revision) return;
     if (!user || error) { lock(); return; }
-    if (account && user.id !== account.user_id) { lock(); return route(); }
+    if (account && user.id !== account.user_id) { lock(false); return route(); }
     const profile = await client.from('team_profiles').select('user_id,role,active')
       .eq('user_id', user.id).single();
     if (version !== revision) return;
@@ -219,7 +230,7 @@ async function route(requested) {
     const admin = account.role === 'admin';
     const view = admin ? requested || currentView || 'management' : 'employee';
     document.body.classList.toggle('employee-view', view === 'employee');
-    byId('login').style.display = 'none';
+    showSignIn(false);
     byId('app').style.display = 'block';
     byId('signout').style.display = 'inline-block';
     byId('switcher').style.display = admin ? 'flex' : 'none';
@@ -228,6 +239,8 @@ async function route(requested) {
       currentView = view;
       openDashboardFrame(view);
     }
+    // Keep the first-paint splash visible until the requested dashboard is ready.
+    if (!pendingDashboard) showSessionSplash(false);
     if (openedFromEmail && !passwordPromptShown) openPassword();
     return account;
   } catch (err) {
@@ -331,6 +344,7 @@ window.addEventListener('message', event => {
     pendingDashboard = null;
     loader.hidden = true;
     frame.hidden = false;
+    showSessionSplash(false);
     return;
   }
   const fromEmployee=currentView === 'employee' && event.data?.type === 'employee-dashboard-action';
@@ -348,7 +362,7 @@ if (client) {
   client.auth.onAuthStateChange((event,session) => {
     if (event === 'SIGNED_OUT') lock();
     else if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
-      if (account && account.user_id !== session?.user?.id) lock();
+      if (account && account.user_id !== session?.user?.id) lock(false);
       setTimeout(recheck,0);
     }
   });
@@ -356,4 +370,7 @@ if (client) {
   window.addEventListener('focus', recheck);
   window.addEventListener('pageshow', e => { if (e.persisted) recheck(); });
   void route();
-} else byId('loginError').textContent = 'Sign-in service unavailable. Check your connection and reload.';
+} else {
+  lock();
+  byId('loginError').textContent = 'Sign-in service unavailable. Check your connection and reload.';
+}

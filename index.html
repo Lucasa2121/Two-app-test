@@ -40,6 +40,17 @@ body.dashboard-open { background: #102540; color: #f1f6ff; }
 #dashboard[hidden], #dashboardLoader[hidden] { display: none; }
 #dashboardLoader { min-height: 180px; flex: 1; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 24px; text-align: center; color: #d1e3f5; background: var(--elevate-bg,#102540); }
 #dashboardLoader p { margin: 0; }
+#login[hidden], #sessionSplash[hidden] { display: none !important; }
+#sessionSplash {
+  position: fixed; inset: 0; z-index: 10; overflow: auto; display: grid;
+  place-items: center; background: #102540; color: #f1f6ff; text-align: center;
+  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+}
+.splash-brand { display: grid; justify-items: center; gap: 12px; margin-bottom: 8px; }
+.splash-brand img { display: block; width: 96px; height: 96px; border-radius: 23px; }
+.splash-brand p { margin: 0; font-size: clamp(17px, 5vw, 22px); font-weight: 700; text-wrap: balance; }
+#sessionSplash p[role=status], #dashboardLoadingText { color: #cbe6fe; font-size: .9rem; }
+#sessionSplash button { min-height: 44px; padding-inline: 16px; }
 #dailySignInStatus { color: #cbe6fe; font-size: .85rem; line-height: 1.45; margin: 12px 0 0; }
 #dailySignInStatus:empty { display: none; }
 #retryDashboard { min-height: 44px; padding-inline: 16px; }
@@ -57,13 +68,24 @@ body.dashboard-open { background: #102540; color: #f1f6ff; }
   .dashboard-open { height: auto; }
   #dashboard { flex: none; height: 80vh; }
 }
-</style><link rel="stylesheet" href="./elevate-theme.css?v=partner-logo-1"></head><body class="elevate-shell"><header>
+</style><link rel="stylesheet" href="./elevate-theme.css?v=partner-logo-1"></head><body class="elevate-shell">
+<section id="sessionSplash" aria-label="Opening Elevate">
+ <div>
+  <div class="splash-brand">
+    <img src="./icon-192.png?v=2" width="96" height="96" alt="Elevate">
+    <p>Own your targets. Elevate your sales.</p>
+  </div>
+  <p id="sessionSplashStatus" role="status">Checking your sign-in…</p>
+  <button type="button" id="retrySession" hidden>Try again</button>
+  <noscript><p>Enable JavaScript to sign in to Elevate.</p></noscript>
+ </div>
+</section><header>
   <span><strong>Elevate</strong> · Cellular World</span>
   <div class="account-actions">
     <button id="openPassword" type="button">Reset password</button>
     <button id="signout" type="button">Sign out</button>
   </div>
-</header><main><section class="card" id="login" aria-labelledby="loginTitle">
+</header><main><section class="card" id="login" aria-labelledby="loginTitle" hidden>
   <div class="elevate-brand">
     <img class="elevate-app-mark" src="./icon-192.png?v=2" alt="" width="58" height="58">
     <div class="elevate-lockup">
@@ -96,6 +118,20 @@ body.dashboard-open { background: #102540; color: #f1f6ff; }
  <button type="button" id="closePassword">Close</button>
 </dialog>
 <section class="card" id="shiftUndo" hidden><p id="shiftUndoMessage" role="status"></p><button id="undoShift" type="button">Undo shift log</button></section><div class="dashboard-toolbar"><h2 id="dashboardTitle">Dashboard</h2><nav id="switcher"><button id="managementButton">Management Dashboard</button><button id="employeeButton">My Employee Dashboard</button></nav></div><section id="dashboardLoader" hidden aria-label="Dashboard loading">
+  <div class="splash-brand">
+    <img src="./icon-192.png?v=2" width="96" height="96" alt="Elevate">
+    <p>Own your targets. Elevate your sales.</p>
+  </div>
   <p id="dashboardLoadingText" role="status" aria-live="polite"></p>
   <button type="button" id="retryDashboard" hidden>Try again</button>
-</section><iframe id="dashboard" title="Elevate dashboard" hidden></iframe></section></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script><script src="./session.js?v=dashboard-4"></script><script src="./shell.js?v=daily-sign-in-1"></script></body></html>
+</section><iframe id="dashboard" title="Elevate dashboard" hidden></iframe></section></main><script>
+const sessionSplash = document.getElementById('sessionSplash');
+const retrySession = document.getElementById('retrySession');
+retrySession.onclick = () => location.reload();
+setTimeout(() => {
+  if (!sessionSplash.hidden) {
+    document.getElementById('sessionSplashStatus').textContent = 'Elevate is taking longer than expected.';
+    retrySession.hidden = false;
+  }
+}, 15000);
+</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script><script src="./session.js?v=dashboard-4"></script><script src="./shell.js?v=branded-splash-1"></script></body></html>
