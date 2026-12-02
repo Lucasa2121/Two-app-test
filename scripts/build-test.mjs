@@ -35,7 +35,7 @@ if (staging) {
 
 const files = [
   'index.html', 'admin.html', 'employee.html', 'session.js', 'shell.js',
-  'reports.js', 'estimator.js', 'payout-review.js', 'manifest.webmanifest',
+  'reports.js', 'estimator.js', 'payout-review.js', 'manifest.webmanifest', 'elevate-theme.css',
   'icon-192.png', 'icon-512.png'
 ];
 const overridden = new Map();

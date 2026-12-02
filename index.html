@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#075aa8"><title>Elevate | Cellular World</title><meta name="apple-mobile-web-app-title" content="Elevate"><link rel="icon" type="image/png" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png"><link rel="manifest" href="./manifest.webmanifest"><style>body{font:16px system-ui;margin:0;background:#f1f5f9;color:#152238}header{background:#075aa8;color:white;padding:16px}main{max-width:1100px;margin:20px auto;padding:0 16px}.card{background:white;border-radius:14px;padding:22px;box-shadow:0 2px 12px #0001;margin-bottom:15px}button,input{font:inherit;padding:10px;margin:6px 0}button{background:#075aa8;color:white;border:0;border-radius:8px;cursor:pointer}button:disabled{opacity:.5}.error{color:#b91c1c}iframe{width:100%;height:80vh;border:0;background:white}nav{display:flex;gap:10px}label{display:block}#app,#switcher,#signout{display:none}
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#075aa8"><title>Elevate | Cellular World</title><meta name="apple-mobile-web-app-title" content="Elevate"><link rel="icon" type="image/png" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png"><link rel="manifest" href="./manifest.webmanifest"><style>body{font:16px system-ui;margin:0;background:#f1f5f9;color:#152238}header{background:#075aa8;color:white;padding:16px}main{max-width:1100px;margin:20px auto;padding:0 16px}.card{background:white;border-radius:14px;padding:22px;box-shadow:0 2px 12px #0001;margin-bottom:15px}button,input{font:inherit;padding:10px;margin:6px 0}button{background:#075aa8;color:white;border:0;border-radius:8px;cursor:pointer}button:disabled{opacity:.5}.error{color:#b91c1c}iframe{width:100%;height:80vh;border:0;background:white}nav{display:flex;gap:10px}label{display:block}#app,#switcher,#signout{display:none}
 /* The embedded dashboard owns its page margins. */
 body.dashboard-open { background: #102540; color: #f1f6ff; }
 .dashboard-open main { max-width: none; margin: 0; padding: 0; }
@@ -51,13 +51,26 @@ body.dashboard-open { background: #102540; color: #f1f6ff; }
   .dashboard-open { height: auto; }
   #dashboard { flex: none; height: 80vh; }
 }
-</style></head><body><header>
+</style><link rel="stylesheet" href="./elevate-theme.css"></head><body class="elevate-shell"><header>
   <span><strong>Elevate</strong> · Cellular World</span>
   <div class="account-actions">
     <button id="openPassword" type="button">Reset password</button>
     <button id="signout" type="button">Sign out</button>
   </div>
-</header><main><section class="card" id="login"><h1>Sign in</h1><p>Use your existing Cherrydale account.</p><form id="loginForm"><label>Email<input type="email" id="email" autocomplete="username" required></label><label>Password<input type="password" id="password" autocomplete="current-password" required></label><label><input type="checkbox" id="loginShift"> Log today’s shift when signing in</label><button type="submit">Sign in</button></form><button type="button" id="requestSetup">Email me a password setup link</button><p id="setupStatus" role="status"></p><p id="loginError" class="error" role="alert"></p></section><section id="app">
+</header><main><section class="card" id="login" aria-labelledby="loginTitle">
+  <div class="elevate-brand"><img src="./icon-192.png" alt="" width="58" height="58"><div><strong>Elevate</strong><span>Cellular World</span></div></div>
+  <p class="login-slogan">Own your targets. Elevate your sales.</p>
+  <h1 id="loginTitle">Sign in</h1>
+  <p class="login-help">Use your Elevate account to get started.</p>
+  <form id="loginForm">
+    <label class="login-field" for="email">Email<input type="email" id="email" autocomplete="username" required></label>
+    <label class="login-field" for="password">Password<input type="password" id="password" autocomplete="current-password" required></label>
+    <label class="login-shift" for="loginShift"><input type="checkbox" id="loginShift"><span>Log today’s shift when signing in</span></label>
+    <button type="submit">Sign in</button>
+  </form>
+  <button type="button" id="requestSetup">Email me a password setup link</button>
+  <p id="setupStatus" role="status"></p><p id="loginError" class="error" role="alert"></p>
+</section><section id="app">
 
 <dialog id="passwordDialog" aria-labelledby="passwordTitle" class="card">
  <h2 id="passwordTitle">Set your password</h2>
