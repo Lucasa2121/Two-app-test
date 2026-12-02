@@ -23,4 +23,6 @@ for(const file of ['admin.html','employee.html','session.js']){
  assert.doesNotMatch(local,original);
  assert.ok(local.includes(stage) && local.includes(key),file);
 }
+assert.match(fs.readFileSync(path.join(root,'dist/shell.js'),'utf8'),/const allowSetupEmail = true/);
+assert.match(fs.readFileSync(path.join(root,'dist-staging/shell.js'),'utf8'),/const allowSetupEmail = false/);
 console.log('Staging build requires a separate explicit database and refuses shared or secret credentials');

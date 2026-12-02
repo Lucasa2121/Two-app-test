@@ -47,6 +47,11 @@ if (staging) {
     if (needsOverride && (!body.includes(sharedUrl) || !body.includes(sharedKey))) {
       throw Error('Update staging configuration coverage for '+file);
     }
+    if(file==='shell.js'){
+      const flag='const allowSetupEmail = true;';
+      if(!body.includes(flag))throw Error('Update staging coverage for setup email');
+      overridden.set(file,body.replace(flag,'const allowSetupEmail = false;'));
+    }
     if (needsOverride) overridden.set(file,body.replaceAll(sharedUrl,url).replaceAll(sharedKey,key));
     else if (body.includes(sharedUrl) || body.includes(sharedKey)) throw Error('Unexpected shared database config in '+file);
   }

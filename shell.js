@@ -122,7 +122,10 @@ if (emailCallbackError) {
     : 'This email link could not be verified. Enter your invited email address to request a new setup link.';
 }
 
+const allowSetupEmail = true;
+byId('requestSetup').hidden = !allowSetupEmail;
 byId('requestSetup').onclick = async () => {
+  if(!allowSetupEmail)return;
   const email = byId('email');
   const button = byId('requestSetup');
   const status = byId('setupStatus');

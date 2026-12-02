@@ -11,7 +11,8 @@ at the shared database. Never commit employee exports, credentials, or test data
    `ELEVATE_STAGING_SUPABASE_PUBLISHABLE_KEY`. Run `node scripts/build-test.mjs`.
    Serve `dist-staging/` only on the separate test origin. The staging build rejects
    the shared project and secret keys. The existing Worker uses `dist/`; do not
-   overwrite it to run staging.
+   overwrite it to run staging. Use pre-provisioned disposable accounts; staging
+   disables sending setup emails from the sign-in screen.
 2. Apply `20261202030000_collective_store_totals.sql` to the isolated database
    **before** serving the candidate frontend. This migration uses the existing
    collective publication RPC and adds a second RPC that saves the store rollup
