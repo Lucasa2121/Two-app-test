@@ -136,7 +136,7 @@ byId('requestSetup').onclick = async () => {
       options: { shouldCreateUser: false, emailRedirectTo: 'https://cherrydale-employee-test.zts7tw2wgw.workers.dev/' }
     });
     if (error && (error.status === 429 || error.status >= 500)) throw error;
-    status.textContent = 'If this email address has access, check your inbox and open the newest Cherrydale setup email promptly.';
+    status.textContent = 'If this email address has access, check your inbox and open the newest Elevate setup email promptly.';
   } catch {
     status.textContent = 'The setup email request could not be completed. Wait a minute and try again.';
   } finally { button.disabled = false; }

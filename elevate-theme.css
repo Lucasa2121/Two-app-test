@@ -1,0 +1,144 @@
+/* Elevate's common glass palette. KPI status colors stay in each dashboard. */
+:root {
+  --elevate-ink: #f4faff;
+  --elevate-muted: #d1e3f5;
+  --elevate-accent: #8de7ff;
+  --elevate-line: rgba(200, 232, 255, .34);
+  --elevate-bg: radial-gradient(ellipse 70% 56% at 4% 7%, rgba(0, 195, 255, .53), transparent 72%),
+    radial-gradient(ellipse 70% 55% at 96% 30%, rgba(162, 72, 255, .50), transparent 75%),
+    radial-gradient(ellipse 80% 58% at 25% 95%, rgba(0, 221, 195, .34), transparent 75%),
+    linear-gradient(135deg, #06152d, #142c57 48%, #090d30);
+  --elevate-glass: linear-gradient(135deg, rgba(56, 101, 155, .52), rgba(17, 34, 70, .84) 56%, rgba(45, 48, 107, .58));
+  --elevate-panel: linear-gradient(145deg, #243f68, #15294e 70%, #1c2f59);
+  --elevate-button: linear-gradient(145deg, #286ebe, #224a92);
+  --elevate-shadow: 0 14px 36px #0006, inset 0 1px rgba(255,255,255,.22);
+}
+body.elevate-shell:not(.dashboard-open), body.elevate-management {
+  background: var(--elevate-bg);
+  color: var(--elevate-ink);
+  color-scheme: dark;
+  min-width: 0;
+  background-attachment: fixed;
+}
+.elevate-shell *, .elevate-management * { box-sizing: border-box; }
+.elevate-shell button:focus-visible, .elevate-shell input:focus-visible,
+.elevate-management :is(button, input, select, summary):focus-visible {
+  outline: 3px solid var(--elevate-accent);
+  outline-offset: 3px;
+}
+.elevate-shell:not(.dashboard-open) > header { display: none; }
+.elevate-shell:not(.dashboard-open) > main {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: none;
+  margin: 0;
+  padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.elevate-shell #login {
+  width: min(100%, 428px);
+  margin: 0;
+  padding: clamp(20px, 6vw, 36px);
+  color: var(--elevate-ink);
+  background: var(--elevate-glass);
+  border: 1px solid var(--elevate-line);
+  border-radius: 24px;
+  box-shadow: var(--elevate-shadow);
+  backdrop-filter: blur(26px) saturate(142%);
+  -webkit-backdrop-filter: blur(26px) saturate(142%);
+}
+.elevate-brand { display: flex; align-items: center; gap: 13px; margin-bottom: 15px; }
+.elevate-brand img { width: 58px; height: 58px; flex: 0 0 58px; border-radius: 15px; box-shadow: 0 7px 18px #06102b88; }
+.elevate-brand strong { display: block; font-size: clamp(25px, 8vw, 32px); line-height: 1.02; letter-spacing: -.035em; }
+.elevate-brand span { display: block; color: var(--elevate-accent); font-size: .69rem; font-weight: 740; letter-spacing: .14em; text-transform: uppercase; margin-top: 6px; }
+.login-slogan { margin: 0 0 24px; color: var(--elevate-ink); line-height: 1.35; font-size: clamp(17px, 5.1vw, 21px); font-weight: 680; text-wrap: balance; }
+.elevate-shell #login h1 { margin: 0 0 6px; font-size: 1.35rem; letter-spacing: -.02em; }
+.login-help { margin: 0 0 16px; color: var(--elevate-muted); font-size: .89rem; line-height: 1.45; }
+.elevate-shell #loginForm { display: grid; gap: 12px; }
+.elevate-shell .login-field { min-width: 0; font-size: .86rem; font-weight: 650; }
+.elevate-shell #login input:not([type=checkbox]) {
+  min-height: 46px;
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  font-size: 16px;
+  color: var(--elevate-ink);
+  background: #101e3a;
+  border: 1px solid #7998bf;
+  border-radius: 12px;
+}
+.elevate-shell .login-shift {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #7491bb66;
+  border-radius: 11px;
+  color: var(--elevate-muted);
+  font-size: .85rem;
+  line-height: 1.4;
+}
+.elevate-shell .login-shift input { width: 18px; height: 18px; flex: 0 0 18px; margin: 0; accent-color: #79daff; }
+.elevate-shell #login button { min-height: 44px; width: 100%; margin: 0; border-radius: 12px; font-weight: 720; white-space: normal; }
+.elevate-shell #loginForm button { background: var(--elevate-button); border: 1px solid #a4d6ff8c; }
+.elevate-shell #login #requestSetup { margin-top: 10px; background: #1b2c50a6; border: 1px solid #98b7db70; color: var(--elevate-ink); font-size: .85rem; }
+.elevate-shell :is(#setupStatus,#loginError):empty { display: none; }
+.elevate-shell :is(#setupStatus,#loginError) { font-size: .85rem; overflow-wrap: anywhere; margin: 10px 0 0; }
+.elevate-shell #setupStatus { color: var(--elevate-muted); }
+.elevate-shell #loginError { color: #ffb3be; }
+.elevate-shell #passwordDialog { background: var(--elevate-panel); border: 1px solid var(--elevate-line); }
+
+.elevate-management :is(.card,.home-banner,.home-tile,.overview-intro) {
+  background: var(--elevate-glass);
+  border: 1px solid var(--elevate-line);
+  box-shadow: var(--elevate-shadow);
+}
+.elevate-management .management-header {
+  background: linear-gradient(115deg, rgba(102,184,255,.34), rgba(80,105,197,.28), rgba(36,74,148,.36));
+  border-color: rgba(240,251,255,.55);
+  padding: clamp(14px, 3.5vw, 22px);
+}
+.elevate-management .management-header > div, .elevate-management .home-tile,
+.elevate-management :is(.grid,.grid>* , .field,.row>label,.actions>button) { min-width: 0; }
+.elevate-management .management-header h1 { line-height: 1.12; overflow-wrap: anywhere; }
+.elevate-management .management-header small + small { margin-top: 3px; }
+.elevate-management .management-header summary { background: linear-gradient(135deg, #678bc86d, #294d9390); border-color: #c9e6ff90; }
+.elevate-management .management-menu-items { background: var(--elevate-panel); border-color: var(--elevate-line); }
+.elevate-management .card h2 { color: var(--elevate-accent); }
+.elevate-management :is(.muted,.subtle) { color: var(--elevate-muted); line-height: 1.48; }
+.elevate-management .metric, .elevate-management .staff, .elevate-management .page-navigation {
+  background: var(--elevate-panel);
+  border-color: var(--elevate-line);
+}
+.elevate-management button { background: var(--elevate-button); border-color: #a4d6ff65; border-radius: 12px; }
+.elevate-management button:hover { background-color: #3471bb; filter: brightness(1.12); }
+.elevate-management :is(button, .field, h2, h3, .tile-desc, .tile-foot, .subtle) { overflow-wrap: anywhere; }
+.elevate-management :is(input,select) { max-width: 100%; background-color: #101e3a; border-color: #7998bf; }
+.elevate-management input[type=file] { min-width: 0; }
+.elevate-management .home-tile .tile-desc { font-size: clamp(.77rem, 3.2vw, .94rem); line-height: 1.42; }
+.elevate-management .home-tile .tile-title { overflow-wrap: anywhere; }
+.elevate-management .table-scroll { max-width: 100%; }
+@media (max-width: 600px) {
+  body.elevate-shell:not(.dashboard-open), body.elevate-management { background-attachment: scroll; }
+  .elevate-management .home-tile { aspect-ratio: auto; min-height: 158px; padding: 14px 12px; }
+  .elevate-management .home-tile .tile-title { margin-right: 0; }
+  .elevate-management .home-tile .tile-arrow { display: none; }
+  .elevate-management .home-tile .tile-chip { position: static; align-self: start; margin: 7px 0; }
+  .elevate-management .home-tile .tile-foot { padding-top: 7px; line-height: 1.4; }
+  .elevate-management .home-tile .tile-foot .split { gap: 4px; flex-wrap: wrap; }
+  .elevate-management :is(#reports,#accounts,#payouts) .grid { grid-template-columns: minmax(0,1fr); }
+  .elevate-management :is(.page-navigation,.management-menu-items) button { min-height: 44px; }
+}
+@media (max-width: 355px) {
+  .elevate-management .home-grid { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .elevate-management .home-tile { min-height: 125px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .elevate-shell #login, .elevate-management :is(.card,.home-banner,.home-tile,.overview-intro) {
+    background: #15284c;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
