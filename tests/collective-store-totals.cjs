@@ -39,12 +39,28 @@ const {PGlite}=require('@electric-sql/pglite');
   await assert.rejects(call(),/does not exist/);
   await db.exec(migration);
   assert.equal((await db.query("select id from public.kpi_reports where report_end='2026-11-02'")).rows[0].id,preExistingId);
+  await db.exec(`
+   create function public.reject_store_fixture() returns trigger language plpgsql as $body$
+   begin
+    raise exception 'Simulated aggregate write failure';
+   end
+   $body$;
+   create trigger reject_store_fixture before insert on public.collective_store_totals
+    for each row when (new.employee_count=9000) execute function public.reject_store_fixture();
+  `);
   await db.exec("set role authenticated; set elevate.role = 'employee'");
   await assert.rejects(call(),/Admin required/);
   await db.exec("set elevate.role = 'admin'");
   await assert.rejects(call({...totals,VGA:5}),/below the matched employee subtotal/);
   await assert.rejects(call(totals,1),/does not match the fully enrolled report/);
   await assert.rejects(call({...totals,VGA:"14"}),/not numeric/);
+  // This fault occurs after the original RPC has inserted its rows.
+  await assert.rejects(call(totals,9000),/Simulated aggregate write failure/);
+  await db.exec('reset role');
+  assert.equal((await db.query('select * from public.kpi_reports')).rows.length,1);
+  assert.equal((await db.query('select * from public.employee_kpis')).rows.length,1);
+  assert.equal((await db.query('select * from public.collective_store_totals')).rows.length,0);
+  await db.exec('set role authenticated');
   const published=await call();
   const rid=published.rows[0].id;
   const store=await db.query('select * from public.collective_store_totals where report_id=$1',[rid]);
@@ -63,6 +79,6 @@ const {PGlite}=require('@electric-sql/pglite');
   assert.notEqual(legacyAfterUpdate,preExistingId);
   assert.equal((await db.query('select * from public.kpi_reports')).rows.length,3);
   assert.equal((await db.query('select * from public.collective_store_totals')).rows.length,1);
-  console.log('Postgres: atomic publishing, full store totals, matched employee rows, and admin-only rollup and old-client compatibility passed (isolated database)');
+  console.log('Postgres: atomic publishing, full store totals, matched employee rows, admin-only rollup, old-client compatibility, and rollback after a partial write passed (isolated database)');
  }finally{await db.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
