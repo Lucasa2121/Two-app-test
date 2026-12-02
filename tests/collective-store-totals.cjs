@@ -26,7 +26,7 @@ const {PGlite}=require('@electric-sql/pglite');
    end
    $body$;
   `);
-  const migration=fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261202030000_collective_store_totals.sql'),'utf8');
+  const migration=fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261202052318_collective_store_totals.sql'),'utf8');
   const counts={VGA:6,UP:9,CRU:1,FN:0,INT:2,OPPS:20,EVENTS:0};
   const matched=[{uid:'ZZ111',gp:123.45,htp:1,actuals:counts}];
   const totals={...counts,VGA:14,OPPS:39,gp:240,HTP:3};

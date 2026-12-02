@@ -13,7 +13,7 @@ at the shared database. Never commit employee exports, credentials, or test data
    the shared project and secret keys. The existing Worker uses `dist/`; do not
    overwrite it to run staging. Use pre-provisioned disposable accounts; staging
    disables sending setup emails from the sign-in screen.
-2. Apply `20261202030000_collective_store_totals.sql` to the isolated database
+2. Apply `20261202052318_collective_store_totals.sql` to the isolated database
    **before** serving the candidate frontend. This migration uses the existing
    collective publication RPC and adds a second RPC that saves the store rollup
    and employee rows in the same transaction. The existing publication contract
@@ -46,8 +46,8 @@ the frontend. Rehearse with disposable data only.
 
 ## Ranker rates and beta shift rehearsal
 
-- Apply `20261202050045_private_ranker_rates.sql` then
-  `20261202050252_monthly_test_shifts.sql` only to the isolated rehearsal
+- Apply `20261202052320_private_ranker_rates.sql` then
+  `20261202052321_monthly_test_shifts.sql` only to the isolated rehearsal
   database first. Leave the existing Management-only policies on
   `report_imports` and the private workbook bucket unchanged.
 - Upload and approve a disposable, current-month RSC Ranker. Check CSAT and
@@ -87,3 +87,20 @@ the frontend. Rehearse with disposable data only.
    with a separate reviewed migration. Keep the Ranker-rate reader and
    ordinary shift/Undo workflow. Smoke-test a real management login, distinct
    Employee accounts, reports, and payouts without mutating payroll records.
+
+## Beta rollout verification
+
+The three migrations below match the versions recorded by hosted Supabase:
+`20261202052318_collective_store_totals.sql`,
+`20261202052320_private_ranker_rates.sql`, and
+`20261202052321_monthly_test_shifts.sql`.
+
+Before rollout, the candidate passed a phone-width rehearsal against an
+isolated PostgreSQL 17 database, Supabase Auth, and PostgREST. Management
+signed in and posted a synthetic three-row Sales PDF; both disposable reps
+signed in separately and saw their own KPIs and Ranker percentages. Duplicate
+posting was blocked. A three-shift test override appeared on just the
+assigned account and disappeared when test mode was turned off. This did not
+use real employee records, the live data API, or email delivery. The beta
+controls are off by default after migration. Keep the previous frontend
+available as a rollback without dropping the additive database changes.

@@ -17,7 +17,7 @@ const {PGlite}=require('@electric-sql/pglite');
   ('00000000-0000-0000-0000-000000000003','ZZ1111',false),
   ('00000000-0000-0000-0000-000000000004','ZZ4444',true);
  `);
- await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261202050045_private_ranker_rates.sql'),'utf8'));
+ await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261202052320_private_ranker_rates.sql'),'utf8'));
  const {rows:[{start,today}]}=await db.query("select (now() at time zone 'America/New_York')::date::text as today, date_trunc('month',now() at time zone 'America/New_York')::date::text as start");
  const report=(rows,overrides={})=>({ranker_rate_version:1,period_manually_verified:true,metrics_verified:true,detected_dates:[start,today],ranker_rows:rows,...overrides});
  const rows=[

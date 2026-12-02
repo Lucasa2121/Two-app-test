@@ -17,7 +17,7 @@ const {PGlite}=require('@electric-sql/pglite');
   insert into public.shift_logs values ('${rep}',current_date);
   create schema elevate_private;grant usage on schema elevate_private to authenticated;
  `);
- await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261202050252_monthly_test_shifts.sql'),'utf8'));
+ await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261202052321_monthly_test_shifts.sql'),'utf8'));
  async function login(id){
   await db.exec('reset role;set role authenticated;');
   await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);
