@@ -75,7 +75,7 @@ input,select,button{min-width:0}
 .management-header summary::-webkit-details-marker{display:none}
 .management-menu-items{position:absolute;inset-inline-end:0;top:calc(100% + 8px);width:min(230px,75vw);padding:8px;display:grid;gap:6px;background:#162e49;border:1px solid #6489ad;border-radius:12px;box-shadow:0 12px 28px #0008}
 #kpiReportCard{scroll-margin-top:1rem}
-</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script><script src="./session.js"></script><script src="./estimator.js"></script><script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script><script src="./reports.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><!-- deployment-refresh: 2026-11-16; feature/management-completion; Fast Start and Payout Center --><link rel="stylesheet" href="./elevate-theme.css"></head><body class="elevate-management">
+</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script><script src="./session.js?v=dashboard-4"></script><script src="./estimator.js"></script><script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script><script src="./reports.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><!-- deployment-refresh: 2026-11-16; feature/management-completion; Fast Start and Payout Center --><link rel="stylesheet" href="./elevate-theme.css"></head><body class="elevate-management">
 <div id="login"><div class="card"><div class="tag">ELEVATE · MANAGEMENT</div><h1>Management Sign In</h1><p class="muted">Admin accounts only</p><form id="loginForm" onsubmit="return false"><label class="field">Email<input id="email" type="email" required autocomplete="username"></label><label class="field">Password<input id="password" type="password" required autocomplete="current-password"></label><button type="submit">Sign In</button></form><p id="loginError" class="warning"></p></div></div>
 <main><header class="home-banner management-header"><div><div class="tag">ELEVATE · STORE #306</div><h1>Management Center</h1><small id="identity">Cherrydale Point</small><small id="homeSystem">Management dashboard · Connected data</small></div><details id="managementMenu"><summary aria-label="Management menu">☰</summary><div class="management-menu-items"><button type="button" id="managementEmployee">My Employee Dashboard</button><button type="button" id="managementPassword">Reset password</button><button type="button" id="logout">Sign out</button></div></details></header><div class="page-navigation" id="pageNavigation" hidden><button type="button" id="homeButton" class="home-back" aria-label="Return to home dashboard">⌂ &nbsp; Home</button><span id="currentPageTitle" aria-live="polite"></span></div>
 <section id="home" class="section active">
@@ -490,6 +490,7 @@ async function activate(user){
   showPage('home');
   $('password').value='';
   try{await load()}catch(e){flash('Database setup incomplete: '+e.message);}
+  announceDashboardReady('management');
 }
 $('loginForm').addEventListener('submit',async e=>{
   e.preventDefault();

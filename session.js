@@ -29,3 +29,11 @@ function watchDashboardSession(client, owner, lock) {
   });
   window.addEventListener('pagehide', () => data.subscription.unsubscribe(), {once:true});
 }
+
+
+// A child view only announces readiness after its existing account check and unlock.
+function announceDashboardReady(view) {
+  const request = new URLSearchParams(location.search).get('elevate-view');
+  if (window.parent === window || !request) return;
+  window.parent.postMessage({type:'elevate-dashboard-ready', view, request}, location.origin);
+}

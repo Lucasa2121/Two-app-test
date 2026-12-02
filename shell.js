@@ -3,6 +3,43 @@ const byId = id => document.getElementById(id);
 const client = window.cherrydaleClient;
 let account = null;
 let currentView = null;
+let frameSequence = 0;
+let pendingDashboard = null;
+let frameTimer;
+const frame = byId('dashboard');
+const loader = byId('dashboardLoader');
+
+function resetDashboardLoad() {
+  clearTimeout(frameTimer);
+  pendingDashboard = null;
+  frame.hidden = true;
+  loader.hidden = true;
+  byId('retryDashboard').hidden = true;
+}
+
+function openDashboardFrame(view) {
+  resetDashboardLoad();
+  const request = String(++frameSequence);
+  pendingDashboard = {view,request};
+  const management = view === 'management';
+  frame.title = management ? 'Management dashboard' : 'My Employee Dashboard';
+  byId('dashboardLoadingText').textContent = management ? 'Opening Management…' : 'Opening My Employee Dashboard…';
+  loader.hidden = false;
+  frame.src = (management ? './admin.html' : './employee.html')+'?elevate-view='+request;
+  frameTimer = setTimeout(() => {
+    if (pendingDashboard?.request !== request) return;
+    byId('dashboardLoadingText').textContent = 'This dashboard is taking longer than expected.';
+    byId('retryDashboard').hidden = false;
+  }, 12000);
+}
+
+byId('retryDashboard').onclick = () => {
+  const requested = currentView;
+  if (!requested) return;
+  currentView = null;
+  void route(requested);
+};
+
 let revision = 0;
 let signingIn = false;
 let undoTimer;
@@ -55,7 +92,8 @@ function lock() {
   clearInterval(undoTimer);
   deadline = 0;
   byId('shiftUndo').hidden = true;
-  byId('dashboard').removeAttribute('src');
+  resetDashboardLoad();
+  frame.removeAttribute('src');
   byId('app').style.display = 'none';
   byId('signout').style.display = 'none';
   byId('login').style.display = 'block';
@@ -85,7 +123,7 @@ async function route(requested) {
     byId('dashboardTitle').textContent = view === 'management' ? 'Management Dashboard' : 'My Employee Dashboard';
     if (view !== currentView) {
       currentView = view;
-      byId('dashboard').src = view === 'management' ? './admin.html' : './employee.html';
+      openDashboardFrame(view);
     }
     if (openedFromEmail && !passwordPromptShown) openPassword();
     return account;
@@ -182,8 +220,16 @@ byId('signout').onclick = async () => {
 byId('managementButton').onclick = () => route('management');
 byId('employeeButton').onclick = () => route('employee');
 window.addEventListener('message', event => {
-  if (event.origin !== location.origin || event.source !== byId('dashboard').contentWindow ||
-      !account) return;
+  if (event.origin !== location.origin || event.source !== frame.contentWindow || !account) return;
+  if (event.data?.type === 'elevate-dashboard-ready') {
+    if (!pendingDashboard || event.data.view !== currentView ||
+        event.data.view !== pendingDashboard.view || event.data.request !== pendingDashboard.request) return;
+    clearTimeout(frameTimer);
+    pendingDashboard = null;
+    loader.hidden = true;
+    frame.hidden = false;
+    return;
+  }
   const fromEmployee=currentView === 'employee' && event.data?.type === 'employee-dashboard-action';
   const fromManagement=currentView === 'management' && account.role === 'admin' && event.data?.type === 'management-dashboard-action';
   if(!fromEmployee && !fromManagement)return;
