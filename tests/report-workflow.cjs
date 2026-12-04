@@ -152,3 +152,51 @@ assert.equal(empty.effectiveDate,undefined);
 assert.equal(empty.list.length,0,'Leftover browser test rows must not populate an empty live store view');
 assert.doesNotMatch(fs.readFileSync(path.join(__dirname,'../employee.html'),'utf8'),/rep_shift_tests/);
 console.log('Store Overview selects the full published store report over local test rows');
+
+const rankerIntake=admin.slice(admin.indexOf('async function saveIntakeFiles('),admin.indexOf("$('stageDailyReports').onclick"));
+async function testRankerReceipt(existing){
+ const receipt=[],elements=new Map(),writes=[];
+ const details={open:false};
+ let historyOpened=false;
+ const $=id=>{
+  if(!elements.has(id))elements.set(id,{value:'ranker.xlsx',closest:()=>details,scrollIntoView:()=>{historyOpened=true}});
+  return elements.get(id);
+ };
+ const ctx={
+  $,reportReceipt:(...args)=>receipt.push(args),
+  db:{
+   auth:{getUser:async()=>({data:{user:{id:'fixture-admin'}}})},
+   storage:{from:()=>({upload:async()=>({error:existing?{message:'Object already exists'}:null})})},
+   from:table=>{assert.equal(table,'report_imports');return {insert:async row=>{
+    writes.push(row);
+    return {error:existing?{code:'23505'}:null};
+   }}}
+  },
+  documentDigest:async()=> 'fixture-digest',
+  inspectRankerWorkbook:async()=>({review_required:true}),
+  refreshDailyImports:async()=>{},refreshWorkflow:async()=>{}
+ };
+ await vm.runInNewContext(rankerIntake+"\nsaveIntakeFiles([{file:{name:'ranker.xlsx',size:1024},type:'rsc_ranker',exts:['xlsx'],id:'rankerImport'}])",ctx);
+ assert.equal(writes.length,1);
+ assert.equal(writes[0].status,'pending','New Ranker uploads still enter review');
+ assert.equal(receipt.length,1);
+ const [type,title,detail,action,label]=receipt[0];
+ assert.equal(type,'ranker');
+ assert.equal(label,'Open report history');
+ action();
+ assert.equal(details.open,true);
+ assert.equal(historyOpened,true);
+ if(existing){
+  assert.equal(title,'Ranker already received');
+  assert.match(detail,/No new copy was saved/);
+  assert.doesNotMatch(detail,/not posted|review it/i);
+  assert.doesNotMatch($('dailyImportStatus').textContent,/for review/);
+ }else{
+  assert.equal(title,'Ranker saved for review');
+  assert.match(detail,/not posted.*review it/i);
+  assert.match($('dailyImportStatus').textContent,/saved for review/);
+ }
+}
+Promise.all([testRankerReceipt({status:'approved'}),testRankerReceipt(null)])
+ .then(()=>console.log('Duplicate approved Ranker and new Ranker upload receipts passed'))
+ .catch(e=>{console.error(e);process.exitCode=1});

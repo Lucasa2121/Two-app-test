@@ -320,10 +320,13 @@ async function saveIntakeFiles(selected){
    const {error}=await db.from('report_imports').insert({report_type:type,original_filename:file.name,storage_path:path,uploaded_by:user.id,status:'pending',extracted_data:{...metadata,sha256:digest,file_size:file.size,original_file_stored:true}});
    if(error&&error.code!=='23505')throw error;
    if(!error)completed++;
-   reportReceipt('ranker',error?'Ranker already received':'Ranker saved for review','Not posted to dashboards. Open Uploaded report history to review it.',()=>{$('dailyImportHistory').closest('details').open=true;$('dailyImportHistory').scrollIntoView({block:'start'});},'Open report history');
+   const receiptDetail=error
+    ?'This workbook is already in Uploaded report history. No new copy was saved.'
+    :'Not posted to dashboards. Open Uploaded report history to review it.';
+   reportReceipt('ranker',error?'Ranker already received':'Ranker saved for review',receiptDetail,()=>{$('dailyImportHistory').closest('details').open=true;$('dailyImportHistory').scrollIntoView({block:'start'});},'Open report history');
    $(id).value='';
   }
-  status.textContent=completed?completed+' file(s) saved for review.':'Those files were already saved for review.';
+  status.textContent=completed?completed+' file(s) saved for review.':'This Ranker workbook was already received.';
   try{await refreshDailyImports()}catch{status.textContent+=' Refresh Management to see the latest upload history.';}
  void refreshWorkflow();
  }catch(e){status.textContent=completed+' saved for review. Upload stopped: '+e.message;}
