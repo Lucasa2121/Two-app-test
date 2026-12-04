@@ -43,6 +43,7 @@ const appClient=`
     const employee={user_id:'rep',full_name:'Canonical Rep',display_name:alias,att_uid:uid,active:true,role:'employee'};
     let data=single?null:[];
     if(t==='team_profiles')data=single?(filters.user_id==='rep'?employee:owner):[owner,employee];
+    if(t==='kpi_reports'&&!rep)data=[{id:'previous',status:'published',report_start:'2026-11-01',report_end:'2026-11-13',created_at:'2026-11-14T14:00:00Z'},...(posted?[{id:'report',status:'published',report_start:'2026-12-01',report_end:day,created_at:day+'T18:00:00Z'}]:[])];
     if(t==='shift_logs')data=rep?(single?(shift?{shift_date:day}:null):[{shift_date:'2026-12-01'},...(shift?[{shift_date:day}]:[])]):[];
     if(t==='employee_kpis'&&rep){
      const actuals={VGA:0,UP:0,CRU:0,FN:0,INT:0,OPPS:0,EVENTS:0};
@@ -75,6 +76,10 @@ const appClient=`
   const today=frame.locator('#managementToday');
   await today.getByText(/Commission/).waitFor().catch(async e=>{console.error((await frame.locator('body').innerText()).slice(0,1050));throw e;});
   await today.getByText('Through Dec 3, 2026').waitFor();
+  await frame.locator('[data-home="reports"]').getByText('No Sales report this month',{exact:true}).waitFor();
+  await frame.locator('[data-home="overview"]').click();
+  await frame.locator('#storeBreakdown').getByText('No Sales report this month. In Reports, choose a Sales Performance PDF and tap Upload selected reports.',{exact:true}).waitFor();
+  await frame.locator('#homeButton').click();
   await today.getByRole('button',{name:'Open Reports'}).click();
   await frame.locator('#salesImport').setInputFiles({name:'sample-sales.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-fixture')});
   await frame.locator('#stageDailyReports').click();
@@ -90,6 +95,13 @@ const appClient=`
   await dialog.getByRole('button',{name:'Correct UID and refresh'}).click();
   await frame.locator('#salesMatchStatus').getByText(/No PDF upload needed/).waitFor();
   assert.equal(rpcCalls.filter(x=>x==='publish_sales_with_refresh').length,1);
+  const name=frame.locator('#inviteForm').getByRole('textbox',{name:'Full name',exact:true});
+  await name.waitFor();
+  assert.equal(await name.getAttribute('aria-describedby'),'inviteReportNameHelp');
+  const hint=frame.locator('#inviteReportNameHelp');
+  await hint.getByText('Use the name shown under Employee Totals in Commission Detail. For a preferred display name, use Goes by after inviting.',{exact:true}).waitFor();
+  const hintBox=await hint.boundingBox();
+  assert.ok(hintBox.width>0&&hintBox.x+hintBox.width<=width+1);
   const edit=frame.locator('[data-alias-id="rep"]');
   await edit.getByRole('checkbox',{name:'Goes by'}).check();
   await edit.getByRole('textbox',{name:'Display name'}).fill('Friendly Rep');
@@ -98,6 +110,10 @@ const appClient=`
   await frame.getByText('Report name: Canonical Rep',{exact:true}).waitFor();
   const bounds=await edit.boundingBox();
   assert.ok(bounds.x+bounds.width<=width+1);
+  await frame.locator('#homeButton').click();
+  await frame.locator('[data-home="reports"]').getByText('Sales through '+day,{exact:true}).waitFor();
+  await frame.locator('[data-home="overview"]').click();
+  await frame.locator('#storeBreakdown').getByText(/Data through 2026-12-04/).waitFor();
   await page.goto(base+'/test-employee');
   const employee=frame.locator('#employeeToday');
   await frame.getByText('Friendly Rep',{exact:true}).waitFor();
