@@ -932,12 +932,22 @@ async function refresh(){if(!current)return;if(refreshBusy){rerun=true;return}re
  const shifts=shiftResult.count;
  $('employeeShiftCount').textContent=shifts+(shifts===1?' shift MTD':' shifts MTD');
 
- const [{data:published,error},submitted]=await Promise.all([
+ // Upload recency and KPI coverage can differ when an older report is uploaded later.
+ const lastUploads=Promise.allSettled([
+  client.from('employee_kpis').select('kpi_reports!inner(report_end,status,created_at)')
+   .eq('employee_id',owner).eq('kpi_reports.status','published').lte('kpi_reports.report_end',day)
+   .order('kpi_reports(created_at)',{ascending:false,nullsFirst:false}).limit(1),
+  client.from('shift_submissions').select('created_at')
+   .eq('employee_id',owner).eq('status','approved').lte('report_end',day)
+   .order('created_at',{ascending:false,nullsFirst:false}).limit(1)
+ ]);
+ const [{data:published,error},submitted,recency]=await Promise.all([
   client.from('employee_kpis').select('actuals,gp,apo,htp,published_at,kpi_reports!inner(report_end,status,created_at)')
    .eq('employee_id',owner).eq('kpi_reports.status','published').lte('kpi_reports.report_end',day)
    .order('kpi_reports(report_end)',{ascending:false}).order('published_at',{ascending:false}).order('report_id',{ascending:false}).limit(1),
   client.from('shift_submissions').select('report_end,actuals,gp,apo,htp,created_at')
-   .eq('employee_id',owner).eq('status','approved').lte('report_end',day).order('report_end',{ascending:false}).limit(1)
+   .eq('employee_id',owner).eq('status','approved').lte('report_end',day).order('report_end',{ascending:false}).limit(1),
+  lastUploads
  ]);
  if(error||submitted.error)throw error||submitted.error;
  if(current?.user_id!==owner)return;
@@ -945,9 +955,10 @@ async function refresh(){if(!current)return;if(refreshBusy){rerun=true;return}re
  const personal=submitted.data?.[0],collective=published?.[0];
  const currentMonth=day.slice(0,7),sameMonth=end=>end?.slice(0,7)===currentMonth;
  const collectiveEnd=collective?.kpi_reports?.report_end;
- const newest=[collective,personal].filter(Boolean)
+ const uploadUnavailable=recency.some(result=>result.status==='rejected'||result.value.error);
+ const newest=uploadUnavailable?null:recency.map(result=>result.value.data?.[0]).filter(Boolean)
   .sort((a,b)=>(Date.parse(uploadStamp(b))||0)-(Date.parse(uploadStamp(a))||0))[0];
- renderTodayUpload(newest);
+ renderTodayUpload(newest,uploadUnavailable?'Unavailable':'No upload yet');
  let r=sameMonth(collectiveEnd)?collective:null;
  if(sameMonth(personal?.report_end)&&(!r||personal.report_end>collectiveEnd))r={...personal,kpi_reports:{report_end:personal.report_end}};
  if(!r){clearApproved();wait('Waiting for Admin KPI Report. No approved report is assigned to your account yet.');return}

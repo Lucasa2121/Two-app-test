@@ -15,10 +15,10 @@ const appClient=`
  window.supabase={createClient:()=>({
   auth:{async getUser(){return {data:{user:{id:location.pathname.includes('employee')?'rep':'admin'}}}},onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}}},
   rpc(f,args){return ask({f,args})},
-  from(t){let filters={},single=false;return {select(){return this},eq(k,v){filters[k]=v;return this},
-   gte(){return this},lte(){return this},lt(){return this},order(){return this},limit(){return this},range(){return this},
+  from(t){let filters={},sort=[],maxRows,single=false;return {select(){return this},eq(k,v){filters[k]=v;return this},
+   gte(){return this},lte(){return this},lt(){return this},order(k){sort.push(k);return this},limit(n){maxRows=n;return this},range(){return this},
    single(){single=true;return this},maybeSingle(){single=true;return this},
-   then(y,n){return ask({t,filters,single}).then(y,n)}}}
+   then(y,n){return ask({t,filters,sort,maxRows,single}).then(y,n)}}}
  })};
  function ask(data){return fetch('/mock',{method:'POST',body:JSON.stringify({...data,rep:location.pathname.includes('employee')})}).then(x=>x.json());}
 `;
@@ -38,13 +38,23 @@ const appClient=`
    if(u.hostname==='cdn.jsdelivr.net'&&p.includes('supabase'))return send(appClient,'application/javascript');
    if(u.hostname==='cdnjs.cloudflare.com'&&p.endsWith('/pdf.min.js'))return send(`const fixture=${JSON.stringify(pdfPages)};window.pdfjsLib={GlobalWorkerOptions:{},getDocument:()=>({promise:Promise.resolve({numPages:fixture.length,destroy:async()=>{},getPage:async i=>({cleanup(){},getTextContent:async()=>({items:fixture[i-1]})})})})};`,'application/javascript');
    if(u.origin===base&&p==='/mock'){
-    const {f,t,args,single,filters,rep}=JSON.parse(route.request().postData());
+    const {f,t,args,single,filters,sort,maxRows,rep}=JSON.parse(route.request().postData());
     const owner={user_id:'admin',full_name:'Sample Owner',display_name:null,att_uid:'ZZ111A',active:true,role:'admin'};
     const employee={user_id:'rep',full_name:'Canonical Rep',display_name:alias,att_uid:uid,active:true,role:'employee'};
     let data=single?null:[];
     if(t==='team_profiles')data=single?(filters.user_id==='rep'?employee:owner):[owner,employee];
     if(t==='shift_logs')data=rep?(single?(shift?{shift_date:day}:null):[{shift_date:'2026-12-01'},...(shift?[{shift_date:day}]:[])]):[];
-    if(t==='employee_kpis'&&rep)data=[{actuals:{VGA:0,UP:0,CRU:0,FN:0,INT:0,OPPS:0,EVENTS:0},gp:200,apo:0,htp:1,published_at:day+'T15:00:00Z',kpi_reports:{report_end:day,status:'published',created_at:day+'T14:00:00Z'}}];
+    if(t==='employee_kpis'&&rep){
+     const actuals={VGA:0,UP:0,CRU:0,FN:0,INT:0,OPPS:0,EVENTS:0};
+     const sales=[
+      {actuals,gp:200,apo:0,htp:1,published_at:day+'T17:00:00Z',kpi_reports:{report_end:day,status:'published',created_at:day+'T14:00:00Z'}},
+      {actuals,gp:100,apo:0,htp:0,published_at:day+'T16:00:00Z',kpi_reports:{report_end:'2026-12-03',status:'published',created_at:day+'T16:00:00Z'}}
+     ];
+     const by=(key)=>key==='kpi_reports(created_at)'?row=>row.kpi_reports.created_at:
+      key==='kpi_reports(report_end)'?row=>row.kpi_reports.report_end:row=>row.published_at;
+     const value=by(sort[0]);
+     data=sales.sort((a,b)=>value(b).localeCompare(value(a))).slice(0,maxRows);
+    }
     if(f){
      rpcCalls.push(f);
      if(f==='management_workflow_status')data={sales_id:posted?'report':null,sales_through:posted?day:null,sales_updated_at:posted?day+'T18:00:00Z':null,unmatched_uids:posted&&!linked?['ZZ333C']:[],sales_matching_available:true,commission_through:'2026-12-03',commission_updated_at:day+'T17:00:00Z',pending_reports:0,pending_rules:0};
@@ -93,7 +103,8 @@ const appClient=`
   await frame.getByText('Friendly Rep',{exact:true}).waitFor();
   await employee.getByText('Not logged yet',{exact:true}).waitFor();
   await employee.getByText('Last upload',{exact:true}).waitFor();
-  await employee.getByText(/Dec 4.*9:00 AM ET/).waitFor();
+  await employee.getByText(/Dec 4.*11:00 AM ET/).waitFor();
+  await frame.locator('#employeeWaiting').getByText('Approved report synced · '+day+' · 1 logged shift.').waitFor();
   assert.equal(await employee.getByRole('button',{name:'Log shift'}).count(),0);
   assert.equal(await employee.getByRole('link').count(),0);
   assert.doesNotMatch(await employee.textContent(),/Next focus|See all priorities/);
