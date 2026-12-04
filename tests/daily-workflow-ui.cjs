@@ -44,7 +44,7 @@ const appClient=`
     let data=single?null:[];
     if(t==='team_profiles')data=single?(filters.user_id==='rep'?employee:owner):[owner,employee];
     if(t==='shift_logs')data=rep?(single?(shift?{shift_date:day}:null):[{shift_date:'2026-12-01'},...(shift?[{shift_date:day}]:[])]):[];
-    if(t==='employee_kpis'&&rep)data=[{actuals:{VGA:0,UP:0,CRU:0,FN:0,INT:0,OPPS:0,EVENTS:0},gp:200,apo:0,htp:1,published_at:day+'T15:00:00Z',kpi_reports:{report_end:day,status:'published'}}];
+    if(t==='employee_kpis'&&rep)data=[{actuals:{VGA:0,UP:0,CRU:0,FN:0,INT:0,OPPS:0,EVENTS:0},gp:200,apo:0,htp:1,published_at:day+'T15:00:00Z',kpi_reports:{report_end:day,status:'published',created_at:day+'T14:00:00Z'}}];
     if(f){
      rpcCalls.push(f);
      if(f==='management_workflow_status')data={sales_id:posted?'report':null,sales_through:posted?day:null,sales_updated_at:posted?day+'T18:00:00Z':null,unmatched_uids:posted&&!linked?['ZZ333C']:[],sales_matching_available:true,commission_through:'2026-12-03',commission_updated_at:day+'T17:00:00Z',pending_reports:0,pending_rules:0};
@@ -92,19 +92,23 @@ const appClient=`
   const employee=frame.locator('#employeeToday');
   await frame.getByText('Friendly Rep',{exact:true}).waitFor();
   await employee.getByText('Not logged yet',{exact:true}).waitFor();
-  await employee.getByText('Data through '+day).waitFor();
-  await employee.getByText(/Target today:/).waitFor();
-  await employee.getByRole('button',{name:'Log shift'}).click();
+  await employee.getByText('Last upload',{exact:true}).waitFor();
+  await employee.getByText(/Dec 4.*9:00 AM ET/).waitFor();
+  assert.equal(await employee.getByRole('button',{name:'Log shift'}).count(),0);
+  assert.equal(await employee.getByRole('link').count(),0);
+  assert.doesNotMatch(await employee.textContent(),/Next focus|See all priorities/);
+  await employee.getByRole('button',{name:'Go to ADT'}).click();
+  assert.equal(await frame.locator('#employeePriorityHeading').evaluate(e=>e.ownerDocument.activeElement===e),true);
+  await frame.locator('#menuButton').click();
+  await frame.locator('#employeeLogShift').click();
   await frame.locator('#logShiftDialog').waitFor();
-  assert.equal(rpcCalls.includes('log_my_shift'),false,'opening the prompt never logs');
+  assert.equal(rpcCalls.includes('log_my_shift'),false,'opening the menu prompt never logs');
   await frame.locator('#logShiftDialog').getByRole('button',{name:'Log shift',exact:true}).click();
   await employee.getByText('Shift logged',{exact:true}).waitFor();
-  assert.equal(await employee.getByRole('button',{name:'Log shift'}).count(),0);
   assert.equal(rpcCalls.filter(x=>x==='log_my_shift').length,1);
-  assert.equal(await employee.getByRole('link',{name:'See all priorities'}).getAttribute('href'),'#employeePriorityHeading');
-  assert.equal(await frame.locator('#employeePriorityHeading').count(),1);
   const repBox=await employee.boundingBox();
   assert.ok(repBox.x+repBox.width<=width+1);
+  assert.ok(repBox.height<=88,'Today is one compact strip');
   assert.deepEqual(errors,[]);
   await page.close();
  }
