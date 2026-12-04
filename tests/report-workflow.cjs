@@ -40,12 +40,13 @@ function makePages(){
 }
 function harness({duplicate=false,rowError=null,refreshError=false,active=['ZZ12345'],pages=makePages(),admin=true}={}){
  const calls=[],elements=new Map();
- const $=id=>{if(!elements.has(id))elements.set(id,{});return elements.get(id)};
+ const $=id=>{if(!elements.has(id))elements.set(id,{replaceChildren(){},replaceWith(){},append(){}});return elements.get(id)};
  for(const id of ['salesImport','rankerImport','commissionImport'])$(id).files=[];
  const box={$,postCommissionUpload:async()=>{calls.push('commission-posted');return true},saveIntakeFiles:async(input)=>{for(const item of input)calls.push(item.type)},
   me:admin?{role:'admin',active:true}:null,
   textPages:async()=>{calls.push('parse');return pages},
   storeDay:()=> '2026-12-02',
+  importNode:()=>({append(){}}),document:{querySelectorAll:()=>[]},
   load:async()=>{calls.push('load');if(refreshError)throw Error('refresh unavailable')},
   db:{
    from:table=>{assert.equal(table,'team_profiles');return {
@@ -73,14 +74,15 @@ function harness({duplicate=false,rowError=null,refreshError=false,active=['ZZ12
  assert.equal(args.p_rows[0].actuals.INT,3);
  assert.equal(args.p_rows[0].apo,19.57);
  assert.equal(t.calls.at(-1),'load');
- assert.match(t.$('kpiPublishStatus').textContent,/Posted.*2 rows.*Updated 1.*unmatched/);
+ assert.equal(t.$('kpiPublishStatus').textContent,'');
+ assert.equal(t.$('reportReceipts').hidden,false);
  assert.equal(t.$('salesImport').disabled,false);
  assert.equal(t.$('salesImport').value,'');
 
  for(const [options,expected] of [
   [{duplicate:true},/already posted/],
   [{rowError:{message:'permission denied'}},/Not posted.*Publishing failed/],
-  [{refreshError:true},/Posted.*Refresh Management/],
+  [{refreshError:true},/posted.*Refresh Management/],
   [{active:[]},/No active employee accounts/],
   [{active:['zz12345','ZZ12345']},/More than one account matches/],
   [{admin:false},/Sign in to Management/]

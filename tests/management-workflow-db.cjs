@@ -1,0 +1,81 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {PGlite}=require('@electric-sql/pglite');
+const dir=path.join(__dirname,'../supabase/migrations');
+const source=suffix=>fs.readFileSync(path.join(dir,fs.readdirSync(dir).find(f=>f.endsWith('_'+suffix+'.sql'))),'utf8');
+const id=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0');
+const [admin,rep,other,report,old]=[1,2,3,4,5].map(id);
+(async()=>{
+ const db=new PGlite();
+ try{
+  await db.exec(`
+ create role anon;create role authenticated;
+ create schema auth;create schema elevate_private;
+ grant usage on schema auth,elevate_private to authenticated;
+ create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+ create function is_team_admin() returns boolean language sql as $$select auth.uid() = '${admin}'::uuid$$;
+ create table team_profiles(user_id uuid primary key,att_uid text unique,full_name text,role text,active bool);
+ create table kpi_reports(id uuid primary key,report_start date,report_end date,created_at timestamptz default now(),status text);
+ create table collective_store_totals(report_id uuid primary key,employee_count integer,totals jsonb);
+ create table audit_events(actor_id uuid,action text,target_id uuid,detail jsonb);
+ create table employee_kpis(report_id uuid,employee_id uuid,actuals jsonb,gp numeric,apo numeric,htp numeric);
+ create table employee_monthly_history(employee_id uuid);
+ create table shift_submissions(employee_id uuid,status text);
+ create table report_imports(status text);
+ create table payout_rule_review_queue(status text);
+ create table commission_detail_imports(id uuid,report_end date,created_at timestamptz default now());
+ insert into team_profiles values ('${admin}','ZZ111A','Example Owner','admin',true),('${rep}','ZZ222B','Canonical Rep','employee',true),('${other}','ZZ555E','Existing Rep','employee',true);
+ insert into kpi_reports values ('${report}',date_trunc('month',now())::date,(now() at time zone 'America/New_York')::date,now(),'published'),
+ ('${old}',date_trunc('month',now()-interval '1 month')::date,date_trunc('month',now()-interval '1 month')::date,now(),'published');
+ insert into collective_store_totals values ('${report}',4,'{"VGA":30}'),('${old}',2,'{"VGA":4}');
+ insert into employee_kpis values ('${report}','${other}','{"VGA":2}',23,3,0);
+ insert into commission_detail_imports(id,report_end) values ('${report}',(now() at time zone 'America/New_York')::date);
+ insert into shift_submissions values ('${other}','pending');
+ insert into report_imports values ('pending'),('reviewed'),('approved');
+ insert into payout_rule_review_queue values ('pending'),('resolved');
+ `);
+  await db.exec(source('sales_account_refresh'));
+  await db.exec(`insert into elevate_private.collective_refresh_sources values ('${report}'),('${old}');
+   insert into elevate_private.collective_unlinked_rows values ('${report}','ZZ333C','{"actuals":{"VGA":7},"gp":540,"apo":19,"htp":0}'),
+   ('${report}','ZZ444D','{"actuals":{"VGA":14},"gp":203,"apo":0,"htp":2}'),('${old}','ZZ999Z','{}');`);
+  await db.exec(source('management_workflow_receipts'));
+  await db.exec(source('team_display_name'));
+  const act=async (role,who='')=>{await db.exec('reset role; '+(role?'set role '+role:''));await db.query("select set_config('request.jwt.claim.sub',$1,false)",[who]);};
+  const query=(sql,p=[])=>db.query(sql,p).then(x=>x.rows);
+  const rpc=async(name,args=[])=>{
+   const rows=await query('select public.'+name+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') as data',args);
+   return rows[0].data;
+  };
+  await act('authenticated',rep);
+  await assert.rejects(()=>rpc('management_workflow_status'),e=>e.code==='42501');
+  await assert.rejects(()=>rpc('correct_uid_and_link_sales',[report,rep,'ZZ222B','ZZ333C']),e=>e.code==='42501');
+  await assert.rejects(()=>rpc('set_team_display_name',[rep,'Self alias']),e=>e.code==='42501');
+  await act('anon');await assert.rejects(()=>rpc('management_workflow_status'),e=>e.code==='42501');
+  await assert.rejects(()=>rpc('set_team_display_name',[rep,'Anon alias']),e=>e.code==='42501');
+  await act('authenticated',admin);
+  let state=await rpc('management_workflow_status');
+  assert.deepEqual(state.unmatched_uids,['ZZ333C','ZZ444D']);
+  assert.equal(state.pending_rules,1);assert.equal(state.pending_reports,3);assert.equal(state.sales_id,report);
+  assert.ok(state.commission_through&&state.commission_updated_at);
+  assert.deepEqual((await rpc('management_workflow_status',[old])).unmatched_uids,['ZZ999Z']);
+  await assert.rejects(()=>rpc('correct_uid_and_link_sales',[report,admin,'ZZ111A','ZZ333C']),/employee account changed/);
+  await assert.rejects(()=>rpc('correct_uid_and_link_sales',[report,other,'ZZ555E','ZZ333C']),/already has Sales records/);
+  await assert.rejects(()=>rpc('correct_uid_and_link_sales',[old,rep,'ZZ222B','ZZ999Z']),/newer report/);
+  await assert.rejects(()=>rpc('correct_uid_and_link_sales',[report,rep,'ZZ222X','ZZ333C']),/employee account changed/);
+  assert.equal((await rpc('correct_uid_and_link_sales',[report,rep,'ZZ222B','ZZ333C'])).status,'linked');
+  assert.deepEqual((await rpc('management_workflow_status')).unmatched_uids,['ZZ444D']);
+  await assert.rejects(()=>rpc('correct_uid_and_link_sales',[report,rep,'ZZ333C','ZZ333C']),/no longer waiting/);
+  await assert.rejects(()=>rpc('set_team_display_name',[rep,'X'.repeat(49)]),/48 characters/);
+  await assert.rejects(()=>rpc('set_team_display_name',[rep,'two\nlines']),/one line/);
+  assert.deepEqual(await rpc('set_team_display_name',[rep,'  Sample Alias  ']),{display_name:'Sample Alias'});
+  assert.deepEqual(await rpc('set_team_display_name',[rep,'Sample Alias']),{display_name:'Sample Alias'});
+  const profile=async()=> (await query('select full_name,att_uid,role,display_name from team_profiles where user_id=$1',[rep]))[0];
+  await act(null);assert.deepEqual(await profile(),{full_name:'Canonical Rep',att_uid:'ZZ333C',role:'employee',display_name:'Sample Alias'});
+  await act('authenticated',admin);
+  assert.deepEqual(await rpc('set_team_display_name',[rep,null]),{display_name:null});
+  await act(null);assert.equal((await profile()).display_name,null);
+  assert.deepEqual((await query("select totals from collective_store_totals where report_id=$1",[report]))[0].totals,{VGA:30});
+  assert.equal((await query("select count(*)::int as count from audit_events where action='set_team_display_name'"))[0].count,2);
+  assert.equal((await query("select count(*)::int as count from employee_kpis where employee_id=$1",[rep]))[0].count,1);
+  console.log('Management workflow: private summaries, guarded exact UID correction, unchanged store rollup, and cosmetic-only name save/reset passed.');
+ }finally{await db.close();}
+})().catch(e=>{console.error(e);process.exitCode=1});

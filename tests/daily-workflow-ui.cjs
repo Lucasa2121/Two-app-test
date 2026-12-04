@@ -1,0 +1,113 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {chromium}=require('playwright-core');
+const sp=require('@sparticuz/chromium').default??require('@sparticuz/chromium');
+const dir=path.resolve(__dirname,'..'),base='http://localhost:8581';
+const day='2026-12-04';
+const fixtureRows=[
+ [['Market','Employee','ATTUid','Location'],['Market','Sample Owner','ZZ111A','#306 Cherrydale Point Store'],['Market','Canonical Rep','ZZ333C','#306 Cherrydale Point Store']],
+ [['Employee GP','PSTPD Acts','FN PSTPD Acts','PSTPD \\ 50%PPD','PSTPD Voice Acts','CRU Acts'],['$1,050.21','19','1','0','18','0'],['$500.00','5','0','0','5','0']],
+ [['CRU Voice Acts','Ups','PSTPD Opps','Prepaid Acts','Wearables','Tablets','WHP','MiFi'],['0','11','31','0','0','0','0','0'],['0','3','9','0','0','0','0','0']],
+ [['Strategics','Internet Air','Prem TV','HSI','Entertainment','Hometech','Accy GP','APO'],['0','1','0','2','0','3','0','$19.57'],['0','0','0','1','0','0','0','$10.00']],
+ [['Event Sales'],['0'],['2']]
+];
+const pdfPages=fixtureRows.map((p,i)=>[...(i?[]:[{str:'Sales Performance Report: 12/1/2026 - 12/4/2026',transform:[1,0,0,1,0,110]}]),...p.flatMap((r,j)=>r.map((str,k)=>({str,transform:[1,0,0,1,k*55,90-15*j]})))]);
+const appClient=`
+ window.supabase={createClient:()=>({
+  auth:{async getUser(){return {data:{user:{id:location.pathname.includes('employee')?'rep':'admin'}}}},onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}}},
+  rpc(f,args){return ask({f,args})},
+  from(t){let filters={},single=false;return {select(){return this},eq(k,v){filters[k]=v;return this},
+   gte(){return this},lte(){return this},lt(){return this},order(){return this},limit(){return this},range(){return this},
+   single(){single=true;return this},maybeSingle(){single=true;return this},
+   then(y,n){return ask({t,filters,single}).then(y,n)}}}
+ })};
+ function ask(data){return fetch('/mock',{method:'POST',body:JSON.stringify({...data,rep:location.pathname.includes('employee')})}).then(x=>x.json());}
+`;
+(async()=>{
+ const browser=await chromium.launch({args:sp.args,executablePath:await sp.executablePath()});
+ try{
+ for(const width of [320,1440]){
+  const page=await browser.newPage({viewport:{width,height:900},timezoneId:'Asia/Tokyo'});
+  page.setDefaultTimeout(10000);
+  const errors=[];
+  page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
+  await page.clock.setFixedTime(new Date(day+'T18:00:00Z'));
+  let alias=null,uid='ZZ222B',posted=false,linked=false,shift=false,rpcCalls=[];
+  await page.route('**/*',route=>{
+   const u=new URL(route.request().url()),p=u.pathname,send=(body,contentType)=>route.fulfill({body,contentType});
+   if(u.origin===base&&(p==='/test-admin'||p==='/test-employee'))return send('<meta name="viewport" content="width=device-width"><body style="margin:0"><iframe style="width:100%;height:98vh;border:0" src="/'+(p==='/test-admin'?'admin':'employee')+'.html"></iframe></body>','text/html');
+   if(u.hostname==='cdn.jsdelivr.net'&&p.includes('supabase'))return send(appClient,'application/javascript');
+   if(u.hostname==='cdnjs.cloudflare.com'&&p.endsWith('/pdf.min.js'))return send(`const fixture=${JSON.stringify(pdfPages)};window.pdfjsLib={GlobalWorkerOptions:{},getDocument:()=>({promise:Promise.resolve({numPages:fixture.length,destroy:async()=>{},getPage:async i=>({cleanup(){},getTextContent:async()=>({items:fixture[i-1]})})})})};`,'application/javascript');
+   if(u.origin===base&&p==='/mock'){
+    const {f,t,args,single,filters,rep}=JSON.parse(route.request().postData());
+    const owner={user_id:'admin',full_name:'Sample Owner',display_name:null,att_uid:'ZZ111A',active:true,role:'admin'};
+    const employee={user_id:'rep',full_name:'Canonical Rep',display_name:alias,att_uid:uid,active:true,role:'employee'};
+    let data=single?null:[];
+    if(t==='team_profiles')data=single?(filters.user_id==='rep'?employee:owner):[owner,employee];
+    if(t==='shift_logs')data=rep?(single?(shift?{shift_date:day}:null):[{shift_date:'2026-12-01'},...(shift?[{shift_date:day}]:[])]):[];
+    if(t==='employee_kpis'&&rep)data=[{actuals:{VGA:0,UP:0,CRU:0,FN:0,INT:0,OPPS:0,EVENTS:0},gp:200,apo:0,htp:1,published_at:day+'T15:00:00Z',kpi_reports:{report_end:day,status:'published'}}];
+    if(f){
+     rpcCalls.push(f);
+     if(f==='management_workflow_status')data={sales_id:posted?'report':null,sales_through:posted?day:null,sales_updated_at:posted?day+'T18:00:00Z':null,unmatched_uids:posted&&!linked?['ZZ333C']:[],sales_matching_available:true,commission_through:'2026-12-03',commission_updated_at:day+'T17:00:00Z',pending_reports:0,pending_rules:0};
+     if(f==='publish_sales_with_refresh'){assert.equal(args.p_rows[1].uid,'ZZ333C');assert.ok(!('reportName' in args.p_rows[1]));posted=true;data={report_id:'report',matched:1,rows:2};}
+     if(f==='correct_uid_and_link_sales'){assert.equal(args.p_employee_id,'rep');assert.equal(args.p_expected_uid,'ZZ222B');assert.equal(args.p_report_uid,'ZZ333C');uid='ZZ333C';linked=true;data={status:'linked',report_end:day};}
+     if(f==='set_team_display_name'){assert.equal(args.p_employee_id,'rep');alias=args.p_display_name;data={display_name:alias};}
+     if(f==='log_my_shift'){shift=true;data={shift_date:day,can_undo:false,undo_deadline:day+'T18:00:30Z'};}
+    }
+    return send(JSON.stringify({data,error:null}),'application/json');
+   }
+   const file=path.resolve(dir,'.'+p);
+   if(u.origin===base&&file.startsWith(dir+path.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile())
+    return send(fs.readFileSync(file),p.endsWith('.html')?'text/html':p.endsWith('.css')?'text/css':'application/javascript');
+   return route.fulfill({status:404,body:''});
+  });
+  await page.goto(base+'/test-admin');
+  const frame=page.frameLocator('iframe');
+  const today=frame.locator('#managementToday');
+  await today.getByText(/Commission/).waitFor().catch(async e=>{console.error((await frame.locator('body').innerText()).slice(0,1050));throw e;});
+  await today.getByText('Through Dec 3, 2026').waitFor();
+  await today.getByRole('button',{name:'Open Reports'}).click();
+  await frame.locator('#salesImport').setInputFiles({name:'sample-sales.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-fixture')});
+  await frame.locator('#stageDailyReports').click();
+  const receipt=frame.locator('#receipt-sales');
+  await receipt.getByText('Sales posted through '+day,{exact:true}).waitFor().catch(async e=>{console.error(await frame.locator('#kpiPublishStatus').innerText());throw e;});
+  assert.match(await receipt.textContent(),/2 rows count toward store totals · 1 rep matched · 1 row needs an account match/);
+  await receipt.getByRole('button',{name:'Check rep matches'}).click();
+  await frame.locator('#salesMatchList').getByRole('button',{name:'Canonical Rep · ZZ333C'}).click();
+  const dialog=frame.locator('#salesMatchDialog');
+  assert.equal(await dialog.locator('select').inputValue(),'rep');
+  assert.equal(await dialog.getByRole('button',{name:'Correct UID and refresh'}).isEnabled(),false);
+  await dialog.getByRole('checkbox').check();
+  await dialog.getByRole('button',{name:'Correct UID and refresh'}).click();
+  await frame.locator('#salesMatchStatus').getByText(/No PDF upload needed/).waitFor();
+  assert.equal(rpcCalls.filter(x=>x==='publish_sales_with_refresh').length,1);
+  const edit=frame.locator('[data-alias-id="rep"]');
+  await edit.getByRole('checkbox',{name:'Goes by'}).check();
+  await edit.getByRole('textbox',{name:'Display name'}).fill('Friendly Rep');
+  await edit.getByRole('button',{name:'Save display name'}).click();
+  await edit.getByText('Saved. Report matching is unchanged.').waitFor();
+  await frame.getByText('Report name: Canonical Rep',{exact:true}).waitFor();
+  const bounds=await edit.boundingBox();
+  assert.ok(bounds.x+bounds.width<=width+1);
+  await page.goto(base+'/test-employee');
+  const employee=frame.locator('#employeeToday');
+  await frame.getByText('Friendly Rep',{exact:true}).waitFor();
+  await employee.getByText('Not logged yet',{exact:true}).waitFor();
+  await employee.getByText('Data through '+day).waitFor();
+  await employee.getByText(/Target today:/).waitFor();
+  await employee.getByRole('button',{name:'Log shift'}).click();
+  await frame.locator('#logShiftDialog').waitFor();
+  assert.equal(rpcCalls.includes('log_my_shift'),false,'opening the prompt never logs');
+  await frame.locator('#logShiftDialog').getByRole('button',{name:'Log shift',exact:true}).click();
+  await employee.getByText('Shift logged',{exact:true}).waitFor();
+  assert.equal(await employee.getByRole('button',{name:'Log shift'}).count(),0);
+  assert.equal(rpcCalls.filter(x=>x==='log_my_shift').length,1);
+  assert.equal(await employee.getByRole('link',{name:'See all priorities'}).getAttribute('href'),'#employeePriorityHeading');
+  assert.equal(await frame.locator('#employeePriorityHeading').count(),1);
+  const repBox=await employee.boundingBox();
+  assert.ok(repBox.x+repBox.width<=width+1);
+  assert.deepEqual(errors,[]);
+  await page.close();
+ }
+ console.log('Actual Management and Employee pages: upload receipt, report match, cosmetic alias, and rep summary passed at 320px and 1440px.');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

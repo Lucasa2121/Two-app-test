@@ -148,7 +148,12 @@ async function postCommissionUpload(file){
   const saved=await db.storage.from('management-report-files').upload(path,file,{upsert:false,contentType:'application/pdf'});
   if(saved.error&&!/already exists|duplicate/i.test(saved.error.message))throw saved.error;
   const posted=take(await db.rpc('post_commission_detail',{p_start:report.start,p_end:report.end,p_digest:digest,p_roster:report.roster}));
-  status.textContent=posted.duplicate?'This Commission Detail PDF was already posted.':'Posted '+posted.estimates+' private pay-period estimate(s) for '+posted.employees+' matched account(s). '+posted.partial+' partial period(s). No payroll was sent.';
+  const title=posted.duplicate?'Commission already posted':'Commission posted through '+report.end;
+  const detail=posted.duplicate?'No duplicate estimates were added.':
+   posted.estimates+' private pay-period estimate(s) · '+posted.employees+' matched account(s) · '+posted.partial+' partial period(s). No payroll was sent.';
+  if(typeof reportReceipt==='function')reportReceipt('commission',title,detail);
+  status.textContent=typeof reportReceipt==='function'?'':title+'. '+detail;
+  if(typeof refreshWorkflow==='function')void refreshWorkflow();
   return true;
  }catch(e){status.textContent='Commission not posted. '+(e.message||'Try the original report again.');return false;}
 }
@@ -218,7 +223,7 @@ for(const [kind,id] of [['commission','payoutCommissionRulesFile'],['bonus','pay
    status.textContent=summary;
    try{await refreshRuleSettings();}catch{status.textContent=summary+' Refresh Settings to see the update.';}
   }catch(e){status.textContent='Not applied. '+e.message;}
-  finally{rulesUploadBusy=false;input.value='';inputs.forEach(control=>control.disabled=false);}
+  finally{rulesUploadBusy=false;input.value='';inputs.forEach(control=>control.disabled=false);if(typeof refreshWorkflow==='function')void refreshWorkflow();}
  };
 }
 

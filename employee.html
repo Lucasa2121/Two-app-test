@@ -368,6 +368,16 @@ body.employeeMode.allowIndividualUploads #calculate{display:inline-block!importa
 #employeePayoutPanel .payoutTotals>div{flex:1;min-width:120px;padding:12px;border:1px solid #334155;border-radius:12px}
 #employeePayoutPanel .payoutTotals strong{display:block;font-size:23px;margin-top:6px}
 body.employeeMode #gpInput{pointer-events:none}
+#employeeToday{display:none}body.employeeMode #employeeToday{display:block}
+.employee-today-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 0}
+.employee-today-grid>div{min-width:0;border:1px solid #ffffff24;border-radius:12px;padding:10px}
+.employee-today-grid dt{font-size:.8rem;font-weight:700}
+.employee-today-grid dd{margin:5px 0 0;line-height:1.35;overflow-wrap:anywhere}
+.employee-today-grid strong,.employee-today-grid small{display:block}
+.employee-today-grid small,.employee-today-grid a,#employeeTodayLog{margin-top:6px}
+.employee-today-grid a{display:inline-block;color:inherit;text-underline-offset:3px}
+#employeeTodayLog{min-height:44px}#employeeTodayLog[hidden]{display:none!important}
+@media(max-width:550px){.employee-today-grid{grid-template-columns:1fr}}
 #employeeWaiting{display:none;margin:14px;padding:15px;border-radius:12px;background:#1c385b;color:#fff}body.employeeMode #employeeWaiting{display:block}
 </style><link rel="stylesheet" href="./elevate-theme.css?v=icon-palette-1"></head><body class="elevate-employee">
 <div id="employeeGate"><div class="authCard"><div style="color:#7cdaff;font-size:12px;font-weight:800">AT&amp;T · CHERRYDALE POINT OWS306</div><h2>Employee Sign In</h2><p>Your personal performance dashboard</p><form id="employeeLogin"><label>Email<input id="loginEmail" type="email" autocomplete="username" required></label><label>Password<input id="loginPassword" type="password" autocomplete="current-password" required></label><div class="checkrow"><input id="loginShift" type="checkbox"><label for="loginShift" style="margin:0">Log today's shift <span style="font-weight:400">(optional)</span></label></div><button type="submit">Sign In</button></form><small id="loginMessage">Checking your session…</small></div></div>
@@ -399,8 +409,15 @@ body.employeeMode #gpInput{pointer-events:none}
 </header>
 <p id="employeeShiftNotice" class="muted" role="status" style="margin:8px 16px" hidden></p>
 <div id="employeeUndo" role="status"><span id="employeeUndoMessage"></span><button id="employeeUndoButton" type="button">Undo Shift</button></div><div id="employeeWaiting">Waiting for Admin KPI Report. Your dashboard will populate after the Admin publishes a report.</div>
-<main><section class="card"><div class="setup"><div><div class="label-with-info"><label for="pdfFileInput">Upload KPI PDF</label><button type="button" class="info" id="uploadInfo" aria-label="Instructions for downloading your KPI PDF" title="How to get your KPI PDF">i</button></div><div class="file-row"><label for="pdfFileInput" class="file-button">Upload</label><input id="pdfFileInput" type="file" accept=".pdf,application/pdf,.txt,.csv"><span id="fileName" class="file-name">No file selected</span></div><p id="fileStatus" class="muted">PDF, TXT or CSV • Confirm actual shifts worked manually; the report date range is not shift count.</p></div><div><label for="shiftsWorkedInput">MTD Shifts Worked</label><div class="stepper"><button type="button" id="minus" aria-label="Decrease shifts">−</button><input id="shiftsWorkedInput" type="number" min="0" max="60" step="0.5"><button type="button" id="plus" aria-label="Increase shifts">+</button></div></div><div><div class="label-with-info"><label>Overall Progress</label><button type="button" class="info" id="overallInfo" aria-label="Explain overall progress">i</button><span class="store-progress-rank" id="storeProgressRank" aria-live="polite" title="Rank uses the displayed Overall Progress percentage. Equal percentages share a rank. A current approved report and logged shifts are required.">Rank in store: —</span></div><div class="light"><div class="lights" role="img" aria-label="Overall KPI progress"><div class="light-unit"><span id="lightRed" class="bulb red"></span><span class="light-caption">Not Met</span></div><div class="light-unit"><span id="lightYellow" class="bulb yellow"></span><span class="light-caption">Almost There</span></div><div class="light-unit"><span id="lightGreen" class="bulb green"></span><span class="light-caption">Met</span></div></div><strong id="lightLabel" class="light-summary" style="font-size:12px">Not calculated</strong></div></div></div><details style="margin-top:12px"><summary style="cursor:pointer;font-size:13px;font-weight:700">Review PDF KPI actuals (read-only)</summary><div id="pendingKpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px;padding-top:12px"></div></details><div class="actions"><button type="button" id="calculate" class="primary">Calculate</button><span id="pendingNotice" class="dirty" aria-live="polite"></span></div></section>
-<div class="kpi-summary-row"><section class="card gp-card"><h2>Employee Gross Profit</h2><div class="gp-line"><div><span id="gpActual" class="gp-number">—</span><div id="gpPct" class="muted">Goal: $15,000</div></div></div><div class="progress"><span id="gpBar" style="width:0%"></span></div></section><section class="card htp-card" aria-label="MTD HTP"><div class="htp-mini-title"><div class="htp-title">MTD HTP</div><button type="button" class="htp-rate-button" id="myHtpInfo" aria-label="Show HTP and attach rates" aria-haspopup="dialog"><span aria-hidden="true">i</span></button></div><div id="htpValue" class="htp-value" aria-live="polite">—</div></section><section class="card htp-card csat-card" aria-label="CSAT"><div class="htp-title">CSAT</div><div id="myCsatValue" class="htp-value csat-value" aria-live="polite">—</div><small id="myCsatDate">No approved Ranker this month</small></section></div><dialog id="myHtpDialog" aria-labelledby="myHtpHeading"><h2 id="myHtpHeading">HTP &amp; attach rates</h2><dl class="htp-rates-list"><dt>ProtAdv</dt><dd id="myProtAdv">—</dd><dt>HTP AR</dt><dd id="myHtpAr">—</dd><dt>Next Up</dt><dd id="myNextUp">—</dd></dl><p class="muted" id="myHtpDate">No approved Ranker this month</p><form method="dialog"><button type="submit">Close</button></form></dialog><div class="fast-section-row"><section class="card fast-start" aria-label="Fast Start progress"><div class="fast-heading"><span>⚡ Fast Start</span><button type="button" id="fastInfo" class="info" aria-label="Explain Fast Start">i</button></div><div class="fast-dates" id="fastPeriod">Days 1–7 · Monthly kickoff</div><p class="fast-caption">33% minimum · 50% goal (max)</p><div id="fastMetrics" class="fast-metrics" aria-live="polite"></div><p id="fastNote" class="fast-note"></p></section></div><section class="card unified-panel" aria-label="AGT ADT Results and Daily Shift Priority"><div class="section-head"><div><h2>AGT / ADT Results &amp; Priority</h2><p class="muted unified-intro">Official daily targets, progress, and shift priority in one view. Ranked from highest to lowest priority.</p><div class="priority-heading-actions"><button type="button" class="info" id="priorityInfo" aria-label="Explain Daily Shift Priority">i</button><button type="button" id="copyPriorityAdt" class="copy-priority" aria-label="Copy adjusted daily targets in priority order" title="Copy ADT in priority order" disabled><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2.2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button><button type="button" id="sharePriorityAdt" class="copy-priority share-priority" aria-label="Share adjusted daily targets in priority order" title="Share ADT in priority order" disabled><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg></button></div></div></div><div id="priorities" class="unified-list" aria-live="polite"></div><div class="stats unified-stats"><div class="stat">Met<strong id="greenCount" class="green-text">0</strong></div><div class="stat">Almost There<strong id="yellowCount" class="yellow-text">0</strong></div><div class="stat">Not Met<strong id="redCount" class="red-text">0</strong></div></div><p class="muted unified-legend">Met = 0 · Almost There = ≥75% or within one base unit · Not Met = otherwise</p></section>
+<main><section id="employeeToday" class="card" aria-labelledby="employeeTodayHeading">
+  <h2 id="employeeTodayHeading">Today</h2>
+  <dl class="employee-today-grid">
+    <div><dt>Today’s shift</dt><dd><strong id="employeeTodayShift" aria-live="polite">Checking…</strong><button id="employeeTodayLog" type="button" hidden>Log shift</button></dd></div>
+    <div><dt>Next focus</dt><dd><strong id="employeeTodayFocus">Waiting for official targets</strong><a href="#employeePriorityHeading">See all priorities</a></dd></div>
+    <div><dt>Sales numbers</dt><dd><strong id="employeeTodaySales">Checking…</strong><small id="employeeTodayUpdated"></small></dd></div>
+  </dl>
+</section><section class="card"><div class="setup"><div><div class="label-with-info"><label for="pdfFileInput">Upload KPI PDF</label><button type="button" class="info" id="uploadInfo" aria-label="Instructions for downloading your KPI PDF" title="How to get your KPI PDF">i</button></div><div class="file-row"><label for="pdfFileInput" class="file-button">Upload</label><input id="pdfFileInput" type="file" accept=".pdf,application/pdf,.txt,.csv"><span id="fileName" class="file-name">No file selected</span></div><p id="fileStatus" class="muted">PDF, TXT or CSV • Confirm actual shifts worked manually; the report date range is not shift count.</p></div><div><label for="shiftsWorkedInput">MTD Shifts Worked</label><div class="stepper"><button type="button" id="minus" aria-label="Decrease shifts">−</button><input id="shiftsWorkedInput" type="number" min="0" max="60" step="0.5"><button type="button" id="plus" aria-label="Increase shifts">+</button></div></div><div><div class="label-with-info"><label>Overall Progress</label><button type="button" class="info" id="overallInfo" aria-label="Explain overall progress">i</button><span class="store-progress-rank" id="storeProgressRank" aria-live="polite" title="Rank uses the displayed Overall Progress percentage. Equal percentages share a rank. A current approved report and logged shifts are required.">Rank in store: —</span></div><div class="light"><div class="lights" role="img" aria-label="Overall KPI progress"><div class="light-unit"><span id="lightRed" class="bulb red"></span><span class="light-caption">Not Met</span></div><div class="light-unit"><span id="lightYellow" class="bulb yellow"></span><span class="light-caption">Almost There</span></div><div class="light-unit"><span id="lightGreen" class="bulb green"></span><span class="light-caption">Met</span></div></div><strong id="lightLabel" class="light-summary" style="font-size:12px">Not calculated</strong></div></div></div><details style="margin-top:12px"><summary style="cursor:pointer;font-size:13px;font-weight:700">Review PDF KPI actuals (read-only)</summary><div id="pendingKpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px;padding-top:12px"></div></details><div class="actions"><button type="button" id="calculate" class="primary">Calculate</button><span id="pendingNotice" class="dirty" aria-live="polite"></span></div></section>
+<div class="kpi-summary-row"><section class="card gp-card"><h2>Employee Gross Profit</h2><div class="gp-line"><div><span id="gpActual" class="gp-number">—</span><div id="gpPct" class="muted">Goal: $15,000</div></div></div><div class="progress"><span id="gpBar" style="width:0%"></span></div></section><section class="card htp-card" aria-label="MTD HTP"><div class="htp-mini-title"><div class="htp-title">MTD HTP</div><button type="button" class="htp-rate-button" id="myHtpInfo" aria-label="Show HTP and attach rates" aria-haspopup="dialog"><span aria-hidden="true">i</span></button></div><div id="htpValue" class="htp-value" aria-live="polite">—</div></section><section class="card htp-card csat-card" aria-label="CSAT"><div class="htp-title">CSAT</div><div id="myCsatValue" class="htp-value csat-value" aria-live="polite">—</div><small id="myCsatDate">No approved Ranker this month</small></section></div><dialog id="myHtpDialog" aria-labelledby="myHtpHeading"><h2 id="myHtpHeading">HTP &amp; attach rates</h2><dl class="htp-rates-list"><dt>ProtAdv</dt><dd id="myProtAdv">—</dd><dt>HTP AR</dt><dd id="myHtpAr">—</dd><dt>Next Up</dt><dd id="myNextUp">—</dd></dl><p class="muted" id="myHtpDate">No approved Ranker this month</p><form method="dialog"><button type="submit">Close</button></form></dialog><div class="fast-section-row"><section class="card fast-start" aria-label="Fast Start progress"><div class="fast-heading"><span>⚡ Fast Start</span><button type="button" id="fastInfo" class="info" aria-label="Explain Fast Start">i</button></div><div class="fast-dates" id="fastPeriod">Days 1–7 · Monthly kickoff</div><p class="fast-caption">33% minimum · 50% goal (max)</p><div id="fastMetrics" class="fast-metrics" aria-live="polite"></div><p id="fastNote" class="fast-note"></p></section></div><section class="card unified-panel" aria-label="AGT ADT Results and Daily Shift Priority"><div class="section-head"><div><h2 id="employeePriorityHeading" tabindex="-1">AGT / ADT Results &amp; Priority</h2><p class="muted unified-intro">Official daily targets, progress, and shift priority in one view. Ranked from highest to lowest priority.</p><div class="priority-heading-actions"><button type="button" class="info" id="priorityInfo" aria-label="Explain Daily Shift Priority">i</button><button type="button" id="copyPriorityAdt" class="copy-priority" aria-label="Copy adjusted daily targets in priority order" title="Copy ADT in priority order" disabled><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2.2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button><button type="button" id="sharePriorityAdt" class="copy-priority share-priority" aria-label="Share adjusted daily targets in priority order" title="Share ADT in priority order" disabled><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg></button></div></div></div><div id="priorities" class="unified-list" aria-live="polite"></div><div class="stats unified-stats"><div class="stat">Met<strong id="greenCount" class="green-text">0</strong></div><div class="stat">Almost There<strong id="yellowCount" class="yellow-text">0</strong></div><div class="stat">Not Met<strong id="redCount" class="red-text">0</strong></div></div><p class="muted unified-legend">Met = 0 · Almost There = ≥75% or within one base unit · Not Met = otherwise</p></section>
 <section class="card" id="employeePayoutPanel">
   <h2>My Payout Center</h2>
   <p class="label-with-info">
@@ -739,7 +756,34 @@ const $=id=>document.getElementById(id),client=cloudClient;
 let current=null,refreshBusy=false,rerun=false,undoDeadline=0,undoTimer=null;
 const msg=t=>$('loginMessage').textContent=t;
 function wait(t){$('employeeWaiting').textContent=t;}
-async function countShifts(){const month=storeDay().slice(0,7);const {data,error}=await client.from('shift_logs').select('shift_date').eq('employee_id',current.user_id).eq('state','active').gte('shift_date',month+'-01').lt('shift_date',new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5)),1)).toISOString().slice(0,10));if(error)throw error;return data.length;}
+let todayShiftCheckedOn='';
+function setTodayValue(id,text){const el=$(id);if(el.textContent!==text)el.textContent=text;}
+function renderTodayShift(day,logged){
+ todayShiftCheckedOn=day;
+ setTodayValue('employeeTodayShift',logged===true?'Shift logged':logged===false?'Not logged yet':'Shift status unavailable');
+ $('employeeTodayLog').hidden=logged!==false;
+}
+function renderTodaySales(report,message='No approved Sales report yet'){
+ const coverage=report?.kpi_reports?.report_end;
+ setTodayValue('employeeTodaySales',coverage?'Data through '+coverage:message);
+ const stamp=coverage&&report?.published_at?new Date(report.published_at):null;
+ setTodayValue('employeeTodayUpdated',stamp&&Number.isFinite(stamp.getTime())?'Published '+stamp.toLocaleString('en-US',{
+  timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'
+ }):'');
+}
+function renderTodayFocus(empty='Waiting for official targets'){
+ const top=official&&priorityCopyRows.find(row=>row.adjusted>0);
+ const label=top&&KPI_CONFIG.find(metric=>metric.key===top.key)?.name;
+ setTodayValue('employeeTodayFocus',top?(label||top.key)+' · Target today: '+fmt(top.adjusted):official&&priorityCopyRows.length?'All targets met':empty);
+}
+async function countShifts(day,owner){
+ const month=day.slice(0,7);
+ const {data,error}=await client.from('shift_logs').select('shift_date').eq('employee_id',owner).eq('state','active')
+  .gte('shift_date',month+'-01').lt('shift_date',new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5)),1)).toISOString().slice(0,10));
+ if(error)throw error;
+ const dates=(data||[]).map(row=>row.shift_date);
+ return {count:dates.length,loggedToday:dates.includes(day)};
+}
 
 
 $("payoutInfo").addEventListener("click", () => $("payoutInfoDialog").showModal());
@@ -886,7 +930,14 @@ function clearApproved(){
 async function refresh(){if(!current)return;if(refreshBusy){rerun=true;return}refreshBusy=true;
  try{
  await Promise.allSettled([refreshEmployeeExtras(),refreshPrivateHistory(),refreshMyRanker(),refreshPrivateCommission()]);
- const shifts=await countShifts();
+ const day=storeDay(),owner=current?.user_id;
+ if(!owner)return;
+ const shiftResult=await countShifts(day,owner).catch(()=>null);
+ if(current?.user_id!==owner)return;
+ if(storeDay()!==day){renderTodayShift('',null);rerun=true;return;}
+ renderTodayShift(day,shiftResult?.loggedToday);
+ if(!shiftResult)throw Error('Unable to check logged shifts.');
+ const shifts=shiftResult.count;
  $('employeeShiftCount').textContent=shifts+(shifts===1?' shift MTD':' shifts MTD');
 
  const {data:rows,error}=await client.from('employee_kpis').select('actuals,gp,apo,htp,published_at,kpi_reports!inner(report_end,status)').eq('employee_id',current.user_id).eq('kpi_reports.status','published').gte('kpi_reports.report_end',storeDay().slice(0,7)+'-01').lte('kpi_reports.report_end',storeDay()).order('kpi_reports(report_end)',{ascending:false}).order('published_at',{ascending:false}).order('report_id',{ascending:false}).limit(1);
@@ -895,15 +946,19 @@ async function refresh(){if(!current)return;if(refreshBusy){rerun=true;return}re
  if(submitted.error)throw submitted.error;
  const personal=submitted.data?.[0];
  if(personal&&(!rows?.length||personal.report_end>rows[0].kpi_reports.report_end))rows.unshift({...personal,kpi_reports:{report_end:personal.report_end}});
- if(!rows?.length){clearApproved();wait('Waiting for Admin KPI Report. No approved report is assigned to your account yet.');return}
+ if(current?.user_id!==owner)return;
+ if(storeDay()!==day){renderTodayShift('',null);rerun=true;return;}
+ if(!rows?.length){clearApproved();renderTodaySales();renderTodayFocus('Waiting for a Sales report');wait('Waiting for Admin KPI Report. No approved report is assigned to your account yet.');return}
  const r=rows[0],actuals=r.actuals;
- if(!['VGA','UP','CRU','FN','INT','OPPS','EVENTS'].every(k=>validNum(actuals?.[k]))){clearApproved();wait('Admin report needs correction: one or more official KPI values are missing.');return}
+ renderTodaySales(r);
+ if(!['VGA','UP','CRU','FN','INT','OPPS','EVENTS'].every(k=>validNum(actuals?.[k]))){clearApproved();renderTodayFocus('Waiting for a corrected Sales report');wait('Admin report needs correction: one or more official KPI values are missing.');return}
  if(!shifts){
   clearApproved();
   approvedDisplayGp=r.gp??null;
   renderGP();
   writeJSON('ows306_htp_display_v1',{month:monthKey(),value:r.htp});
   renderHtp();
+  renderTodayFocus('Log a worked shift to see your focus');
   wait('Approved KPI report received. Log a worked shift to calculate official AGT/ADT results.');
   return;
  }
@@ -915,6 +970,7 @@ async function refresh(){if(!current)return;if(refreshBusy){rerun=true;return}re
     &&KEYS.every(k=>previous.actuals[k]===actuals[k]))storeRankState.official=snapshot;if(!pdfUploaded&&!uploadBusy){pending=clone(official);whatIf=clone(actuals);pendingVerified=new Set(KEYS);syncInputs();}renderOfficial();renderGP();renderWhatIf(true);renderChart();
  writeJSON('ows306_htp_display_v1',{month:monthKey(),value:r.htp});renderHtp();
  {fastLatest={date:r.kpi_reports?.report_end||'',values:{GP:r.gp,VGA:actuals.VGA,INT:actuals.INT,FN:actuals.FN,CRU:actuals.CRU,OPPS:actuals.OPPS,UP:actuals.UP,EVENTS:actuals.EVENTS,APO:r.apo}};renderFast()}
+ renderTodayFocus();
  wait('Approved report synced · '+(r.kpi_reports?.report_end||'Latest report')+' · '+shifts+(shifts===1?' logged shift.':' logged shifts.'));
  try{
   const {data,error:rankError}=await client.rpc('get_my_store_progress_rank');
@@ -926,7 +982,7 @@ async function refresh(){if(!current)return;if(refreshBusy){rerun=true;return}re
  }catch{
   if(current?.user_id===rankingOwner&&official===snapshot){storeRankState=null;renderStoreRank();}
  }
- }catch(e){wait('Unable to load employee data: '+e.message)}finally{refreshBusy=false;if(rerun){rerun=false;void refresh()}}
+ }catch(e){if(current){renderTodaySales(null,'Sales status unavailable');setTodayValue('employeeTodayFocus','Focus unavailable');wait('Unable to load employee data: '+e.message)}}finally{refreshBusy=false;if(rerun){rerun=false;void refresh()}}
 }
 let shiftRequestBusy=false;
 function shiftNotice(message=''){
@@ -937,7 +993,7 @@ function shiftNotice(message=''){
 async function logShift(expectedDay=storeDay()){
  if(!current||shiftRequestBusy)return;
  const owner=current.user_id,button=$('employeeLogShift');
- shiftRequestBusy=true;button.disabled=true;shiftNotice('');
+ shiftRequestBusy=true;button.disabled=true;$('employeeTodayLog').disabled=true;shiftNotice('');
  try{
   if(expectedDay!==storeDay()){shiftNotice('It’s a new day. Open Log shift again to confirm today’s date.');return;}
   const {data:existing,error:readError}=await client.from('shift_logs').select('shift_date')
@@ -965,10 +1021,10 @@ async function logShift(expectedDay=storeDay()){
   await refresh();
  }catch(e){
   if(current?.user_id===owner)shiftNotice('Could not confirm your shift. Please try again.');
- }finally{shiftRequestBusy=false;button.disabled=false;}
+ }finally{shiftRequestBusy=false;button.disabled=false;$('employeeTodayLog').disabled=false;}
 }
 
-async function activate(user,shouldLog=false){const {data,error}=await client.from('team_profiles').select('user_id,full_name,att_uid,role,active').eq('user_id',user.id).single();if(error||!data?.active){await client.auth.signOut();msg('Account is not active. Ask Admin to activate it.');return}if(current)return;current=data;employeeOwner=data.user_id;employeeUid=data.att_uid;init();document.body.classList.add('employeeMode');$('employeeGate').hidden=true;$('employeeGreeting').textContent=data.full_name;$('employeeName').value=data.full_name;
+async function activate(user,shouldLog=false){const {data,error}=await client.from('team_profiles').select('user_id,full_name,display_name,att_uid,role,active').eq('user_id',user.id).single();if(error||!data?.active){await client.auth.signOut();msg('Account is not active. Ask Admin to activate it.');return}if(current)return;current=data;employeeOwner=data.user_id;employeeUid=data.att_uid;init();document.body.classList.add('employeeMode');$('employeeGate').hidden=true;$('employeeGreeting').textContent=data.display_name||data.full_name;$('employeeName').value=data.full_name;
  $('backToManagement').hidden = data.role !== 'admin';
  // Clear legacy local-only official data to avoid leaking the prior phone user's KPI data.
  official=null;pending={shiftsWorked:0,actuals:clone(DEFAULT_ACTUALS),gp:null};whatIf=clone(DEFAULT_ACTUALS);renderOfficial();renderGP();renderWhatIf(true);
@@ -985,15 +1041,17 @@ function closeEmployeeMenu(){
 }
 const shiftDialog=$('logShiftDialog');
 let shiftPromptDay=null;
-$('employeeLogShift').onclick=()=>{
- if(!current||shiftRequestBusy)return;
- closeEmployeeMenu();
+function openShiftPrompt(fromMenu){
+ if(!current||shiftRequestBusy||shiftDialog.open)return;
+ if(fromMenu)closeEmployeeMenu();
  shiftPromptDay=storeDay();
  $('logShiftDate').textContent=new Date(shiftPromptDay+'T12:00:00Z').toLocaleDateString('en-US',
   {timeZone:'America/New_York',month:'long',day:'numeric'});
  shiftDialog.returnValue='';
  shiftDialog.showModal();
-};
+}
+$('employeeLogShift').onclick=()=>openShiftPrompt(true);
+$('employeeTodayLog').onclick=()=>{if(todayShiftCheckedOn===storeDay())openShiftPrompt(false);else void refresh();};
 shiftDialog.addEventListener('close',()=>{
  const day=shiftPromptDay;shiftPromptDay=null;
  if(day&&shiftDialog.returnValue==='log')void logShift(day);

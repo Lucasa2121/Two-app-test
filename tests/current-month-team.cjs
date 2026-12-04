@@ -9,6 +9,7 @@ const context=vm.createContext({
   selected:null,total:()=>1,
   $:id=>elements[id]??=( {classList:{remove(){}},scrollIntoView(){}} ),
   showPage:()=>{},esc:x=>String(x),money:x=>'$'+x,formatRankerRate:x=>x??'—',
+  displayRep:p=>p.display_name||p.full_name,
   ratesForRep:()=>({}),compute:(shifts,actuals)=>[{key:'VGA',actual:actuals.VGA,target:1,adjusted:0,status:{label:'Met'}}],
   values:r=>r.actuals
 });

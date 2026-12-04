@@ -120,17 +120,39 @@ input,select,button{min-width:0}
 #employeeDeleteDialog button{min-height:44px}
 #employeeDeleteDialog #confirmEmployeeDelete{background:#9b263c;color:#fff;border-color:#fba4ad}
 #employeeDeleteDialog #confirmEmployeeDelete:disabled{opacity:.5}
-</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script><script src="./session.js?v=dashboard-4"></script><script src="./estimator.js"></script><script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script><script src="./reports.js?v=ranker-rates-1"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><!-- deployment-refresh: 2026-11-16; feature/management-completion; Fast Start and Payout Center --><link rel="stylesheet" href="./elevate-theme.css?v=icon-palette-1"></head><body class="elevate-management">
+#managementToday{margin-bottom:12px}
+.upload-receipt{min-width:0;padding:10px 12px;margin:8px 0;border:1px solid #ffffff2b;border-radius:12px}
+.upload-receipt p{margin:5px 0;overflow-wrap:anywhere}
+#salesMatchList button,#reportReceipts button,#managementToday button{min-height:44px}
+#salesMatchDialog{width:min(480px,calc(100% - 24px));max-width:calc(100% - 24px);max-height:calc(100dvh - 24px);overflow:auto;margin:auto;color:inherit;background:#17243b}
+#salesMatchDialog::backdrop{background:#020617aa}
+#salesMatchDialog .field{margin:10px 0}
+#salesMatchDialog button{min-height:44px}
+.account-alias{flex:1 0 100%;min-width:0;margin:0}
+.account-alias input[type="text"]{width:min(100%,20rem)}
+.account-alias .row{justify-content:flex-start;gap:8px}
+.account-alias [hidden]{display:none}
+.account-alias button{min-height:44px}
+</style><script src="./management-today.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script><script src="./session.js?v=dashboard-4"></script><script src="./estimator.js"></script><script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script><script src="./reports.js?v=ranker-rates-1"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><!-- deployment-refresh: 2026-11-16; feature/management-completion; Fast Start and Payout Center --><link rel="stylesheet" href="./elevate-theme.css?v=icon-palette-1"></head><body class="elevate-management">
 <div id="login"><div class="card"><div class="tag">ELEVATE · MANAGEMENT</div><h1>Management Sign In</h1><p class="muted">Admin accounts only</p><form id="loginForm" onsubmit="return false"><label class="field">Email<input id="email" type="email" required autocomplete="username"></label><label class="field">Password<input id="password" type="password" required autocomplete="current-password"></label><button type="submit">Sign In</button></form><p id="loginError" class="warning"></p></div></div>
 <main><header class="home-banner management-header"><div><div class="tag">ELEVATE · STORE #306</div><h1>Management Center</h1><small id="identity">Cherrydale Point</small><small id="homeSystem">Management dashboard · Connected data</small></div><details id="managementMenu"><summary aria-label="Management menu">☰</summary><div class="management-menu-items"><button type="button" id="managementEmployee">My Employee Dashboard</button><button type="button" id="managementPassword">Reset password</button><button type="button" id="logout">Sign out</button></div></details></header><div class="page-navigation" id="pageNavigation" hidden><button type="button" id="homeButton" class="home-back" aria-label="Return to home dashboard">⌂ &nbsp; Home</button><span id="currentPageTitle" aria-live="polite"></span></div>
 <section id="home" class="section active">
+ <section id="managementToday" class="card" aria-label="Management Today"><h2>Today</h2><p>Checking uploads…</p></section>
  <div class="home-grid" id="homeGrid"></div>
  <div class="home-bottom"><span><b>Store</b>Cherrydale Point OWS306</span><span><b>Current period</b><span id="homePeriod">—</span></span><span><b>Employees</b><span id="homePeople">—</span></span><span><b>Latest approved report</b><span id="homeReportDate">—</span></span></div>
 </section>
 <section id="overview" class="section"><div class="overview-intro"><h2>Store MTD Performance</h2><div id="storeBreakdown" class="subtle"></div><button type="button" id="refreshStore" class="refresh-action">↻ Refresh Store Data</button><small id="storeRefreshStatus" class="muted" role="status"></small></div><div class="grid store-kpi-grid" id="storeMetrics"></div></section>
 <section id="team" class="section"><div class="card"><h2>Employee Performance · Month to Date</h2><div id="staffList"></div></div><div id="employeeDetail" class="card hidden"><div class="row space"><h2 id="detailName">Employee Dashboard</h2><button id="closeDetail">Close</button></div><div class="row refresh-row"><button type="button" id="refreshEmployee" class="refresh-action">↻ Refresh Employee Data</button><small id="employeeRefreshStatus" class="muted" role="status"></small></div><div id="detailMetrics"></div><p class="muted">Management detail view: official AGT/ADT calculations are preserved. The full pixel-identical Employee App preview is not implemented in this build.</p><div id="detailOfficial"></div><h3>Shift history</h3><div id="detailShifts"></div><div class="row"><label>Correct shift date <input id="fixDate" type="date"></label><button id="markWorked">Mark Worked</button><button id="markMissed">Remove Shift</button></div></div></section>
-<section id="reports" class="section"><section id="shiftSubmissions" class="card" hidden></section><div class="card" id="fastGoalManagement" hidden><div class="help-heading"><h2>Shared KPI Targets &amp; Fast Start Goals</h2><button type="button" class="help-toggle" aria-label="About Fast Start goals" aria-controls="fastGoalHelp" aria-expanded="false"><span aria-hidden="true">i</span></button></div><p class="help-copy" id="fastGoalHelp" hidden>Enter whole-unit goals for the current store month. Goals sync to employee devices and do not change official AGT/ADT targets.</p><div id="fastGoalInputs" class="grid"></div><button type="button" id="saveFastGoals">Save Fast Start Goals</button><p id="fastGoalStatus" class="muted" role="status"></p></div><div class="card" id="dailyReportImports"><div class="help-heading"><h2>Upload reports</h2><button type="button" class="help-toggle" aria-label="About report uploads" aria-controls="reportUploadHelp" aria-expanded="false"><span aria-hidden="true">i</span></button></div><p class="help-copy" id="reportUploadHelp" hidden>The Sales Performance Report replaces older month-to-date totals. Matching AT&amp;T UIDs receive employee updates. Ranker files go to review. Commission Detail posts private estimates matched to the payroll calendar, not paychecks.</p><div class="grid"><label class="field">RSC Ranker · Excel<input id="rankerImport" type="file" accept=".xlsm,.xlsx"></label><label class="field">Commission Report · PDF<input id="commissionImport" type="file" accept=".pdf,application/pdf"></label><label class="field">Sales Performance Report · PDF<input id="salesImport" type="file" accept=".pdf,application/pdf" aria-describedby="kpiPublishStatus"></label></div><p class="muted">Sales PDFs post to dashboards if they pass the checks. Commission Detail posts private pay-period-to-date estimates. Ranker files go to review.</p><button type="button" id="stageDailyReports">Upload selected reports</button><p id="kpiPublishStatus" class="muted" role="status"></p><p id="commissionPostStatus" class="muted" role="status"></p><p id="dailyImportStatus" class="muted" role="status"></p><details class="report-history"><summary>Uploaded report history <span id="dailyImportCount"></span></summary><p class="muted">Open a file to see its extracted figures and available actions.</p><div id="dailyImportHistory"></div></details></div><div class="card" aria-label="Three-day report upload workflow"><h3>Commission &amp; bonus report updates</h3><p>Management uploads updated reports approximately every 3 days. Review employee matches, missing metrics, returns, chargebacks and duplicate transactions before publishing. Do not overwrite approved payroll or treat missing bonus metrics as zero.</p><label class="field">Latest reviewed report date<input id="payoutLastReportDate" type="date"></label><p id="payoutNextReportReminder" class="muted" role="status">Select the latest reviewed report date to see when the next upload is due. This reminder is local to this page; no report is published automatically.</p></div><div class="card"><h2>Published Reports</h2><div id="reportHistory"></div><h3>Saved compact KPI snapshots (this device)</h3><div id="localSnapshotHistory" class="muted"></div></div></section>
-<section id="accounts" class="section"><div class="card"><div class="help-heading"><h2>User Account Management</h2><button type="button" class="help-toggle" aria-label="About user account management" aria-controls="teamAccountHelp" aria-expanded="false"><span aria-hidden="true">i</span></button></div><p class="help-copy" id="teamAccountHelp" hidden>Choose Admin for access to Management or Employee for the personal dashboard. An invitation creates a team member’s login.</p><div id="accountList"></div><p id="salesAccountRefreshStatus" class="muted" role="status"></p><div id="salesAccountRefreshOriginal" hidden><label class="field">Choose the original posted Sales PDF<input type="file" id="salesAccountRefreshFile" accept=".pdf,application/pdf" aria-describedby="salesAccountRefreshStatus"></label><button type="button" id="salesAccountRefreshCancel">Cancel refresh</button></div><h3>Invite team member</h3><form id="inviteForm"><div class="grid"><label class="field">Full name<input id="newName" required></label><label class="field">AT&amp;T UID<input id="newUid" required></label><label class="field">Email<input id="newEmail" type="email" required></label><label class="field">Permission<select id="newRole"><option value="employee">Employee</option><option value="admin">Admin</option></select></label></div><button type="submit">Send Invitation</button></form></div></section>
+<section id="reports" class="section"><section id="shiftSubmissions" class="card" hidden></section><div class="card" id="fastGoalManagement" hidden><div class="help-heading"><h2>Shared KPI Targets &amp; Fast Start Goals</h2><button type="button" class="help-toggle" aria-label="About Fast Start goals" aria-controls="fastGoalHelp" aria-expanded="false"><span aria-hidden="true">i</span></button></div><p class="help-copy" id="fastGoalHelp" hidden>Enter whole-unit goals for the current store month. Goals sync to employee devices and do not change official AGT/ADT targets.</p><div id="fastGoalInputs" class="grid"></div><button type="button" id="saveFastGoals">Save Fast Start Goals</button><p id="fastGoalStatus" class="muted" role="status"></p></div><div class="card" id="dailyReportImports"><div class="help-heading"><h2>Upload reports</h2><button type="button" class="help-toggle" aria-label="About report uploads" aria-controls="reportUploadHelp" aria-expanded="false"><span aria-hidden="true">i</span></button></div><p class="help-copy" id="reportUploadHelp" hidden>The Sales Performance Report replaces older month-to-date totals. Matching AT&amp;T UIDs receive employee updates. Ranker files go to review. Commission Detail posts private estimates matched to the payroll calendar, not paychecks.</p><div class="grid"><label class="field">RSC Ranker · Excel<input id="rankerImport" type="file" accept=".xlsm,.xlsx"></label><label class="field">Commission Report · PDF<input id="commissionImport" type="file" accept=".pdf,application/pdf"></label><label class="field">Sales Performance Report · PDF<input id="salesImport" type="file" accept=".pdf,application/pdf" aria-describedby="kpiPublishStatus"></label></div><p class="muted">Sales PDFs post to dashboards if they pass the checks. Commission Detail posts private pay-period-to-date estimates. Ranker files go to review.</p><button type="button" id="stageDailyReports">Upload selected reports</button><p id="kpiPublishStatus" class="muted" role="status"></p><p id="commissionPostStatus" class="muted" role="status"></p><p id="dailyImportStatus" class="muted" role="status"></p><div id="reportReceipts" aria-label="Upload receipts" aria-live="polite" hidden></div><details class="report-history"><summary>Uploaded report history <span id="dailyImportCount"></span></summary><p class="muted">Open a file to see its extracted figures and available actions.</p><div id="dailyImportHistory"></div></details></div><div class="card" aria-label="Three-day report upload workflow"><h3>Commission &amp; bonus report updates</h3><p>Management uploads updated reports approximately every 3 days. Review employee matches, missing metrics, returns, chargebacks and duplicate transactions before publishing. Do not overwrite approved payroll or treat missing bonus metrics as zero.</p><label class="field">Latest reviewed report date<input id="payoutLastReportDate" type="date"></label><p id="payoutNextReportReminder" class="muted" role="status">Select the latest reviewed report date to see when the next upload is due. This reminder is local to this page; no report is published automatically.</p></div><div class="card"><h2>Published Reports</h2><div id="reportHistory"></div><h3>Saved compact KPI snapshots (this device)</h3><div id="localSnapshotHistory" class="muted"></div></div></section>
+<section id="accounts" class="section"><div class="card"><div class="help-heading"><h2>User Account Management</h2><button type="button" class="help-toggle" aria-label="About user account management" aria-controls="teamAccountHelp" aria-expanded="false"><span aria-hidden="true">i</span></button></div><p class="help-copy" id="teamAccountHelp" hidden>Choose Admin for access to Management or Employee for the personal dashboard. An invitation creates a team member’s login.</p><section id="salesMatchPanel" hidden aria-labelledby="salesMatchHeading"><h3 id="salesMatchHeading" tabindex="-1">Check rep matches</h3><p id="salesMatchStatus" role="status"></p><div id="salesMatchList" class="row"></div></section><div id="accountList"></div><p id="salesAccountRefreshStatus" class="muted" role="status"></p><div id="salesAccountRefreshOriginal" hidden><label class="field">Choose the original posted Sales PDF<input type="file" id="salesAccountRefreshFile" accept=".pdf,application/pdf" aria-describedby="salesAccountRefreshStatus"></label><button type="button" id="salesAccountRefreshCancel">Cancel refresh</button></div><h3>Invite team member</h3><form id="inviteForm"><div class="grid"><label class="field">Full name<input id="newName" required></label><label class="field">AT&amp;T UID<input id="newUid" required></label><label class="field">Email<input id="newEmail" type="email" required></label><label class="field">Permission<select id="newRole"><option value="employee">Employee</option><option value="admin">Admin</option></select></label></div><button type="submit">Send Invitation</button></form></div></section>
+<dialog id="salesMatchDialog" class="card" aria-labelledby="salesMatchTitle">
+<h2 id="salesMatchTitle">Match a Sales row</h2><p id="salesMatchRowLabel"></p>
+<form id="salesMatchForm"><label class="field">Existing employee <select id="salesMatchPicker"></select></label>
+<label class="row"><input id="salesMatchConfirm" type="checkbox"> I verified this AT&amp;T UID belongs to the selected employee.</label>
+<p id="salesMatchDialogStatus" role="status"></p>
+<div class="actions"><button type="submit" id="salesMatchApply" disabled>Correct UID and refresh</button><button type="button" id="salesMatchNewAccount">Prepare a new invite</button></div>
+</form><form method="dialog"><button>Cancel</button></form>
+</dialog>
 <dialog id="employeeDeleteDialog" class="card" aria-labelledby="employeeDeleteTitle" aria-describedby="employeeDeleteWarning">
  <h2 id="employeeDeleteTitle">Are you sure you want to delete this employee?</h2>
  <p id="employeeDeleteWarning"><strong id="employeeDeleteName"></strong> will lose access to Elevate. Their individual records listed below will be deleted. This cannot be undone.</p>
@@ -172,9 +194,10 @@ let me=null,profiles=[],kpis=[],shifts=[],reports=[],collectiveStoreTotals=[],se
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n=x=>Number(x)||0,money=x=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n(x));
 const flash=t=>{$('notice').textContent=t;$('notice').style.display='block';setTimeout(()=>$('notice').style.display='none',5500)};
-const values=r=>r?.actuals||{},name=id=>profiles.find(p=>p.user_id===id)?.full_name||'Unknown';
+const displayRep=p=>p?.display_name||p?.full_name||'Unknown';
+const values=r=>r?.actuals||{},name=id=>displayRep(profiles.find(p=>p.user_id===id));
 const total=id=>shifts.filter(s=>s.employee_id===id&&s.state==='active'&&s.shift_date.startsWith(new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'}).slice(0,7))).length;
-function showPage(p){if(p==='settings')refreshRuleSettings().catch(e=>{$('payoutRulesReviewStatus').textContent='Could not load rule history: '+e.message});if(p==='reports')reviewSubmissions().catch(e=>flash(e.message));if(p==='payouts')loadPayoutReview().catch(e=>flash(e.message));document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===p));$('pageNavigation').hidden=p==='home';$('currentPageTitle').textContent=({overview:'Store Overview',team:'Team Snapshots',reports:'Reports Management',accounts:'Employee Management',settings:'Settings',fast:'Fast Start',payouts:'Payout Center',salesHistory:'Historical Sales'})[p]||'';window.scrollTo({top:0,behavior:'instant'});}
+function showPage(p){if(p==='home')void refreshWorkflow();if(p==='settings')refreshRuleSettings().catch(e=>{$('payoutRulesReviewStatus').textContent='Could not load rule history: '+e.message});if(p==='reports')reviewSubmissions().catch(e=>flash(e.message));if(p==='payouts')loadPayoutReview().catch(e=>flash(e.message));document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===p));$('pageNavigation').hidden=p==='home';$('currentPageTitle').textContent=({overview:'Store Overview',team:'Team Snapshots',reports:'Reports Management',accounts:'Employee Management',settings:'Settings',fast:'Fast Start',payouts:'Payout Center',salesHistory:'Historical Sales'})[p]||'';window.scrollTo({top:0,behavior:'instant'});}
 $('homeButton').onclick=()=>showPage('home');
 
 // Ranker and commission uploads enter this queue; Sales KPIs go through the separate atomic posting RPC.
@@ -297,10 +320,12 @@ async function saveIntakeFiles(selected){
    const {error}=await db.from('report_imports').insert({report_type:type,original_filename:file.name,storage_path:path,uploaded_by:user.id,status:'pending',extracted_data:{...metadata,sha256:digest,file_size:file.size,original_file_stored:true}});
    if(error&&error.code!=='23505')throw error;
    if(!error)completed++;
+   reportReceipt('ranker',error?'Ranker already received':'Ranker saved for review','Not posted to dashboards. Open Uploaded report history to review it.',()=>{$('dailyImportHistory').closest('details').open=true;$('dailyImportHistory').scrollIntoView({block:'start'});},'Open report history');
    $(id).value='';
   }
   status.textContent=completed?completed+' file(s) saved for review.':'Those files were already saved for review.';
   try{await refreshDailyImports()}catch{status.textContent+=' Refresh Management to see the latest upload history.';}
+ void refreshWorkflow();
  }catch(e){status.textContent=completed+' saved for review. Upload stopped: '+e.message;}
 }
 $('stageDailyReports').onclick=async()=>{
@@ -313,13 +338,11 @@ $('stageDailyReports').onclick=async()=>{
  $('kpiPublishStatus').textContent='';
  $('dailyImportStatus').textContent='';
  $('commissionPostStatus').textContent='';
+ $('reportReceipts').replaceChildren();$('reportReceipts').hidden=true;
  if(!sales&&!commission&&!selected.length){$('dailyImportStatus').textContent='Select at least one report.';return;}
  inputs.forEach(control=>control.disabled=true);
  try{
-  if(sales){
-   await uploadKpiReport(sales);
-   $('salesImport').value='';
-  }
+  if(sales&&await uploadKpiReport(sales))$('salesImport').value='';
   if(commission){const success=await postCommissionUpload(commission);if(success)$('commissionImport').value='';}
   await saveIntakeFiles(selected);
  }finally{inputs.forEach(control=>control.disabled=false);}
@@ -346,7 +369,7 @@ function snap(p,detail=false,sales=currentPublishedKpi(p.user_id)){
   [['ProtAdv','protAdv'],['HTP AR','htpAr'],['Next Up','nextUp']].map(([label,key])=>'<div><span>'+label+'</span><strong>'+formatRankerRate(rates[key])+'</strong></div>').join('')+
   '<small class="ranker-date">'+(through&&through.slice(0,7)===storeDay().slice(0,7)?'Ranker through '+esc(through):'No approved Ranker this month')+'</small></div></div>':
   '<div class="metric"><small>HTP</small><b>'+esc(r?.htp??'—')+'</b></div>';
- const body='<div class="row space"><strong>'+esc(p.full_name)+'</strong><span class="pill">'+esc(p.att_uid||'No UID')+'</span></div>'+
+ const body='<div class="row space"><strong>'+esc(displayRep(p))+'</strong><span class="pill">'+esc(p.att_uid||'No UID')+'</span></div>'+
   '<small class="ranker-date">'+(sales?'Sales through '+esc(sales.reportEnd):'No published Sales report for this rep this month')+'</small>'+
   '<div class="metrics4 ranker-kpi-grid">'+metrics.map(([label,value])=>'<div class="metric"><small>'+label+'</small><b>'+esc(value)+'</b></div>').join('')+htp+
   '<div class="metric"><small>CSAT</small><b>'+formatRankerRate(rates.csat)+'</b></div></div>';
@@ -417,11 +440,14 @@ function renderHome(){
  $('homeSystem').textContent=most?'Latest report: '+reportDate:'No approved report yet';
 }
 
-function render(){
-renderCompactHistory();renderHome();
+function renderTeamCards(){
 const people=profiles.filter(p=>p.active);
 $('staffList').innerHTML=people.map(p=>snap(p)).join('');
 document.querySelectorAll('[data-employee]').forEach(b=>b.onclick=()=>openEmployee(b.dataset.employee));
+}
+function render(){
+renderCompactHistory();renderHome();
+renderTeamCards();
 const {most,list,effectiveDate,aggregate}=currentStoreRows();
 const sum=key=>aggregate?.totals[key]??list.reduce((a,r)=>a+n(values(r)[key]),0);
 const gp=aggregate?.totals.gp??list.reduce((a,r)=>a+n(r.gp),0);
@@ -437,10 +463,10 @@ $('storeMetrics').innerHTML=entries.map(([label,val,key,isMoney])=>{
 }).join('');
 $('storeBreakdown').textContent=effectiveDate?new Date(String(effectiveDate)+'T12:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'})+' · MTD · Data through '+String(effectiveDate)+' · '+(aggregate?aggregate.employee_count+' report rows · '+list.length+' linked to employee dashboards':list.length+' published employee rows'):'No approved collective report yet. Upload and approve a KPI PDF to populate store totals.';
 $('reportHistory').innerHTML=reports.slice().sort((a,b)=>b.created_at.localeCompare(a.created_at)).map(r=>`<p>${esc(r.report_start)} – ${esc(r.report_end)} · ${esc(r.status)}</p>`).join('')||'No reports yet.';
-$('accountList').innerHTML=profiles.map(p=>`<div class="row space" style="border-bottom:1px solid #385472;padding:9px 0"><div><strong>${esc(p.full_name)}</strong><br><small>${esc(p.att_uid)} · ${esc(p.role)} · ${p.active?'Active':'Inactive'}</small></div><div class="actions">${p.active?'<button type="button" data-sales-refresh="'+esc(p.user_id)+'">Refresh from Sales report</button>':''}<button data-toggle="${esc(p.user_id)}" ${p.user_id===me?.user_id||(p.active&&p.role!=='employee')?'disabled':''}>${p.active?'Deactivate':'Reactivate'}</button><button data-role="${esc(p.user_id)}" ${p.user_id===me?.user_id?'disabled':''}>${p.role==='admin'?'Make Employee':'Make Admin'}</button></div></div>`).join('');document.querySelectorAll('[data-sales-refresh]').forEach(b=>b.onclick=()=>refreshAccountSales(b.dataset.salesRefresh,b));document.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>changeAccount(b.dataset.toggle,'active'));document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>changeAccount(b.dataset.role,'role'));
+$('accountList').innerHTML=profiles.map(p=>`<div class="row space" style="border-bottom:1px solid #385472;padding:9px 0"><div><strong data-rep-label>${esc(displayRep(p))}</strong><br>${p.display_name?'<small data-rep-canonical>Report name: '+esc(p.full_name)+'</small><br>':'<small data-rep-canonical hidden></small>'}<small>${esc(p.att_uid)} · ${esc(p.role)} · ${p.active?'Active':'Inactive'}</small></div><div class="actions">${p.active?'<button type="button" data-sales-refresh="'+esc(p.user_id)+'">Refresh from Sales report</button>':''}<button data-toggle="${esc(p.user_id)}" ${p.user_id===me?.user_id||(p.active&&p.role!=='employee')?'disabled':''}>${p.active?'Deactivate':'Reactivate'}</button><button data-role="${esc(p.user_id)}" ${p.user_id===me?.user_id?'disabled':''}>${p.role==='admin'?'Make Employee':'Make Admin'}</button></div><form class="account-alias" data-alias-id="${esc(p.user_id)}"><label class="row"><input type="checkbox" data-alias-check ${p.display_name?'checked':''}> Goes by</label><div class="row" data-alias-fields ${p.display_name?'':'hidden'}><label class="field">Display name<input type="text" data-alias-value maxlength="48" value="${esc(p.display_name)}" autocomplete="off"></label></div><button type="submit" data-alias-save hidden>Save display name</button><small class="muted" data-alias-status role="status"></small></form></div>`).join('');document.querySelectorAll('[data-sales-refresh]').forEach(b=>b.onclick=()=>refreshAccountSales(b.dataset.salesRefresh,b));document.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>changeAccount(b.dataset.toggle,'active'));document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>changeAccount(b.dataset.role,'role'));document.querySelectorAll('[data-alias-id]').forEach(wireAliasEditor);
 }
 function openEmployee(id){$('markWorked').disabled=false;$('markMissed').disabled=false;selected=id;const p=profiles.find(x=>x.user_id===id),count=total(id);
-const sales=currentPublishedKpi(id),r=sales?.row;$('detailName').textContent=p.full_name+' · Employee Dashboard';$('detailMetrics').innerHTML=snap(p,true,sales);
+const sales=currentPublishedKpi(id),r=sales?.row;$('detailName').textContent=displayRep(p)+' · Employee Dashboard';$('detailMetrics').innerHTML=snap(p,true,sales);
 $('detailOfficial').innerHTML=(!r?'<p class="warning">Waiting for a published Sales report for this rep this month.</p>':!count?'<p class="warning">No logged shifts this month; official targets cannot be calculated.</p>':`<h3>Official AGT / ADT Results · ${count} shifts</h3><div class="table-scroll"><table><thead><tr><th>KPI</th><th>Actual</th><th>Target</th><th>Adjusted Daily Target</th><th>Status</th></tr></thead><tbody>${compute(count,values(r)).map(x=>`<tr><td>${x.key}</td><td>${x.actual}</td><td>${x.target.toFixed(2)}</td><td>${x.adjusted.toFixed(2)}</td><td>${x.status.label}</td></tr>`).join('')}</tbody></table></div>`);
 $('detailShifts').textContent=shifts.filter(s=>s.employee_id===id).sort((a,b)=>b.shift_date.localeCompare(a.shift_date)).map(s=>s.shift_date+' ('+s.state+')').join(' · ')||'No shifts logged.';
 $('fixDate').value=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'});$('employeeDetail').classList.remove('hidden');showPage('team');$('employeeDetail').scrollIntoView({behavior:'smooth'});
@@ -520,7 +546,7 @@ async function loadSalesHistory(){
   storeHistory=mergeMonthlyHistory(legacyStore,liveStore,true,comparisonStart,today);
   employeeHistory=mergeMonthlyHistory(legacyReps,liveReps,false,comparisonStart,today);
   const selected=$('historyEmployee').value;
-  $('historyEmployee').innerHTML='<option value="">Select employee</option>'+profiles.map(p=>'<option value="'+esc(p.user_id)+'">'+esc(p.full_name||p.att_uid||p.user_id)+'</option>').join('');
+  $('historyEmployee').innerHTML='<option value="">Select employee</option>'+profiles.map(p=>'<option value="'+esc(p.user_id)+'">'+esc(p.display_name||p.full_name||p.att_uid||p.user_id)+'</option>').join('');
   if(profiles.some(p=>p.user_id===selected))$('historyEmployee').value=selected;
  }catch(error){storeHistory=[];employeeHistory=[];historyError='Historical Sales unavailable: '+error.message}
  renderSalesHistory();
@@ -529,7 +555,7 @@ $('historyScope').onchange=renderSalesHistory;
 $('historyEmployee').onchange=renderSalesHistory;
 $('historyMetric').onchange=renderSalesHistory;
 
-async function load(){const queries=await Promise.all([db.from('team_profiles').select('*'),db.from('employee_kpis').select('*'),db.from('shift_logs').select('*'),db.from('kpi_reports').select('*'),db.from('app_options').select('*')]);for(const q of queries)if(q.error)throw q.error;[profiles,kpis,shifts,reports]=queries.slice(0,4).map(x=>x.data);const store=await db.from('collective_store_totals').select('report_id,employee_count,totals');if(store.error&&!['PGRST205','42P01'].includes(store.error.code))throw store.error;collectiveStoreTotals=store.data||[];$('individual').checked=queries[4].data.find(x=>x.key==='allow_individual_uploads')?.value===true;render();try{await refreshDailyImports()}catch(e){$('dailyImportStatus').textContent='Could not load intake queue: '+e.message}try{await loadFastGoals()}catch(e){$('fastGoalStatus').textContent='Could not load shared goals: '+e.message}}
+async function load(){const queries=await Promise.all([db.from('team_profiles').select('*'),db.from('employee_kpis').select('*'),db.from('shift_logs').select('*'),db.from('kpi_reports').select('*'),db.from('app_options').select('*')]);for(const q of queries)if(q.error)throw q.error;[profiles,kpis,shifts,reports]=queries.slice(0,4).map(x=>x.data);const store=await db.from('collective_store_totals').select('report_id,employee_count,totals');if(store.error&&!['PGRST205','42P01'].includes(store.error.code))throw store.error;collectiveStoreTotals=store.data||[];$('individual').checked=queries[4].data.find(x=>x.key==='allow_individual_uploads')?.value===true;render();try{await refreshDailyImports()}catch(e){$('dailyImportStatus').textContent='Could not load intake queue: '+e.message}try{await loadFastGoals()}catch(e){$('fastGoalStatus').textContent='Could not load shared goals: '+e.message}void refreshWorkflow()}
 
 let refreshBusy=false;
 async function refreshManagementData(scope){
@@ -568,7 +594,7 @@ async function activate(user){
     return;
   }
   me=data;
-  $('identity').textContent=data.full_name+' · Admin';
+  $('identity').textContent=displayRep(data)+' · Admin';
   $('login').hidden=true;
   showPage('home');
   $('password').value='';
@@ -744,7 +770,7 @@ function extractCollectiveReport(pages,today){
   if(!collectiveUid.test(uid)||used.has(uid))throw Error('Invalid or repeated employee AT&T UID on page 1.');
   if(!/^#306\s+Cherrydale Point Store$/i.test(cells[3]))throw Error('This PDF contains rows for a different store.');
   used.add(uid);
-  return {uid};
+  return {uid,reportName:cells[1].trim()};
  });
  collectiveLayout.forEach(({headers,keys},i)=>{
   const pageNumber=i+2,metrics=collectiveTable(pages[i+1],headers,pageNumber);
@@ -764,6 +790,157 @@ function extractCollectiveReport(pages,today){
  }
  return {start,end,rows};
 }
+function wireAliasEditor(form){
+ const check=form.querySelector('[data-alias-check]'),fields=form.querySelector('[data-alias-fields]');
+ const value=form.querySelector('[data-alias-value]'),save=form.querySelector('[data-alias-save]'),status=form.querySelector('[data-alias-status]');
+ const profile=profiles.find(p=>p.user_id===form.dataset.aliasId);if(!profile)return;
+ let saving=false;
+ const sync=()=>{
+  fields.hidden=!check.checked;value.required=check.checked;
+  const selected=check.checked?value.value.trim():null;
+  save.hidden=selected===(profile.display_name??null);
+  save.disabled=saving||(check.checked&&!selected);
+ };
+ check.onchange=()=>{sync();if(check.checked)value.focus();};
+ value.oninput=sync;
+ form.onsubmit=async e=>{
+  e.preventDefault();if(saving||save.disabled||save.hidden)return;
+  saving=true;check.disabled=value.disabled=true;save.disabled=true;status.textContent='Saving…';
+  try{
+   const {data,error}=await db.rpc('set_team_display_name',{p_employee_id:profile.user_id,p_display_name:check.checked?value.value.trim():null});
+   if(error)throw error;
+   profile.display_name=data.display_name;
+   value.value=profile.display_name||'';check.checked=Boolean(profile.display_name);
+   const row=form.parentElement, label=row.querySelector('[data-rep-label]'),canonical=row.querySelector('[data-rep-canonical]');
+   label.textContent=displayRep(profile);canonical.hidden=!profile.display_name;
+   canonical.textContent=profile.display_name?'Report name: '+profile.full_name:'';
+   if(profile.user_id===me?.user_id)$('identity').textContent=displayRep(profile)+' · Admin';
+   renderTeamCards();
+   if(profile.user_id===selected){
+    $('detailName').textContent=displayRep(profile)+' · Employee Dashboard';
+    $('detailMetrics').innerHTML=snap(profile,true,currentPublishedKpi(profile.user_id));
+   }
+   status.textContent='Saved. Report matching is unchanged.';
+  }catch(e){status.textContent=e.message||'Display name not saved.';}
+  finally{saving=false;check.disabled=value.disabled=false;sync();}
+ };
+ sync();
+}
+let workflowData=null, workflowRequest=0, receiptNames=new Map(), receiptReport=null;
+function renderWorkflowCard(options={}){
+ const d=workflowData;
+ window.ElevateManagementToday?.render($('managementToday'),{
+  salesThrough:d?.sales_through,salesUpdatedAt:d?.sales_updated_at,
+  commissionThrough:d?.commission_through,commissionUpdatedAt:d?.commission_updated_at,
+  pendingRules:d?.pending_rules,pendingReports:d?.pending_reports,
+  unmatchedSales:d?.sales_matching_available?d.unmatched_uids?.length:undefined,
+  ...options,
+  onAction:action=>{
+   if(action==='rules'){showPage('settings');$('monthlyPayoutRuleUploads').scrollIntoView({block:'start'});}
+   else if(action==='accounts')openSalesMatches(d);
+   else {showPage('reports');if(action==='reports')$('dailyImportHistory').closest('details').open=true;}
+  }
+ });
+}
+async function refreshWorkflow(){
+ if(!me?.active||me.role!=='admin')return;
+ const owner=me.user_id,request=++workflowRequest;
+ if(!workflowData)renderWorkflowCard({loading:true});
+ try{
+  const {data,error}=await db.rpc('management_workflow_status',{});
+  if(request!==workflowRequest||me?.user_id!==owner)return;
+  if(error)throw error;
+  workflowData=data;
+  renderWorkflowCard();
+ }catch{
+  if(request===workflowRequest&&me?.user_id===owner)renderWorkflowCard({unavailable:true});
+ }
+}
+function reportReceipt(kind,title,detail,onAction,label){
+ const root=$('reportReceipts'),id='receipt-'+kind;
+ const card=importNode('section',null,'upload-receipt');
+ card.id=id;card.append(importNode('strong',title),importNode('p',detail,'muted'));
+ if(onAction){
+  const button=importNode('button',label);button.type='button';button.onclick=onAction;card.append(button);
+ }
+ const existing=$(id);
+ if(existing)existing.replaceWith(card);else root.append(card);
+ root.hidden=false;
+}
+function renderSalesMatchRows(data){
+ const host=$('salesMatchList');
+ host.replaceChildren();
+ for(const uid of data?.unmatched_uids||[]){
+  const label=data.sales_id===receiptReport?receiptNames.get(uid):null;
+  const button=importNode('button',label?label+' · '+uid:uid);
+  button.type='button';button.onclick=()=>openSalesMatch(data.sales_id,uid,label);host.append(button);
+ }
+ }
+function openSalesMatches(data){
+ if(!data?.sales_id||!data.unmatched_uids?.length)return;
+ showPage('accounts');
+ renderSalesMatchRows(data);
+ $('salesMatchStatus').textContent='Select a report row to match it. The store total already includes these sales.';
+ $('salesMatchPanel').hidden=false;
+ $('salesMatchHeading').focus();
+}
+let salesMatchSelection=null;
+function openSalesMatch(reportId,uid,label){
+ const exact=profiles.filter(p=>String(p.att_uid||'').trim().toUpperCase()===uid);
+ if(exact.length===1&&exact[0].active){
+  const button=[...document.querySelectorAll('[data-sales-refresh]')].find(b=>b.dataset.salesRefresh===exact[0].user_id);
+  button?.focus();button?.scrollIntoView({block:'center'});
+  $('salesMatchStatus').textContent='Use Refresh from Sales report on '+exact[0].full_name+' to link the saved row.';
+  return;
+ }
+ if(exact.length){
+  const row=[...document.querySelectorAll('[data-toggle]')].find(b=>b.dataset.toggle===exact[0].user_id);
+  row?.focus();row?.scrollIntoView({block:'center'});
+  $('salesMatchStatus').textContent='This UID is already on an inactive or ambiguous account. Check Account Management before taking action.';
+  return;
+ }
+ const candidates=profiles.filter(p=>p.active&&p.role==='employee');
+ $('salesMatchPicker').replaceChildren(new Option('Select an existing employee',''),...candidates.map(p=>new Option(p.full_name+' · '+(p.att_uid||'No UID'),p.user_id)));
+ const canonical=x=>String(x||'').trim().replace(/\s+/g,' ').toLowerCase();
+ const named=label?candidates.filter(p=>canonical(p.full_name)===canonical(label)):[];
+ if(named.length===1)$('salesMatchPicker').value=named[0].user_id;
+ $('salesMatchRowLabel').textContent='Report row: '+(label?label+' · ':'')+uid+'. Match the UID to the correct person before continuing.';
+ $('salesMatchConfirm').checked=false;
+ $('salesMatchDialogStatus').textContent='';
+ $('salesMatchApply').disabled=true;
+ salesMatchSelection={reportId,uid,label};
+ $('salesMatchDialog').showModal();
+}
+function syncMatchConfirm(){
+ $('salesMatchApply').disabled=!$('salesMatchPicker').value||!$('salesMatchConfirm').checked;
+}
+$('salesMatchPicker').onchange=()=>{$('salesMatchConfirm').checked=false;syncMatchConfirm();};
+$('salesMatchConfirm').onchange=syncMatchConfirm;
+$('salesMatchNewAccount').onclick=()=>{
+ const match=salesMatchSelection;
+ if(!match)return;
+ $('salesMatchDialog').close();
+ if(!$('newUid').value)$('newUid').value=match.uid;
+ if(match.label&&!$('newName').value)$('newName').value=match.label;
+ $('salesMatchStatus').textContent='Send the invitation only after checking the details, then use Refresh from Sales report on the new account.';
+ $('newEmail').focus();
+};
+$('salesMatchForm').onsubmit=async e=>{
+ e.preventDefault();
+ const match=salesMatchSelection,target=profiles.find(p=>p.user_id===$('salesMatchPicker').value);
+ if(!match||!target||!$('salesMatchConfirm').checked||$('salesMatchApply').disabled)return;
+ $('salesMatchApply').disabled=true;
+ $('salesMatchDialogStatus').textContent='Checking the saved Sales row…';
+ try{
+  const {data,error}=await db.rpc('correct_uid_and_link_sales',{p_report_id:match.reportId,p_employee_id:target.user_id,p_expected_uid:target.att_uid,p_report_uid:match.uid});
+  if(error||data?.status!=='linked')throw error||Error('The Sales row was not linked.');
+  $('salesMatchDialog').close();
+  $('salesMatchStatus').textContent='Corrected the UID and updated '+target.full_name+' through '+data.report_end+'. No PDF upload needed.';
+  try{await load();await refreshWorkflow();renderSalesMatchRows(workflowData);}catch{}
+  const button=[...document.querySelectorAll('[data-sales-refresh]')].find(b=>b.dataset.salesRefresh===target.user_id);
+  button?.focus();
+ }catch(e){$('salesMatchDialogStatus').textContent=e.message||'No change could be confirmed. Reopen Check rep matches.';syncMatchConfirm();}
+};
 let kpiUploadBusy=false;
 async function uploadKpiReport(file){
  if(!file||kpiUploadBusy)return;
@@ -783,12 +960,24 @@ async function uploadKpiReport(file){
    throw Error('Publishing failed. If the connection dropped, check Published Reports before retrying. '+error.message);
   }
   const matched=posted.matched,unmatched=posted.rows-matched;
-  const message='Posted through '+end+'. Store totals include '+rows.length+' rows. Updated '+matched+' employee dashboard(s).'+
-   (unmatched?' '+unmatched+' unmatched row(s) count toward Store Overview and are available for later account refresh.':'')+
-   (end.slice(0,7)===storeDay().slice(0,7)?'':' Current-month dashboards are unchanged.');
-  tell(message);
-  try{await load()}catch{tell(message+' Refresh Management to see the update.')}
- }catch(error){tell('Not posted. '+(error?.message||'Could not read the PDF. Try a fresh export.'))}
+  const current=end.slice(0,7)===storeDay().slice(0,7);
+  receiptReport=posted.report_id;
+  receiptNames=new Map(rows.map(r=>[r.uid,r.reportName]));
+  const title='Sales posted through '+end;
+  const detail=posted.rows+' '+(posted.rows===1?'row counts':'rows count')+' toward store totals · '+matched+
+   ' '+(matched===1?'rep matched':'reps matched')+(unmatched?' · '+unmatched+' '+(unmatched===1?'row needs an account match':'rows need account matches'):'')+
+   (current?'.':'. Historical report; current-month dashboards are unchanged.');
+  reportReceipt('sales',title,detail,unmatched&&current?async()=>{
+   const {data,error}=await db.rpc('management_workflow_status',{p_report_id:posted.report_id});
+   if(error){flash('Could not load matches. Open Management Today to try again.');return;}
+   if(!data.unmatched_uids?.length){flash('No rep matches are waiting for this report.');return;}
+   if(workflowData?.sales_id&&workflowData.sales_id!==data.sales_id){flash('A newer Sales report is active. Use Check rep matches from Today.');return;}
+   openSalesMatches(data);
+  }:null,'Check rep matches');
+  tell('');
+  try{await load()}catch{tell(title+'. Refresh Management to see the update.')}
+  return true;
+ }catch(error){tell('Not posted. '+(error?.message||'Could not read the PDF. Try a fresh export.'));return false;}
  finally{
   kpiUploadBusy=false;
  }
@@ -825,7 +1014,7 @@ async function refreshAccountSales(id,button,file){
   if(data.status==='already_linked'){status.textContent=label+' already has the latest Sales report (through '+data.report_end+').';return;}
   if(data.status!=='linked')throw Error('The account could not be refreshed.');
   status.textContent='Updated '+label+' from the Sales report through '+data.report_end+'. Store totals and other accounts are unchanged.';
-  try{await load()}catch{status.textContent+=' Refresh Management to see the update.';}
+  try{await load();if(!$('salesMatchPanel').hidden){await refreshWorkflow();renderSalesMatchRows(workflowData);}}catch{status.textContent+=' Refresh Management to see the update.';}
  }catch(e){status.textContent='Not refreshed. '+(e.message||'Check the account and PDF.');}
  finally{salesRefreshBusy=false;if(button)button.disabled=false;input.disabled=false;input.value='';}
 }
