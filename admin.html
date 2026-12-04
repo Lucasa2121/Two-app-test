@@ -147,7 +147,7 @@ input,select,button{min-width:0}
 <section id="settings" class="section"><div class="card"><h2>Employee App Controls</h2><label class="row"><input id="individual" type="checkbox"> Allow Individual PDF Uploads</label><p class="muted">OFF by default. Employee submissions must be reviewed by Admin; they cannot overwrite locked official KPI values.</p><button id="saveSettings">Save Setting</button></div><div class="card" id="monthlyPayoutRuleUploads"><h2>Commission &amp; Bonus Rules</h2><p class="muted">Choose the official rules PDF. Elevate reads its effective month and applies the rules if they pass the checks. This does not publish or pay estimates.</p><div class="grid"><label class="field">Commission Rules PDF<input id="payoutCommissionRulesFile" type="file" accept=".pdf,application/pdf" aria-describedby="payoutRulesReviewStatus"></label><label class="field">Bonus Rules PDF<input id="payoutBonusRulesFile" type="file" accept=".pdf,application/pdf" aria-describedby="payoutRulesReviewStatus"></label></div><p id="payoutRulesReviewStatus" role="status" class="muted"></p><details><summary>Pay periods &amp; dates</summary><p class="muted">Company payroll calendar only. No paycheck amount or payment is scheduled here.</p><div id="payrollCalendarSummary" class="muted"></div></details><details><summary>Rules waiting for review</summary><p class="muted">I’ll take a closer look at these. Existing rules stay in place unless you approve a change.</p><div id="ruleReviewQueueList" class="muted"></div></details><details><summary>Rules upload history</summary><div id="payoutRulesReviewDetails" class="muted"></div></details></div></section>
 <section id="fast" class="section"><div class="card" id="fastGoalDestination"></div><div class="card"><div class="help-heading"><h2>Fast Start · Current month</h2><button type="button" class="help-toggle" aria-label="About current-month Fast Start" aria-controls="fastProgressHelp" aria-expanded="false"><span aria-hidden="true">i</span></button></div><p class="help-copy" id="fastProgressHelp" hidden>The Fast Start target is 33% of each monthly goal by day 7, rounded up to a whole unit. Only approved month-to-date reports dated on or before day 7 count.</p><div id="fastResults"></div><button type="button" id="refreshFast">Refresh Fast Start</button></div></section>
 <section id="payouts" class="section"><div class="card"><h2>Payout Center</h2><p class="warning">Estimates only. Payroll confirms final amounts and pay dates.</p><p class="muted">Use Reports to upload sales and commission details, or Settings to update the rules.</p><div id="payoutHistory"><h3>Payout history</h3><p class="muted">Loading estimates…</p></div></div></section>
-<section id="salesHistory" class="section"><div class="card"><div class="help-heading"><h2>Historical Sales</h2><button type="button" class="help-toggle" aria-label="About historical sales" aria-controls="salesHistoryHelp" aria-expanded="false"><span aria-hidden="true">i</span></button></div><p class="help-copy" id="salesHistoryHelp" hidden>This view shows approved month-to-date totals. N/A means there is no previous month or year to compare.</p><div class="row"><label>Scope <select id="historyScope"><option value="store">Store Overview</option><option value="employee">Employee</option></select></label><label>Employee <select id="historyEmployee" disabled><option value="">Select employee</option></select></label><label>KPI <select id="historyMetric"><option value="gp">Gross Profit</option><option value="voice">Voice</option><option value="upgrades">Upgrades</option><option value="cru">CRU</option><option value="firstnet">FirstNet</option><option value="internet">Internet</option><option value="opportunities">Opportunities</option><option value="events">Events</option><option value="hometech">Hometech</option><option value="apo">APO</option></select></label></div><p id="historyStatus" class="muted" role="status"></p><div class="table-scroll"><table><thead><tr><th>Month</th><th>MTD</th><th>MoM</th><th>YoY</th><th>Report End</th></tr></thead><tbody id="historyRows"></tbody></table></div></div></section>
+<section id="salesHistory" class="section"><div class="card"><div class="help-heading"><h2>Historical Sales</h2><button type="button" class="help-toggle" aria-label="About historical sales" aria-controls="salesHistoryHelp" aria-expanded="false"><span aria-hidden="true">i</span></button></div><p class="help-copy" id="salesHistoryHelp" hidden>This view shows one saved month-to-date total per month. Check Report End before comparing totals: the rows may cover different numbers of days. N/A means a value or a usable comparison is unavailable.</p><div class="row"><label>Scope <select id="historyScope"><option value="store">Store Overview</option><option value="employee">Employee</option></select></label><label>Employee <select id="historyEmployee" disabled><option value="">Select employee</option></select></label><label>KPI <select id="historyMetric"><option value="gp">Gross Profit</option><option value="voice">Voice</option><option value="upgrades">Upgrades</option><option value="cru">CRU</option><option value="firstnet">FirstNet</option><option value="internet">Internet</option><option value="opportunities">Opportunities</option><option value="events">Events</option><option value="hometech">Hometech</option><option value="apo">APO</option></select></label></div><p id="historyStatus" class="muted" role="status"></p><div class="table-scroll"><table><thead><tr><th>Month</th><th>MTD</th><th>MoM</th><th>YoY</th><th>Report End</th></tr></thead><tbody id="historyRows"></tbody></table></div></div></section>
 <div id="notice" role="status"></div></main>
 <script>
 'use strict';
@@ -458,7 +458,7 @@ function renderSalesHistory(){
  $('historyEmployee').disabled=scope!=='employee';
  const data=(scope==='store'?storeHistory:employeeHistory.filter(r=>r.employee_id===employee)).slice().sort((a,b)=>b.month.localeCompare(a.month));
  const lookup=new Map(data.map(r=>[r.month,r]));
- const currentMonth=new Date().toISOString().slice(0,7)+'-01';
+ const currentMonth=storeDay().slice(0,7)+'-01';
  const firstVisibleMonth=monthOffset(currentMonth,-17);
  const visible=data.filter(r=>r.month>=firstVisibleMonth&&r.month<=currentMonth);
  $('historyRows').innerHTML=visible.map(r=>{
@@ -468,28 +468,57 @@ function renderSalesHistory(){
  }).join('');
  $('historyStatus').textContent=historyError||(!data.length?'No recorded history for this selection.':visible.length+' recorded month(s) in the rolling 18-month window.');
 }
+// Read from the same published snapshots as the live dashboards. Legacy monthly
+// history remains a fallback; never rebuild store totals from matched reps alone.
+function mergeMonthlyHistory(legacy,published,isStore,from,to){
+ const map=new Map();
+ const key=r=>isStore?r.month:r.employee_id+'|'+r.month;
+ for(const row of legacy)map.set(key(row),{row,live:false,stamp:'',id:''});
+ for(const item of published){
+  const report=item.kpi_reports,end=report?.report_end,month=end?.slice(0,7)+'-01';
+  if(report?.status!=='published'||!end||report.report_start!==month||end<from||end>to||(!isStore&&!item.employee_id))continue;
+  const metrics=(isStore?item.totals:item.actuals)||{};
+  const row={month,report_end:end,gp:(isStore?metrics.gp:item.gp)??null,
+   voice:metrics.VGA??null,upgrades:metrics.UP??null,cru:metrics.CRU??null,
+   firstnet:metrics.FN??null,internet:metrics.INT??null,opportunities:metrics.OPPS??null,
+   events:metrics.EVENTS??null,hometech:(isStore?metrics.HTP:item.htp)??null,
+   apo:isStore?approvedStoreApo(end):item.apo??null};
+  if(!isStore)row.employee_id=item.employee_id;
+  const k=key(row),previous=map.get(k),stamp=(isStore?report.created_at:item.published_at)||'',id=item.report_id||'';
+  if(previous&&(previous.row.report_end>end||
+   (previous.row.report_end===end&&previous.live&&(previous.stamp>stamp||(previous.stamp===stamp&&previous.id>=id)))))continue;
+  map.set(k,{row,live:true,stamp,id});
+ }
+ return Array.from(map.values(),entry=>entry.row);
+}
+async function historyPages(query){
+ const rows=[];
+ for(let i=0;i<100;i++){
+  const {data,error}=await query().range(i*500,i*500+499);
+  if(error)throw error;
+  rows.push(...(data||[]));
+  if(!data||data.length<500)return rows;
+ }
+ throw Error('History exceeds the supported reporting window.');
+}
 async function loadSalesHistory(){
  historyError='';$('historyStatus').textContent='Loading monthly history…';
  try{
-  // Fetch 30 calendar months so the oldest displayed months retain YoY baselines.
-  const currentMonth=new Date().toISOString().slice(0,7)+'-01';
+  const today=storeDay(),currentMonth=today.slice(0,7)+'-01';
+  // Fetch 30 months so the oldest month shown still has a YoY comparison.
   const comparisonStart=monthOffset(currentMonth,-29);
-  const result=await Promise.all([db.from('store_monthly_history').select('*').gte('month',comparisonStart).order('month',{ascending:false}).limit(30),db.from('employee_monthly_history').select('employee_id',{head:true,count:'exact'}).gte('month',comparisonStart)]);
-  if(result[0].error||result[1].error)throw result[0].error||result[1].error;
-  storeHistory=result[0].data||[];
-  // PostgREST commonly caps a response at 1,000 rows. Page employee history
-  // so 18-month comparisons are not silently truncated as the team grows.
-  employeeHistory=[];
-  let page=0;
-  while(true){
-   const pageResult=await db.from('employee_monthly_history').select('*')
-    .gte('month',comparisonStart).order('month',{ascending:false})
-    .order('employee_id',{ascending:true}).range(page*1000,page*1000+999);
-   if(pageResult.error)throw pageResult.error;
-   employeeHistory.push(...(pageResult.data||[]));
-   if((pageResult.data||[]).length<1000)break;
-   if(++page>=100)throw Error('History exceeds safe paging limit; narrow the requested range.');
-  }
+  const rangePublished=q=>q.eq('kpi_reports.status','published')
+   .gte('kpi_reports.report_end',comparisonStart).lte('kpi_reports.report_end',today);
+  const [legacyStore,legacyReps,liveStore,liveReps]=await Promise.all([
+   historyPages(()=>db.from('store_monthly_history').select('*').gte('month',comparisonStart).lte('month',currentMonth).order('month')),
+   historyPages(()=>db.from('employee_monthly_history').select('*').gte('month',comparisonStart).lte('month',currentMonth).order('month').order('employee_id')),
+   historyPages(()=>rangePublished(db.from('collective_store_totals')
+    .select('report_id,totals,kpi_reports!inner(report_start,report_end,status,created_at)')).order('report_id')),
+   historyPages(()=>rangePublished(db.from('employee_kpis')
+    .select('id,report_id,employee_id,actuals,gp,apo,htp,published_at,kpi_reports!inner(report_start,report_end,status)')).order('id'))
+  ]);
+  storeHistory=mergeMonthlyHistory(legacyStore,liveStore,true,comparisonStart,today);
+  employeeHistory=mergeMonthlyHistory(legacyReps,liveReps,false,comparisonStart,today);
   const selected=$('historyEmployee').value;
   $('historyEmployee').innerHTML='<option value="">Select employee</option>'+profiles.map(p=>'<option value="'+esc(p.user_id)+'">'+esc(p.full_name||p.att_uid||p.user_id)+'</option>').join('');
   if(profiles.some(p=>p.user_id===selected))$('historyEmployee').value=selected;
