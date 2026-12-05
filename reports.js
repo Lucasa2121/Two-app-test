@@ -70,6 +70,26 @@ async function reportFileMetadata(file,type) {
     ...(type==='sales' ? {store:salesMetrics(pages)} : {commissions:commissionTotals(pages)})};
 }
 
+// Exact Ranker labels, never inferred from an ADT metric or a projected count.
+function rankerBonusActuals(headers,row,rates){
+ const number=k=>typeof k==='number'?k:typeof k==='string'&&/^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(k.trim())?Number(k):null;
+ const keys={Apo:'Acc Profit Per Opp',Voice:'PSTPD Voice Acts',Internet:'Internet Sales Cnt',
+  Opp:'Opp Pstpd Cnt',Cru:'CRU Voice Pstpd GA CT',Events:'Premium Out of Store Event Sales - PPV/Fiber/AIA',Fn:'FirstNet GA'};
+ const normalized=x=>String(x??'').trim().replace(/\s+/g,' ').toLowerCase();
+ const inputs={};
+ for(const [key,label] of Object.entries(keys)){
+  const cols=Object.keys(headers).filter(col=>normalized(headers[col])===normalized(label));
+  if(cols.length!==1)continue;
+  const v=number(row[cols[0]]);
+  if(Number.isFinite(v)&&(key==='Apo'||Number.isSafeInteger(v)&&v>=0))inputs[key]=v;
+ }
+ for(const [key,source] of [['Protection','protAdv'],['Next','nextUp'],['Htp','htpAr']]){
+  const v=rates?.[source];
+  if(Number.isFinite(v)&&v>=0)inputs[key]=v*100; // Official rules use percentage points.
+ }
+ return inputs;
+}
+
 async function inspectRankerWorkbook(file) {
   if (!window.fflate) throw Error('Workbook reader unavailable.');
   const data = new Uint8Array(await file.arrayBuffer());
@@ -136,6 +156,7 @@ async function inspectRankerWorkbook(file) {
   return {detected_dates:dates,review_required:true,ranker_rate_version:sourceHeader>=0?1:0,ranker_rows:store.map(r=>({
     uid:get(r,'ATT UID'),name:get(r,'Employee Name'),tier:get(r,'Location Tier'),
     rates:{...sources[normalizeRankerUid(get(r,'ATT UID'))]},
+    bonus_actuals:rankerBonusActuals(metrics,r,sources[normalizeRankerUid(get(r,'ATT UID'))]),
     metrics:Object.fromEntries(fields.filter(([col])=>r[col]!=null&&Number.isFinite(Number(r[col]))).map(([col,label])=>[label,Number(r[col])]))
   }))};
 }
