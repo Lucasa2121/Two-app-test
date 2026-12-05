@@ -15,6 +15,8 @@ const rep=uid(1),other=uid(2),admin=uid(3),inactive=uid(4),appt=uid(10),second=u
  `);
  const mig=fs.readdirSync(path.resolve(__dirname,'../supabase/migrations')).find(n=>n.endsWith('_store_appointments.sql'));
  await db.exec(fs.readFileSync(path.resolve(__dirname,'../supabase/migrations',mig),'utf8'));
+ const todayMig=fs.readdirSync(path.resolve(__dirname,'../supabase/migrations')).find(n=>n.endsWith('_management_today_appointments.sql'));
+ await db.exec(fs.readFileSync(path.resolve(__dirname,'../supabase/migrations',todayMig),'utf8'));
  const future=(await db.query("select ((now() at time zone 'America/New_York')::date + 1)::text as day")).rows[0].day;
  const run=(action,id=null,name=null,phone=null,day=null,time=null,version=null)=>db.query('select public.store_appointment_action($1,$2,$3,$4,$5,$6,$7) as value',[action,id,name,phone,day,time,version]).then(r=>r.rows[0].value);
  const as=async(user,fn)=>{await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user]);await db.exec('set role authenticated');try{return await fn();}finally{await db.exec('reset role');}};
@@ -29,6 +31,15 @@ const rep=uid(1),other=uid(2),admin=uid(3),inactive=uid(4),appt=uid(10),second=u
  assert.equal(peer.length,1);assert.equal(peer[0].customer_name,'Sample Customer');assert.equal(peer[0].phone,'2025550108');
  assert.equal(peer[0].day,future);assert.equal(peer[0].time,'13:15');assert.equal(peer[0].rep,'Jo');assert.equal(peer[0].can_manage,false);
  assert.equal((await as(admin,()=>run('list')))[0].can_manage,true);
+ const todaySummary=()=>db.query('select public.management_today_appointments() as value').then(r=>r.rows[0].value);
+ assert.deepEqual(await as(admin,todaySummary),[],'Tomorrow is not in Today');
+ await assert.rejects(()=>as(rep,todaySummary),/Active Management/);
+ const todayId=uid(12);
+ await db.query("insert into elevate_private.store_appointments(id,assigned_to,customer_name,phone,appointment_at) values ($1,$2,'Synthetic Today Customer','2025550110',((now() at time zone 'America/New_York')::date + time '15:30') at time zone 'America/New_York')",[todayId,rep]);
+ assert.deepEqual(await as(admin,todaySummary),[{customer_name:'Synthetic Today Customer',time:'3:30 PM',rep:'Jo'}]);
+ await as(admin,()=>run('close',todayId,null,null,null,null,1));
+ assert.deepEqual(await as(admin,todaySummary),[],'Closed slots disappear from Today');
+
  await assert.rejects(()=>as(other,()=>run('reschedule',appt,null,null,future,'15:55',1)),/assigned rep or Management/);
  await assert.rejects(()=>as(other,()=>run('delete',appt,null,null,null,null,1)),/assigned rep or Management/);
  await assert.rejects(()=>as(other,()=>db.query('select * from elevate_private.store_appointments')),/permission denied/);

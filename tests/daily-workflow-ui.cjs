@@ -31,7 +31,7 @@ const appClient=`
   const errors=[];
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
   await page.clock.setFixedTime(new Date(day+'T18:00:00Z'));
-  let alias=null,uid='ZZ222B',posted=false,linked=false,shift=false,reviewScenario=null,rpcCalls=[];
+  let alias=null,uid='ZZ222B',posted=false,linked=false,shift=false,reviewScenario=null,includeAppointment=true,missedShift=null,rpcCalls=[];
   await page.route('**/*',route=>{
    const u=new URL(route.request().url()),p=u.pathname,send=(body,contentType)=>route.fulfill({body,contentType});
    if(u.origin===base&&(p==='/test-admin'||p==='/test-employee'))return send('<meta name="viewport" content="width=device-width"><body style="margin:0"><iframe style="width:100%;height:98vh;border:0" src="/'+(p==='/test-admin'?'admin':'employee')+'.html"></iframe></body>','text/html');
@@ -73,11 +73,14 @@ const appClient=`
     }
     if(f){
      rpcCalls.push(f);
+     if(f==='management_today_appointments')data=includeAppointment?[{time:'3:30 PM',customer_name:'Synthetic Customer',rep:'Friendly Rep'}]:[];
      if(f==='management_workflow_status')data={sales_id:posted?'report':null,sales_through:posted?day:null,sales_updated_at:posted?day+'T18:00:00Z':null,unmatched_uids:posted&&!linked?['ZZ333C']:[],sales_matching_available:true,commission_through:'2026-12-03',commission_updated_at:day+'T17:00:00Z',pending_reports:reviewScenario?1:0,pending_rules:0};
      if(f==='publish_sales_with_refresh'){assert.equal(args.p_rows[1].uid,'ZZ333C');assert.ok(!('reportName' in args.p_rows[1]));posted=true;data={report_id:'report',matched:1,rows:2};}
      if(f==='correct_uid_and_link_sales'){assert.equal(args.p_employee_id,'rep');assert.equal(args.p_expected_uid,'ZZ222B');assert.equal(args.p_report_uid,'ZZ333C');uid='ZZ333C';linked=true;data={status:'linked',report_end:day};}
      if(f==='set_team_display_name'){assert.equal(args.p_employee_id,'rep');alias=args.p_display_name;data={display_name:alias};}
      if(f==='log_my_shift'){shift=true;data={shift_date:day,can_undo:false,undo_deadline:day+'T18:00:30Z'};}
+     if(f==='admin_add_missed_shift'){assert.equal(rep,false);assert.equal(args.p_employee,'rep');assert.equal(args.p_date,'2026-12-02');data={status:missedShift?'already_logged':'added'};missedShift=args.p_date;}
+
     }
     return send(JSON.stringify({data,error:null}),'application/json');
    }
@@ -89,8 +92,15 @@ const appClient=`
   await page.goto(base+'/test-admin');
   const frame=page.frameLocator('iframe');
   const today=frame.locator('#managementToday');
+  assert.equal(await today.evaluate(e=>e.open),false,'Today starts collapsed');
+  assert.equal(rpcCalls.includes('management_today_appointments'),false,'Do not fetch customer info while collapsed');
+  await today.locator('summary').click();
+
   await today.getByText(/Commission/).waitFor().catch(async e=>{console.error((await frame.locator('body').innerText()).slice(0,1050));throw e;});
   await today.getByText('Through Dec 3, 2026').waitFor();
+  const appointments=today.locator('#managementTodayAppointments');
+  await appointments.getByText('3:30 PM ET · Synthetic Customer · Friendly Rep',{exact:true}).waitFor();
+
   const todayToggle=today.locator('summary');
   assert.equal(await today.evaluate(e=>e.open),true);
   await todayToggle.click();
@@ -98,16 +108,30 @@ const appClient=`
   await today.getByText('Through Dec 3, 2026').waitFor({state:'hidden'});
   await today.evaluate(()=>refreshWorkflow());
   assert.equal(await today.evaluate(e=>e.open),false,'background refresh must keep Today collapsed');
+  assert.equal(await appointments.getByText('Synthetic Customer',{exact:false}).count(),0);
+  includeAppointment=false;
   await todayToggle.press('Enter');
+  await appointments.waitFor({state:'hidden'});
   assert.equal(await today.evaluate(e=>e.open),true);
   await today.getByText('Through Dec 3, 2026').waitFor();
 
   await frame.locator('[data-home="reports"]').getByText('No Sales report this month',{exact:true}).waitFor();
   await frame.locator('[data-home="overview"]').click();
+  await frame.locator('#storeMetrics').getByText('VGA',{exact:true}).waitFor();
+  for(const label of ['CRU','OPPS','Event Sales'])await frame.locator('#storeMetrics').getByText(label,{exact:true}).waitFor();
+  const historicalLabels=await frame.locator('#historyMetric option').allTextContents();
+  for(const label of ['VGA','CRU','OPPS','Event Sales'])assert.ok(historicalLabels.includes(label));
+
   await frame.locator('#storeBreakdown').getByText('No Sales report this month. In Reports, choose a Sales Performance PDF and tap Upload selected reports.',{exact:true}).waitFor();
   await frame.locator('#homeButton').click();
   assert.equal(await today.getByRole('button',{name:'Open Reports'}).count(),0);
+  assert.equal(await frame.getByRole('button',{name:/Payout Center/}).count(),0);
   await frame.locator('[data-home="reports"]').click();
+  const payoutHistory=frame.locator('#reportPayoutHistory');
+  assert.equal(await payoutHistory.evaluate(e=>e.open),false);
+  await payoutHistory.locator(':scope > summary').click();
+  await payoutHistory.getByRole('heading',{name:'Payout history'}).waitFor();
+  await payoutHistory.locator(':scope > summary').click();
   const opus=frame.getByRole('link',{name:'OpusX',exact:true});
   await opus.waitFor();
   assert.equal(await opus.getAttribute('href'),'https://apps.cellularworld.net/');
@@ -149,6 +173,16 @@ const appClient=`
   await edit.getByRole('button',{name:'Save display name'}).click();
   await edit.getByText('Saved. Report matching is unchanged.').waitFor();
   await frame.getByText('Report name: Canonical Rep',{exact:true}).waitFor();
+  await frame.locator('[data-manual-shift="rep"]').click();
+  const missed=frame.getByRole('dialog',{name:'Add missed shift'});
+  await missed.getByText('Friendly Rep',{exact:true}).waitFor();
+  await missed.getByLabel('Shift date').fill('2026-12-02');
+  await missed.getByRole('button',{name:'Add shift',exact:true}).click();
+  await missed.getByText('Shift added for 2026-12-02.',{exact:true}).waitFor();
+  await missed.getByRole('button',{name:'Add shift',exact:true}).click();
+  await missed.getByText('A shift is already logged for that date. Nothing changed.',{exact:true}).waitFor();
+  await missed.getByRole('button',{name:'Cancel'}).click();
+
   const bounds=await edit.boundingBox();
   assert.ok(bounds.x+bounds.width<=width+1);
   await frame.locator('#homeButton').click();
@@ -181,6 +215,9 @@ const appClient=`
    reviewScenario=scenario;
    await page.goto(base+'/test-admin');
    const review=frame.locator('#reportReviewHeading');
+   assert.equal(await frame.locator('#managementToday').evaluate(e=>e.open),false);
+   await frame.locator('#managementToday summary').click();
+
    await frame.locator('#managementToday').getByRole('button',{name:'Review reports'}).click();
    assert.equal(await review.evaluate(node=>node.ownerDocument.activeElement===node),true);
    const rows=frame.locator('#pendingReportList');

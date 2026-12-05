@@ -16,7 +16,7 @@ function fieldHarness(){
  },querySelectorAll(){return fields},addEventListener(type,fn){assert.equal(type,'input');inputListener=fn}};
  const els={fastGoalInputs:root,fastGoalStatus:status,saveFastGoals:save};
  const ctx={
-  $:id=>els[id],me:{user_id:'admin'},storeDay:()=>day,renderFast:()=>{},
+  kpiDisplayLabel:require('../kpi-labels.js').kpiDisplayLabel,  $:id=>els[id],me:{user_id:'admin'},storeDay:()=>day,renderFast:()=>{},
   db:{auth:{getUser:async()=>({data:{user:{id:'admin'}}})},
    from:table=>{assert.equal(table,'fast_start_goals');return {select(){return this},eq(){return Promise.resolve({data:rows})},upsert:data=>upsert(data)}}}
  };
@@ -57,7 +57,7 @@ async function employeeFast(){
   countShifts:async()=>({count:shifts,loggedToday:!!shifts}),storeDay:()=>day,localDate:()=>day,monthKey:()=>day.slice(0,7),
   refreshEmployeeExtras:async()=>{},refreshPrivateHistory:async()=>{},refreshMyRanker:async()=>{},refreshPrivateCommission:async()=>{},
   renderTodayShift(){},renderTodayUpload(){},renderSalesCoverage(){},clearApproved(){},renderGP(){},writeJSON(){},renderHtp(){},uploadStamp(){},positionFastStart(){},
-  pdfUploaded:true,renderOfficial(){},renderWhatIf(){},renderChart(){},renderStoreRank(){},wait:t=>note=t,
+  clone:structuredClone,renderOfficial(){},renderWhatIf(){},renderChart(){},renderStoreRank(){},wait:t=>note=t,
   document:{querySelector:()=>null},$:id=>elements[id],FAST_ITEMS:[{key:'VGA',label:'Voice'}],cloudReady:true,
   validNum:n=>n!=null&&n!==''&&Number.isFinite(Number(n))&&Number(n)>=0,
   fastGoals:()=>({VGA:25}),make:(tag,cls,text)=>node(text),fmt:n=>String(n)

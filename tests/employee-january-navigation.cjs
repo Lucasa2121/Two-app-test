@@ -65,7 +65,7 @@ const dir=path.resolve(__dirname,'..'),base='http://localhost:8580',day='2027-01
    await page.setViewportSize({width,height:800});
    assert.equal(await frame.getByRole('button',{name:/Go to (Sales|Payouts)/}).count(),0);
    const fastNames=await frame.locator('#fastMetrics .fast-metric-top strong').allTextContents();
-   assert.deepEqual(fastNames,['Voice Gross Adds','Internet','FirstNet','Corporate Responsibility User','Opportunities','Upgrades','Premium Out-of-Store Events']);
+   assert.deepEqual(fastNames,['VGA','Internet','FirstNet','CRU','OPPS','Upgrades','Event Sales']);
    assert.ok(await frame.locator('#fastMetrics .fast-metric-top strong').evaluateAll(els=>els.every(el=>el.scrollWidth<=el.clientWidth)));
    await frame.getByRole('button',{name:'Go to ADT'}).click();
    assert.equal(await body.evaluate(()=>document.activeElement.id),'employeePriorityHeading');
@@ -82,7 +82,7 @@ const dir=path.resolve(__dirname,'..'),base='http://localhost:8580',day='2027-01
   await copy.click();
   await dialog.waitFor();
   const lines=(await manual.inputValue()).split('\n');
-  assert.equal(await frame.locator('#priorities').getByText('Corporate Responsibility User',{exact:true}).count(),1);
+  assert.equal(await frame.locator('#priorities').getByText('CRU',{exact:true}).count(),1);
   const priorities=await frame.locator('#priorities .unified-title').evaluateAll(els=>els.map(el=>el.dataset.kpiKey));
   assert.equal(lines.length,7);
   assert.deepEqual(lines.map(line=>line.split(': ')[0]),priorities);

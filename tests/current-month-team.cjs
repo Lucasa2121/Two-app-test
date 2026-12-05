@@ -5,6 +5,7 @@ const open=html.slice(html.indexOf('function openEmployee('),html.indexOf("$('cl
 assert.ok(helpers.includes('function snap(')&&open.includes('function openEmployee('));
 const rep={user_id:'rep',att_uid:'ZZ00001',full_name:'Sample Rep'},elements={};
 const context=vm.createContext({
+  kpiDisplayLabel:require('../kpi-labels.js').kpiDisplayLabel,
   reports:[],kpis:[],rankerSnapshot:null,profiles:[rep],shifts:[],storeDay:()=> '2026-12-02',
   selected:null,total:()=>1,
   $:id=>elements[id]??=( {classList:{remove(){}},scrollIntoView(){}} ),

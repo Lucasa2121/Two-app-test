@@ -244,3 +244,16 @@ membership-checked action. Open lists refresh periodically and after saves.
 Deactivate/remove a rep without removing shared upcoming appointments:
 Management can still manage them if the rep becomes unavailable. Browser and
 database acceptance checks use synthetic contacts only.
+
+## Management daily shortcuts
+
+Management Today starts collapsed. When open, it shows only today's
+store appointments (Eastern time), and no contact phone numbers; the
+full shared view remains in Employee. The Management Reports screen holds
+payout estimates and history as an expandable section instead of a
+standalone tile. Employee payout privacy and all saved history are unchanged.
+
+Each active account in Employee Management has an Add missed shift action.
+This corrects a worked date, not a month-to-date shift total. The database
+checks active Management access, rejects future dates, audits actual changes,
+and leaves an already active row untouched.
