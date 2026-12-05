@@ -53,7 +53,7 @@
    const button=make('button',view.label);button.type='button';
    button.addEventListener('click',()=>state.onAction?.(view.action));footer.append(button);
   }
-  host.replaceChildren(make('h2','Today'),summary,footer);states.set(host,state);return view;
+  host.replaceChildren(summary,footer);states.set(host,state);return view;
  }
  const api=Object.freeze({model,render});
  if(typeof module==='object'&&module.exports)module.exports=api;

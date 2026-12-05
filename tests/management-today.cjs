@@ -17,12 +17,12 @@ assert.match(model({...baseline,salesUpdatedAt:'2026-12-05T03:00:00Z'}).salesUpd
 const doc={createElement:tag=>({tag,children:[],style:{},attrs:{},callbacks:{},setAttribute(k,v){this.attrs[k]=v},append(...items){this.children.push(...items)},replaceChildren(...items){this.children=items},addEventListener(type,cb){this.callbacks[type]=cb}})};
 const host=doc.createElement('section');host.ownerDocument=doc;const actions=[];
 render(host,{...baseline,unmatchedSales:1,onAction:action=>actions.push('old '+action)});
-const footer=host.children[2],button=footer.children[1];
-assert.equal(host.children[0].textContent,'Today');
+const footer=host.children[1],button=footer.children[1];
+assert.equal(host.children[0].tag,'dl');
 assert.equal(footer.children.filter(c=>c.tag==='button').length,1);
 assert.equal(footer.children[0].attrs.role,'status');
 render(host,{...baseline,unmatchedSales:1,onAction:action=>actions.push(action)});
-assert.equal(host.children[2].children[1],button);
+assert.equal(host.children[1].children[1],button);
 button.callbacks.click();assert.deepEqual(actions,['accounts']);
-render(host,{loading:true});assert.equal(host.children[2].children.length,1);
+render(host,{loading:true});assert.equal(host.children[1].children.length,1);
 console.log('Management Today dates, queue priorities, unavailable status, and accessible action passed.');

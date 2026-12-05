@@ -91,6 +91,17 @@ const appClient=`
   const today=frame.locator('#managementToday');
   await today.getByText(/Commission/).waitFor().catch(async e=>{console.error((await frame.locator('body').innerText()).slice(0,1050));throw e;});
   await today.getByText('Through Dec 3, 2026').waitFor();
+  const todayToggle=today.locator('summary');
+  assert.equal(await today.evaluate(e=>e.open),true);
+  await todayToggle.click();
+  assert.equal(await today.evaluate(e=>e.open),false);
+  await today.getByText('Through Dec 3, 2026').waitFor({state:'hidden'});
+  await today.evaluate(()=>refreshWorkflow());
+  assert.equal(await today.evaluate(e=>e.open),false,'background refresh must keep Today collapsed');
+  await todayToggle.press('Enter');
+  assert.equal(await today.evaluate(e=>e.open),true);
+  await today.getByText('Through Dec 3, 2026').waitFor();
+
   await frame.locator('[data-home="reports"]').getByText('No Sales report this month',{exact:true}).waitFor();
   await frame.locator('[data-home="overview"]').click();
   await frame.locator('#storeBreakdown').getByText('No Sales report this month. In Reports, choose a Sales Performance PDF and tap Upload selected reports.',{exact:true}).waitFor();

@@ -121,6 +121,13 @@ input,select,button{min-width:0}
 #employeeDeleteDialog #confirmEmployeeDelete{background:#9b263c;color:#fff;border-color:#fba4ad}
 #employeeDeleteDialog #confirmEmployeeDelete:disabled{opacity:.5}
 #managementToday{margin-bottom:12px}
+#managementToday>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;cursor:pointer;list-style:none}
+#managementToday>summary::-webkit-details-marker{display:none}
+#managementToday>summary h2{margin:0}
+#managementToday>summary .today-chevron{width:.58rem;height:.58rem;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 .35rem .2rem 0}
+#managementToday[open]>summary .today-chevron{transform:rotate(225deg);margin-bottom:-.15rem}
+#managementToday>summary:focus-visible{outline:2px solid #7de3fb;outline-offset:3px;border-radius:6px}
+#managementTodayBody{margin-top:10px}
 .upload-receipt{min-width:0;padding:10px 12px;margin:8px 0;border:1px solid #ffffff2b;border-radius:12px}
 .upload-receipt p{margin:5px 0;overflow-wrap:anywhere}
 #salesMatchList button,#reportReceipts button,#managementToday button,#reportWorkflowSummary button{min-height:44px}
@@ -150,11 +157,11 @@ input,select,button{min-width:0}
 #openOpusX{display:inline-flex;min-height:44px;align-items:center;padding:7px 14px;border:1px solid #759ac0;border-radius:12px;background:#244a73;color:#f0f8ff;font-weight:750;text-decoration:none}
 #openOpusX:hover{background:#315c8b}
 #openOpusX:focus-visible{outline:2px solid #79ddff;outline-offset:3px}
-</style><script src="./management-today.js?v=compact-actions-1"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script><script src="./session.js?v=dashboard-4"></script><script src="./estimator.js"></script><script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script><script src="./reports.js?v=ranker-auto-1"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><!-- deployment-refresh: 2026-11-16; feature/management-completion; Fast Start and Payout Center --><link rel="stylesheet" href="./elevate-theme.css?v=icon-palette-1"></head><body class="elevate-management">
+</style><script src="./management-today.js?v=disclosure-1"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script><script src="./session.js?v=dashboard-4"></script><script src="./estimator.js"></script><script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script><script src="./reports.js?v=ranker-auto-1"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><!-- deployment-refresh: 2026-11-16; feature/management-completion; Fast Start and Payout Center --><link rel="stylesheet" href="./elevate-theme.css?v=icon-palette-1"></head><body class="elevate-management">
 <div id="login"><div class="card"><div class="tag">ELEVATE · MANAGEMENT</div><h1>Management Sign In</h1><p class="muted">Admin accounts only</p><form id="loginForm" onsubmit="return false"><label class="field">Email<input id="email" type="email" required autocomplete="username"></label><label class="field">Password<input id="password" type="password" required autocomplete="current-password"></label><button type="submit">Sign In</button></form><p id="loginError" class="warning"></p></div></div>
 <main><header class="home-banner management-header"><div><div class="tag">ELEVATE · STORE #306</div><h1>Management Center</h1><small id="identity">Cherrydale Point</small><small id="homeSystem">Management dashboard · Connected data</small></div><details id="managementMenu"><summary aria-label="Management menu">☰</summary><div class="management-menu-items"><button type="button" id="managementEmployee">My Employee Dashboard</button><button type="button" id="managementPassword">Reset password</button><button type="button" id="logout">Sign out</button></div></details></header><div class="page-navigation" id="pageNavigation" hidden><button type="button" id="homeButton" class="home-back" aria-label="Return to home dashboard">⌂ &nbsp; Home</button><span id="currentPageTitle" aria-live="polite"></span></div>
 <section id="home" class="section active">
- <section id="managementToday" class="card" aria-label="Management Today"><h2>Today</h2><p>Checking uploads…</p></section>
+ <details id="managementToday" class="card" aria-label="Management Today" open><summary><h2>Today</h2><span class="today-chevron" aria-hidden="true"></span></summary><div id="managementTodayBody"><p>Checking uploads…</p></div></details>
  <div class="home-grid" id="homeGrid"></div>
  <div class="home-bottom"><span><b>Store</b>Cherrydale Point OWS306</span><span><b>Current period</b><span id="homePeriod">—</span></span><span><b>Employees</b><span id="homePeople">—</span></span><span><b>Sales coverage</b><span id="homeReportDate">—</span></span></div>
 </section>
@@ -1053,7 +1060,7 @@ function wireAliasEditor(form){
 let workflowData=null, workflowRequest=0, receiptNames=new Map(), receiptReport=null;
 function renderWorkflowCard(options={}){
  const d=workflowData;
- window.ElevateManagementToday?.render($('managementToday'),{
+ window.ElevateManagementToday?.render($('managementTodayBody'),{
   salesThrough:d?.sales_through,salesUpdatedAt:d?.sales_updated_at,
   commissionThrough:d?.commission_through,commissionUpdatedAt:d?.commission_updated_at,
   pendingRules:d?.pending_rules,pendingReports:d?.pending_reports,
