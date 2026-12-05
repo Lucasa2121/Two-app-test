@@ -64,7 +64,8 @@ const appClient=`
      const actuals={VGA:0,UP:0,CRU:0,FN:0,INT:0,OPPS:0,EVENTS:0};
      const sales=[
       {actuals,gp:200,apo:0,htp:1,published_at:day+'T17:00:00Z',kpi_reports:{report_end:day,status:'published',created_at:day+'T14:00:00Z'}},
-      {actuals,gp:100,apo:0,htp:0,published_at:day+'T16:00:00Z',kpi_reports:{report_end:'2026-12-03',status:'published',created_at:day+'T16:00:00Z'}}
+      {actuals,gp:100,apo:0,htp:0,published_at:day+'T16:00:00Z',kpi_reports:{report_end:'2026-12-03',status:'published',created_at:day+'T16:00:00Z'}},
+      {actuals,gp:100,apo:0,htp:0,published_at:day+'T13:00:00Z',kpi_reports:{report_end:'2026-12-01',status:'published',created_at:day+'T13:00:00Z'}}
      ];
      const by=(key)=>key==='kpi_reports(created_at)'?row=>row.kpi_reports.created_at:
       key==='kpi_reports(report_end)'?row=>row.kpi_reports.report_end:row=>row.published_at;
@@ -210,6 +211,12 @@ const appClient=`
   await frame.locator('#logShiftDialog').getByRole('button',{name:'Log shift',exact:true}).click();
   await employee.getByText('Shift logged',{exact:true}).waitFor();
   assert.equal(rpcCalls.filter(x=>x==='log_my_shift').length,1);
+  await frame.locator('#employeeShiftHistory > summary').click();
+  const history=frame.locator('#employeeHistoryNotice');
+  await history.getByText(/2026-12-04 · Shift 2 · VGA: \+0.*GP difference: \$100/).waitFor();
+  await history.getByText('2026-12-03 · MTD snapshot · No shift logged for this date',{exact:true}).waitFor();
+  await history.getByText('2026-12-04 · Official ADT history · 2 logged shifts',{exact:true}).waitFor();
+
   const repBox=await employee.boundingBox();
   assert.ok(repBox.x+repBox.width<=width+1);
   assert.ok(repBox.height<=88,'Today is one compact strip');

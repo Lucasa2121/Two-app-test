@@ -506,7 +506,7 @@ body.employeeMode #employeeAppointments{display:block}
 <dialog id="uploadDialog"><h2>How to get your KPI PDF</h2><ol class="upload-steps"><li>Go to <strong>apps.cellularworld.net</strong> and log in.</li><li>Open <strong>Opus X</strong> and log in.</li><li>From the dropdown menu, select <strong>Reports &gt; Sales &gt; Sales Performance Report</strong>.</li><li>Under <strong>Report Type</strong>, choose <strong>By Employee</strong>.</li><li>Under <strong>Employees</strong>, select <strong>Unselect All</strong>, then choose your name.</li><li>Select <strong>View Report</strong> and wait for it to load.</li><li>Click the <strong>💾 Save</strong> icon, then choose <strong>PDF</strong>.</li><li><strong>On iPhone:</strong> tap <strong>Open &gt; Share &gt; Save to Files</strong>.</li><li>Return here and choose the saved PDF. Elevate uses your existing shift logs, checks the report, and sends it to Management for verification without a separate Calculate step.</li></ol><button type="button" class="close-dialog">OK</button></dialog>
 <dialog id="overallDialog"><h2>Overall Progress</h2><p><strong style="color:var(--green)">Green — Met:</strong> All seven KPIs meet their current month-to-date targets.</p><p><strong style="color:var(--yellow)">Yellow — Almost There:</strong> No KPI is red, but at least one is within 75% of target or within one base unit.</p><p><strong style="color:var(--red)">Red — Not Met:</strong> At least one KPI is below the Almost There threshold.</p><p>Based only on the latest confirmed calculation; shift history and Employee GP do not affect this status. The number inside the active light is the equal-weight average of each KPI’s progress toward its current MTD target, capped at 100% per KPI. The light color continues to use the existing official status rules.</p><button type="button" class="close-dialog">OK</button></dialog>
 <dialog id="priorityDialog"><h2>How Daily Shift Priority works</h2><p>Uses your latest approved month-to-date KPI actuals and logged shifts worked. Each KPI is compared with its cumulative target.</p><p>When behind, the next-shift recovery requirement is the MTD shortfall plus the KPI's base target (one whole unit for grouped KPIs). KPIs already at or above target show zero recovery needed.</p><p>Red KPIs appear first, then yellow, then green. Within a color, larger requirements come first. History notes are informational only and never change ranking, official calculations, or status.</p><button type="button" class="close-dialog">OK</button></dialog>
-<dialog id="trackerDialog"><h2>How Shift Progress Tracker works</h2><p>For consecutive verified shift snapshots, the app subtracts the previous MTD total from the latest to find sales during that shift, then subtracts the normal per-shift KPI target.</p><p>The horizontal axis is shift number; the vertical axis is sales above (+) or below (−) target. Zero means exactly on target. If a shift is missing, the app does not invent its results. Shift 1 can be calculated directly when its first report contains only that shift's sales.</p><p>Select a KPI below the chart to show only its line; Clear selection shows all seven. History resets each calendar month and never affects AGT/ADT or overall progress.</p><button type="button" class="close-dialog">OK</button></dialog>
+<dialog id="trackerDialog"><h2>How Shift Progress Tracker works</h2><p>Open your approved KPI history to see sales by logged shift. Each result shows the change since your previous worked shift and how far above or below the shift target you were.</p><p>An unchanged report on a day off does not break the comparison. Missing worked-day reports or changes on days without a logged shift can leave the result unverified. Shift 1 uses a zero starting point only when earlier reports show no sales for those KPIs.</p><p>History resets each month and never affects official AGT/ADT or overall progress.</p><button type="button" class="close-dialog">OK</button></dialog>
 <dialog id="manualAdtDialog" aria-labelledby="manualAdtHeading" aria-describedby="manualAdtInstructions">
   <h2 id="manualAdtHeading">Copy ADT manually</h2>
   <p id="manualAdtInstructions">Your browser blocked automatic copying. Select the targets below and choose Copy.</p>
@@ -1021,9 +1021,28 @@ async function refreshMyRanker(){
   renderMyRanker(error?null:data,Boolean(error));
  }catch{if(current?.user_id===owner)renderMyRanker(null,true);}
 }
+function verifiedWorkedShiftDelta(snapshot,snapshots,workedDates,metrics){
+ const month=snapshot.date.slice(0,7);
+ const worked=workedDates.filter(d=>d.slice(0,7)===month&&d<=snapshot.date).sort();
+ if(worked.at(-1)!==snapshot.date)return null;
+ const previousDate=worked.at(-2),baseline=worked.length===1;
+ const previous=baseline?null:snapshots.find(r=>r.date===previousDate);
+ if(!baseline&&!previous)return null;
+ const interim=snapshots.filter(r=>r.date.slice(0,7)===month&&r.date<snapshot.date&&(!previousDate||r.date>previousDate));
+ const start=key=>baseline?0:previous.actuals?.[key];
+ const actuals=snapshot.actuals;
+ if(!metrics.every(key=>validNum(start(key))&&validNum(actuals?.[key])&&Number(actuals[key])>=Number(start(key))&&
+  interim.every(r=>validNum(r.actuals?.[key])&&Number(r.actuals[key])===Number(start(key)))))return null;
+ const gpNumber=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v));
+ const gpStart=baseline?0:previous.gp;
+ const gp=gpNumber(gpStart)&&gpNumber(snapshot.gp)&&interim.every(r=>gpNumber(r.gp)&&Number(r.gp)===Number(gpStart))?
+  Number(snapshot.gp)-Number(gpStart):null;
+ return {sales:Object.fromEntries(metrics.map(key=>[key,Number(actuals[key])-Number(start(key))])),gp};
+}
 async function refreshPrivateHistory(){
  const notice=$('employeeHistoryNotice');
  const day=storeDay(),owner=current?.user_id;
+ if(!owner)return;
  const start=day.slice(0,7)+'-01';
  const [reports,logs]=await Promise.all([
   client.from('employee_kpis').select('actuals,gp,apo,published_at,kpi_reports!inner(report_end,status)').eq('employee_id',owner).eq('kpi_reports.status','published').gte('kpi_reports.report_end',start).lte('kpi_reports.report_end',day).order('published_at',{ascending:false}),
@@ -1035,31 +1054,31 @@ async function refreshPrivateHistory(){
  verifiedFastDeadline=early?{date:early.kpi_reports.report_end,values:{...early.actuals,GP:early.gp,APO:early.apo}}:null;
  renderFast();
  if(reports.error||logs.error){notice.textContent='Private history unavailable: '+(reports.error?.message||logs.error?.message);return}
- const dated=(reports.data||[]).filter(r=>r.kpi_reports?.report_end&&r.actuals);
+ const dated=(reports.data||[]).filter(r=>r.kpi_reports?.report_end);
  if(!dated.length){notice.textContent='No dated Management-approved employee KPI reports yet. Shift Progress and ADT History await verified snapshots.';return}
  const unique=new Map();
  for(const report of dated){const date=report.kpi_reports.report_end;if(!unique.has(date))unique.set(date,report)}
  const snapshots=[...unique.entries()].map(([date,report])=>({date,actuals:report.actuals,gp:report.gp})).sort((a,b)=>a.date.localeCompare(b.date));
- const shifts=(logs.data||[]).map(r=>r.shift_date);
+ const shifts=[...new Set((logs.data||[]).map(r=>r.shift_date))];
  const countAt=date=>shifts.filter(d=>d<=date&&d.slice(0,7)===date.slice(0,7)).length;
  notice.replaceChildren();
  const heading=document.createElement('strong');heading.textContent='My approved KPI history and shift progress';notice.append(heading);
- const description=document.createElement('p');description.textContent='Sales differences are shown only for consecutive worked-shift snapshots within the same month. Missing snapshots are marked unverified; official AGT/ADT formulas are unchanged.';notice.append(description);
+ const description=document.createElement('p');description.textContent='Sales differences compare consecutive worked shifts in the same month. Unchanged reports on days off do not break the comparison.';notice.append(description);
+ const metrics=['VGA','UP','CRU','FN','INT','OPPS','EVENTS'];
  for(let i=snapshots.length-1;i>=0;i--){
-  const current=snapshots[i],previous=i?snapshots[i-1]:null,shift=countAt(current.date),prior=previous&&previous.date.slice(0,7)===current.date.slice(0,7)?countAt(previous.date):0;
-  const consecutive=shifts.includes(current.date)&&(shift===1&&prior===0||Boolean(previous&&shifts.includes(previous.date)&&previous.date.slice(0,7)===current.date.slice(0,7)&&shift===prior+1));
-  const baseline=shift===1&&prior===0;
-  const metrics=['VGA','UP','CRU','FN','INT','OPPS','EVENTS'];
-  const valid=metrics.every(k=>validNum(current.actuals[k])&&(baseline||validNum(previous?.actuals[k])&&Number(current.actuals[k])>=Number(previous.actuals[k])));
+  const current=snapshots[i],shift=countAt(current.date);
+  const delta=verifiedWorkedShiftDelta(current,snapshots,shifts,metrics);
   const line=document.createElement('p');
-  if(consecutive&&valid){
-   const values=metrics.map(k=>{const delta=Number(current.actuals[k])-(baseline?0:Number(previous.actuals[k]));const rule=KPI_CONFIG.find(m=>m.key===k);const target=rule?(rule.type==='daily'?rule.dailyTarget:rule.groupTarget/rule.groupSpan):null;const difference=target==null?'':' ('+(delta-target>=0?'+':'')+(delta-target).toFixed(2)+' vs shift target)';return kpiDisplayLabel(k)+': '+(delta>=0?'+':'')+delta+difference});
-   line.textContent=current.date+' · Shift '+shift+' · '+values.join(' · ')+(current.gp==null||!baseline&&previous?.gp==null?'':' · GP difference: $'+(Number(current.gp)-(baseline?0:Number(previous.gp))).toLocaleString('en-US'));
+  if(delta){
+   const values=metrics.map(k=>{const units=delta.sales[k];const rule=KPI_CONFIG.find(m=>m.key===k);const target=rule?(rule.type==='daily'?rule.dailyTarget:rule.groupTarget/rule.groupSpan):null;const difference=target==null?'':' ('+(units-target>=0?'+':'')+(units-target).toFixed(2)+' vs shift target)';return kpiDisplayLabel(k)+': '+(units>=0?'+':'')+units+difference});
+   line.textContent=current.date+' · Shift '+shift+' · '+values.join(' · ')+(delta.gp===null?(current.gp==null?'':' · GP difference unverified'):' · GP difference: $'+delta.gp.toLocaleString('en-US'));
+  }else if(shifts.includes(current.date)){
+   line.textContent=current.date+' · MTD snapshot · Shift delta unverified (missing or conflicting worked-shift figures)';
   }else{
-   line.textContent=current.date+' · MTD snapshot · Shift delta unverified (missing consecutive worked-shift reports or shift logs)';
+   line.textContent=current.date+' · MTD snapshot · No shift logged for this date';
   }
   notice.append(line);
-  if(shifts.includes(current.date)&&metrics.every(k=>validNum(current.actuals[k]))){
+  if(shifts.includes(current.date)&&metrics.every(k=>validNum(current.actuals?.[k]))){
    const details=document.createElement('details'),summary=document.createElement('summary');
    summary.textContent=current.date+' · Official ADT history · '+shift+' logged shifts';details.append(summary);
    for(const row of compute(shift,current.actuals)){
