@@ -130,6 +130,7 @@ input,select,button{min-width:0}
 #managementTodayBody{margin-top:10px}
 #managementTodayAppointments{margin-top:12px;border-top:1px solid #476581;padding-top:10px}
 #managementTodayAppointments[hidden]{display:none}
+#managementTodayAppointmentStatus:not(:empty){margin-top:12px}
 #managementTodayAppointments h3{margin:0 0 6px}
 #reportPayoutHistory>summary{cursor:pointer;min-height:44px;font-weight:750}
 #managementTodayAppointmentRows{margin:0;padding-inline-start:1.1rem}
@@ -171,7 +172,7 @@ input,select,button{min-width:0}
 <div id="login"><div class="card"><div class="tag">ELEVATE · MANAGEMENT</div><h1>Management Sign In</h1><p class="muted">Admin accounts only</p><form id="loginForm" onsubmit="return false"><label class="field">Email<input id="email" type="email" required autocomplete="username"></label><label class="field">Password<input id="password" type="password" required autocomplete="current-password"></label><button type="submit">Sign In</button></form><p id="loginError" class="warning"></p></div></div>
 <main><header class="home-banner management-header"><div><div class="tag">ELEVATE · STORE #306</div><h1>Management Center</h1><small id="identity">Cherrydale Point</small><small id="homeSystem">Management dashboard · Connected data</small></div><details id="managementMenu"><summary aria-label="Management menu">☰</summary><div class="management-menu-items"><button type="button" id="managementEmployee">My Employee Dashboard</button><button type="button" id="managementPassword">Reset password</button><button type="button" id="logout">Sign out</button></div></details></header><div class="page-navigation" id="pageNavigation" hidden><button type="button" id="homeButton" class="home-back" aria-label="Return to home dashboard">⌂ &nbsp; Home</button><span id="currentPageTitle" aria-live="polite"></span></div>
 <section id="home" class="section active">
- <details id="managementToday" class="card" aria-label="Management Today"><summary><h2>Today</h2><span class="today-chevron" aria-hidden="true"></span></summary><div id="managementTodayBody"><p>Checking uploads…</p></div><section id="managementTodayAppointments" hidden aria-labelledby="managementTodayAppointmentHeading"><h3 id="managementTodayAppointmentHeading">Today’s appointments</h3><ul id="managementTodayAppointmentRows"></ul></section></details>
+ <details id="managementToday" class="card" aria-label="Management Today"><summary><h2>Today</h2><span class="today-chevron" aria-hidden="true"></span></summary><div id="managementTodayBody"><p>Checking uploads…</p></div><section id="managementTodayAppointments" hidden aria-labelledby="managementTodayAppointmentHeading"><h3 id="managementTodayAppointmentHeading">Today’s appointments</h3><ul id="managementTodayAppointmentRows"></ul></section><div id="managementTodayAppointmentStatus" class="muted" role="status"></div></details>
  <div class="home-grid" id="homeGrid"></div>
  <div class="home-bottom"><span><b>Store</b>Cherrydale Point OWS306</span><span><b>Current period</b><span id="homePeriod">—</span></span><span><b>Employees</b><span id="homePeople">—</span></span><span><b>Sales coverage</b><span id="homeReportDate">—</span></span></div>
 </section>
@@ -1124,27 +1125,46 @@ function wireAliasEditor(form){
  sync();
 }
 let workflowData=null, workflowRequest=0, receiptNames=new Map(), receiptReport=null;
-let todayAppointmentsRequest=0;
-function clearTodayAppointments(){
- todayAppointmentsRequest++;
+let todayAppointmentsRequest=0,todayAppointmentsScope=null;
+function setTodayAppointmentStatus(message){
+ const status=$('managementTodayAppointmentStatus');
+ if(status.textContent!==message)status.textContent=message;
+}
+function resetTodayAppointmentView(message=''){
  $('managementTodayAppointmentRows').replaceChildren();
  $('managementTodayAppointments').hidden=true;
+ setTodayAppointmentStatus(message);
+}
+function clearTodayAppointments(){
+ todayAppointmentsRequest++;
+ todayAppointmentsScope=null;
+ resetTodayAppointmentView();
 }
 async function refreshTodayAppointments(){
  const today=$('managementToday');
  if(!today.open||!$('home').classList.contains('active')||document.hidden||!me?.active||me.role!=='admin')return;
- const owner=me.user_id,day=storeDay(),request=++todayAppointmentsRequest;
+ const owner=me.user_id,day=storeDay(),request=++todayAppointmentsRequest,scope=owner+':'+day;
+ if(todayAppointmentsScope!==scope){todayAppointmentsScope=scope;resetTodayAppointmentView();}
  const current=()=>request===todayAppointmentsRequest&&today.open&&me?.user_id===owner&&
-  $('home').classList.contains('active')&&!document.hidden;
+  me?.active&&me.role==='admin'&&$('home').classList.contains('active')&&!document.hidden;
+ const currentDay=()=>{
+  if(!current())return false;
+  if(storeDay()===day)return true;
+  clearTodayAppointments();
+  return false;
+ };
+ const unavailable=()=>resetTodayAppointmentView('Couldn’t check today’s appointments. Retrying automatically.');
  try{
   const {data,error}=await db.rpc('management_today_appointments');
-  if(!current())return;
-  if(error||!Array.isArray(data)||storeDay()!==day){clearTodayAppointments();return;}
-  const rows=data.filter(r=>typeof r?.time==='string'&&typeof r?.customer_name==='string'&&typeof r?.rep==='string');
+  if(!currentDay())return;
+  if(error||!Array.isArray(data)||data.some(r=>typeof r?.time!=='string'||typeof r?.customer_name!=='string'||typeof r?.rep!=='string')){
+   unavailable();return;
+  }
   const host=$('managementTodayAppointmentRows');
-  host.replaceChildren(...rows.map(r=>importNode('li',r.time+' ET · '+r.customer_name+' · '+r.rep)));
-  $('managementTodayAppointments').hidden=!rows.length;
- }catch{if(current())clearTodayAppointments();}
+  host.replaceChildren(...data.map(r=>importNode('li',r.time+' ET · '+r.customer_name+' · '+r.rep)));
+  $('managementTodayAppointments').hidden=!data.length;
+  setTodayAppointmentStatus('');
+ }catch{if(currentDay())unavailable();}
 }
 function renderWorkflowCard(options={}){
  const d=workflowData;

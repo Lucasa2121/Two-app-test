@@ -31,7 +31,7 @@ const appClient=`
   const errors=[];
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
   await page.clock.setFixedTime(new Date(day+'T18:00:00Z'));
-  let alias=null,uid='ZZ222B',posted=false,linked=false,shift=false,reviewScenario=null,includeAppointment=true,missedShift=null,rpcCalls=[];
+  let alias=null,uid='ZZ222B',posted=false,linked=false,shift=false,reviewScenario=null,includeAppointment=true,appointmentFailure=false,missedShift=null,rpcCalls=[];
   await page.route('**/*',route=>{
    const u=new URL(route.request().url()),p=u.pathname,send=(body,contentType)=>route.fulfill({body,contentType});
    if(u.origin===base&&(p==='/test-admin'||p==='/test-employee'))return send('<meta name="viewport" content="width=device-width"><body style="margin:0"><iframe style="width:100%;height:98vh;border:0" src="/'+(p==='/test-admin'?'admin':'employee')+'.html"></iframe></body>','text/html');
@@ -74,7 +74,10 @@ const appClient=`
     }
     if(f){
      rpcCalls.push(f);
-     if(f==='management_today_appointments')data=includeAppointment?[{time:'3:30 PM',customer_name:'Synthetic Customer',rep:'Friendly Rep'}]:[];
+     if(f==='management_today_appointments'){
+      if(appointmentFailure)return send(JSON.stringify({data:null,error:{message:'fixture offline'}}),'application/json');
+      data=includeAppointment?[{time:'3:30 PM',customer_name:'Synthetic Customer',rep:'Friendly Rep'}]:[];
+     }
      if(f==='management_ranker_tier_notice')data={configured_tier:3,different_tiers:[2],period_end:day};
      if(f==='management_workflow_status')data={sales_id:posted?'report':null,sales_through:posted?day:null,sales_updated_at:posted?day+'T18:00:00Z':null,unmatched_uids:posted&&!linked?['ZZ333C']:[],sales_matching_available:true,commission_through:'2026-12-03',commission_updated_at:day+'T17:00:00Z',pending_reports:reviewScenario?1:0,pending_rules:0};
      if(f==='publish_sales_with_refresh'){assert.equal(args.p_rows[1].uid,'ZZ333C');assert.ok(!('reportName' in args.p_rows[1]));posted=true;data={report_id:'report',matched:1,rows:2};}
@@ -102,6 +105,17 @@ const appClient=`
   await today.getByText('Through Dec 3, 2026').waitFor();
   const appointments=today.locator('#managementTodayAppointments');
   await appointments.getByText('3:30 PM ET · Synthetic Customer · Friendly Rep',{exact:true}).waitFor();
+  const appointmentStatus=today.locator('#managementTodayAppointmentStatus');
+  appointmentFailure=true;
+  await today.evaluate(()=>refreshTodayAppointments());
+  await appointmentStatus.getByText('Couldn’t check today’s appointments. Retrying automatically.',{exact:true}).waitFor();
+  assert.equal(await appointmentStatus.getAttribute('role'),'status');
+  assert.equal(await appointments.isVisible(),false);
+  assert.equal(await appointments.locator('li').count(),0);
+  appointmentFailure=false;
+  await today.evaluate(()=>refreshTodayAppointments());
+  await appointments.getByText('3:30 PM ET · Synthetic Customer · Friendly Rep',{exact:true}).waitFor();
+  assert.equal(await appointmentStatus.textContent(),'');
 
   const todayToggle=today.locator('summary');
   assert.equal(await today.evaluate(e=>e.open),true);
@@ -113,8 +127,10 @@ const appClient=`
   assert.equal(await appointments.getByText('Synthetic Customer',{exact:false}).count(),0);
   includeAppointment=false;
   await todayToggle.press('Enter');
+  await today.evaluate(()=>refreshTodayAppointments());
   await appointments.waitFor({state:'hidden'});
   assert.equal(await today.evaluate(e=>e.open),true);
+  assert.equal(await appointmentStatus.textContent(),'');
   await today.getByText('Through Dec 3, 2026').waitFor();
 
   await frame.locator('[data-home="reports"]').getByText('No Sales report this month',{exact:true}).waitFor();
