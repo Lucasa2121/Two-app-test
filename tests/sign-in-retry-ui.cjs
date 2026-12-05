@@ -20,6 +20,15 @@ window.supabase={createClient:()=>({
  const browser=await chromium.launch({args:sp.args,executablePath:await sp.executablePath()});
  try{
  const page=await browser.newPage({viewport:{width:390,height:844},timezoneId:'Asia/Tokyo'});
+ await page.addInitScript(()=>{
+  const d=Object.getOwnPropertyDescriptor(Intl.DateTimeFormat.prototype,'format');
+  Object.defineProperty(Intl.DateTimeFormat.prototype,'format',{...d,get(){
+    const opts=this.resolvedOptions();
+    return opts.locale==='en-CA'?d.get.call(new Intl.DateTimeFormat('en-US',opts)):d.get.call(this);
+  }});
+  const original=Date.prototype.toLocaleDateString;
+  Date.prototype.toLocaleDateString=function(locale,options){return original.call(this,locale==='en-CA'?'en-US':locale,options);};
+ });
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.clock.install({time:new Date(now)});
  let notifyFailure;const employeeFailureSeen=new Promise(resolve=>{notifyFailure=resolve});
@@ -72,7 +81,19 @@ window.supabase={createClient:()=>({
  await page.frameLocator('#dashboard').getByText('Fixture Owner',{exact:true}).first().waitFor();
  assert.equal(shifts,0);
  assert.equal(signouts,0);
+ await page.clock.setSystemTime(new Date('2026-12-06T04:59:55Z'));
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await page.locator('#dashboard').waitFor();
+ assert.equal(signouts,0);
+ await page.clock.setSystemTime(new Date('2026-12-06T05:00:00Z'));
+ const localLogout=page.waitForResponse(r=>r.url().endsWith('/fixture')&&r.request().method()==='POST'&&r.request().postDataJSON()?.auth==='out');
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ const request=(await localLogout).request();
+ assert.equal(request.postDataJSON().args.scope,'local');
+ await page.locator('#dailySignInStatus').getByText(/It’s a new day/).waitFor();
+ assert.equal(await page.locator('#loginForm').isVisible(),true);
+ assert.equal(signouts,1);
  assert.deepEqual(errors,[]);
- console.log('390px real shell: launch retry, embedded Employee retry, same session and no shift or sign-out passed.');
+ console.log('390px real shell: launch retry, embedded Employee retry, same session before midnight and local sign-out at Eastern midnight passed.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -28,6 +28,15 @@ const appClient=`
  for(const width of [320,1440]){
   const page=await browser.newPage({viewport:{width,height:900},timezoneId:'Asia/Tokyo'});
   page.setDefaultTimeout(10000);
+ await page.addInitScript(()=>{
+  const d=Object.getOwnPropertyDescriptor(Intl.DateTimeFormat.prototype,'format');
+  Object.defineProperty(Intl.DateTimeFormat.prototype,'format',{...d,get(){
+    const opts=this.resolvedOptions();
+    return opts.locale==='en-CA'?d.get.call(new Intl.DateTimeFormat('en-US',opts)):d.get.call(this);
+  }});
+  const original=Date.prototype.toLocaleDateString;
+  Date.prototype.toLocaleDateString=function(locale,options){return original.call(this,locale==='en-CA'?'en-US':locale,options);};
+ });
   const errors=[];
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
   await page.clock.setFixedTime(new Date(day+'T18:00:00Z'));
@@ -59,7 +68,7 @@ const appClient=`
      else if(filters.report_type==='rsc_ranker'&&!filters.status)data=done.slice(0,maxRows);
     }
     if(t==='shift_submissions'&&!rep&&reviewScenario==='individual'&&filters.status==='pending')data=[{id:'submission',employee_id:'rep',report_end:day,shift_number:1,actuals:{VGA:1}}];
-    if(t==='shift_logs')data=rep?(single?(shift?{shift_date:day}:null):[{shift_date:'2026-12-01'},...(shift?[{shift_date:day}]:[])]):[];
+    if(t==='shift_logs')data=rep?(single?(shift?{shift_date:day}:null):[{shift_date:'2026-12-01'},...(shift?[{shift_date:day}]:[])]):[{shift_date:'2026-12-01',state:'active',employee_id:'rep'}];
     if(t==='employee_kpis'&&rep){
      const actuals={VGA:0,UP:0,CRU:0,FN:0,INT:0,OPPS:0,EVENTS:0};
      const sales=[
@@ -192,9 +201,16 @@ const appClient=`
   await edit.getByRole('button',{name:'Save display name'}).click();
   await edit.getByText('Saved. Report matching is unchanged.').waitFor();
   await frame.getByText('Report name: Canonical Rep',{exact:true}).waitFor();
+  await frame.locator('body').evaluate(()=>openEmployee('rep'));
+  assert.equal(await frame.locator('#fixDate').inputValue(),day);
+  await frame.locator('#detailOfficial').getByText(/Official AGT \/ ADT Results · 1 shifts/).waitFor();
+  await frame.locator('#homeButton').click();
+  await frame.locator('[data-home="accounts"]').click();
   await frame.locator('[data-manual-shift="rep"]').click();
   const missed=frame.getByRole('dialog',{name:'Add missed shift'});
   await missed.getByText('Friendly Rep',{exact:true}).waitFor();
+  assert.equal(await missed.getByLabel('Shift date').inputValue(),day);
+  assert.equal(await missed.getByLabel('Shift date').getAttribute('max'),day);
   await missed.getByLabel('Shift date').fill('2026-12-02');
   await missed.getByRole('button',{name:'Add shift',exact:true}).click();
   await missed.getByText('Shift added for 2026-12-02.',{exact:true}).waitFor();

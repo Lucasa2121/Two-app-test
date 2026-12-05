@@ -14,9 +14,14 @@ window.cherrydaleClient = (() => {
 })();
 
 function storeDay(date = new Date()) {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit'
-  }).format(date);
+  // Localized strings can reorder fields or use slashes. App and database
+  // comparisons need an ISO date key independently of the browser locale.
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York', calendar: 'gregory', numberingSystem: 'latn',
+    year: 'numeric', month: '2-digit', day: '2-digit'
+  }).formatToParts(date);
+  const value = type => parts.find(part => part.type === type).value;
+  return value('year').padStart(4, '0') + '-' + value('month') + '-' + value('day');
 }
 
 // In a standalone dashboard, discard the entire view when a different account signs in.
