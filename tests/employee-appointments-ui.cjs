@@ -15,7 +15,8 @@ window.supabase={createClient:()=>({
 (async()=>{
  const browser=await chromium.launch({args:sp.args,executablePath:await sp.executablePath()});
  try{
- const records=new Map(),errors=[],events=[];
+ const records=new Map(),errors=[],events=[],attemptIds=[];
+ let nextCreateOutcome='ok';
  const make=async(owner,width)=>{
   const page=await browser.newPage({viewport:{width,height:850},timezoneId:'Asia/Tokyo'});
   page.setDefaultTimeout(10000);page.on('pageerror',e=>errors.push(e.message));
@@ -34,7 +35,13 @@ window.supabase={createClient:()=>({
      events.push([owner,a]);
      if(a==='list')data=[...records.values()].map(r=>({...r,can_manage:r.owner===owner||owner==='admin'}));
      else if(a==='create'){
-      records.set(id,{id,owner,customer_name:name,phone:phone.replace(/[^0-9]/g,''),day,time,past_due:false,rep:'Sample Rep',version:1});data={status:'saved'};
+      attemptIds.push(id);
+      const outcome=nextCreateOutcome;nextCreateOutcome='ok';
+      if(!['validation','lost-before-save'].includes(outcome)){
+       records.set(id,{id,owner,customer_name:name,phone:phone.replace(/[^0-9]/g,''),day,time,past_due:false,rep:'Sample Rep',version:1});data={status:'saved',id};
+      }
+      if(outcome==='validation'){error={code:'22023',message:'Enter a valid phone number'};data=null;}
+      if(outcome.startsWith('lost'))return route.abort('failed');
      }else{
       const r=records.get(id);assert.equal(version,r.version);
       if(a==='reschedule'){r.day=day;r.time=time;r.version++;data={status:'saved'};}
@@ -66,7 +73,7 @@ window.supabase={createClient:()=>({
   await row.getByText('Phone: (202) 555-0108',{exact:true}).waitFor();
   return row;
  };
- async function create(){
+ async function beginCreate(){
   await first.panel.getByRole('button',{name:'New appointment'}).click();
   const editor=first.frame.getByRole('dialog',{name:'New appointment'});
   await editor.getByLabel('Customer name').fill('Sample Customer');
@@ -74,6 +81,10 @@ window.supabase={createClient:()=>({
   await editor.getByLabel('Date',{exact:true}).fill('2026-12-06');
   await editor.getByLabel('Time (Eastern)').fill('13:15');
   assert.ok(await editor.evaluate(e=>e.scrollWidth<=e.clientWidth));
+  return editor;
+ }
+ async function create(){
+  const editor=await beginCreate();
   await editor.getByRole('button',{name:'Save appointment'}).click();
   await editor.waitFor({state:'hidden'});
  }
@@ -109,6 +120,34 @@ window.supabase={createClient:()=>({
  await peer.panel.getByRole('button',{name:'Refresh appointments'}).click();
  await peer.panel.getByText('No upcoming appointments.').waitFor();
  assert.equal(await peer.panel.getByText('Sample Customer').count(),0);
+ for(const outcome of ['lost-after-save','lost-before-save']){
+  const editor=await beginCreate();nextCreateOutcome=outcome;
+  await editor.getByRole('button',{name:'Save appointment'}).click();
+  const retry=editor.getByRole('button',{name:'Retry save'});
+  await retry.waitFor();
+  assert.equal(await editor.getByLabel('Customer name').evaluate(e=>e.readOnly),true);
+  assert.equal(records.size,outcome==='lost-after-save'?1:0);
+  await retry.click();
+  await editor.waitFor({state:'hidden'});assert.equal(records.size,1);
+  assert.equal(attemptIds.at(-1),attemptIds.at(-2));
+  records.clear();
+  await first.panel.getByRole('button',{name:'Refresh appointments'}).click();
+  await first.panel.getByText('No upcoming appointments.').waitFor();
+ }
+ const invalid=await beginCreate();nextCreateOutcome='validation';
+ await invalid.getByRole('button',{name:'Save appointment'}).click();
+ await invalid.getByText('Enter a valid phone number').waitFor();
+ assert.equal(await invalid.getByLabel('Customer name').evaluate(e=>e.readOnly),false);
+ await invalid.getByRole('button',{name:'Cancel',exact:true}).click();
+ await invalid.waitFor({state:'hidden'});
+ const abandoned=await beginCreate();nextCreateOutcome='lost-after-save';
+ await abandoned.getByRole('button',{name:'Save appointment'}).click();
+ await abandoned.getByRole('button',{name:'Close and check list'}).click();
+ await abandoned.waitFor({state:'hidden'});
+ await first.panel.getByText(/Check the shared list before entering it again/).waitFor();
+ await openRecord(first);
+ assert.equal(records.size,1);
+ await create();assert.equal(records.size,2,'a deliberate new booking is not merged');
  await first.page.clock.setFixedTime(new Date('2026-12-08T15:00:00Z'));
  await first.panel.evaluate(()=>renderFast());
  assert.equal(await first.panel.evaluate(x=>x.parentElement.lastElementChild===x),true,'Appointments stays last after Fast Start moves down');
