@@ -241,7 +241,7 @@ const flash=t=>{$('notice').textContent=t;$('notice').style.display='block';setT
 const displayRep=p=>p?.display_name||p?.full_name||'Unknown';
 const values=r=>r?.actuals||{},name=id=>displayRep(profiles.find(p=>p.user_id===id));
 const total=id=>{const month=storeDay().slice(0,7);return shifts.filter(s=>s.employee_id===id&&s.state==='active'&&s.shift_date.startsWith(month)).length;};
-function showPage(p){if(p!=='home')clearTodayAppointments();if(p==='home')void refreshWorkflow();if(p==='settings')refreshRuleSettings().catch(e=>{$('payoutRulesReviewStatus').textContent='Could not load rule history: '+e.message});if(p==='reports')void loadReportReview();document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===p));$('pageNavigation').hidden=p==='home';$('currentPageTitle').textContent=({overview:'Store Overview',team:'Team Snapshots',reports:'Reports Management',accounts:'Employee Management',settings:'Settings',fast:'Fast Start',payouts:'Payout Center',salesHistory:'Historical Sales'})[p]||'';window.scrollTo({top:0,behavior:'instant'});}
+function showPage(p){if(p!=='home')clearTodayAppointments();if(p==='home')void refreshWorkflow();if(p==='settings')refreshRuleSettings().catch(e=>{$('payoutRulesReviewStatus').textContent='Could not load rule history: '+e.message});if(p==='reports')void loadReportReview();document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===p));$('pageNavigation').hidden=p==='home';$('currentPageTitle').textContent=({overview:'Store Overview',team:'Team Snapshots',reports:'Reports Management',accounts:'Employee Management',settings:'Settings',fast:'Fast Start',payouts:'Payout Center',salesHistory:'Historical Sales'})[p]||'';if(p==='team')refreshOpenEmployeeSnapshot();window.scrollTo({top:0,behavior:'instant'});}
 $('homeButton').onclick=()=>showPage('home');
 
 // Ranker and commission uploads enter this queue; Sales KPIs go through the separate atomic posting RPC.
@@ -751,14 +751,32 @@ $('onboardingChecklist').addEventListener('toggle',()=>{
  if($('onboardingChecklist').open)void refreshOnboarding();
  else {onboardingRequest++;$('onboardingChecklistRows').replaceChildren();}
 });
-function openEmployee(id){$('markWorked').disabled=false;$('markMissed').disabled=false;selected=id;const p=profiles.find(x=>x.user_id===id),count=total(id);
+function renderEmployeeSnapshot(p){const id=p.user_id,count=total(id);
 const sales=currentPublishedKpi(id),r=sales?.row;$('detailName').textContent=displayRep(p)+' · Employee Dashboard';$('detailMetrics').innerHTML=snap(p,true,sales);
 $('detailOfficial').innerHTML=(!r?'<p class="warning">Waiting for a published Sales report for this rep this month.</p>':!count?'<p class="warning">No logged shifts this month; official targets cannot be calculated.</p>':`<h3>Official AGT / ADT Results · ${count} shifts</h3><div class="table-scroll"><table><thead><tr><th>KPI</th><th>Actual</th><th>Target</th><th>Adjusted Daily Target</th><th>Status</th></tr></thead><tbody>${compute(count,values(r)).map(x=>`<tr><td>${esc(kpiDisplayLabel(x.key))}</td><td>${x.actual}</td><td>${x.target.toFixed(2)}</td><td>${x.adjusted.toFixed(2)}</td><td>${x.status.label}</td></tr>`).join('')}</tbody></table></div>`);
 $('detailShifts').textContent=shifts.filter(s=>s.employee_id===id).sort((a,b)=>b.shift_date.localeCompare(a.shift_date)).map(s=>s.shift_date+' ('+s.state+')').join(' · ')||'No shifts logged.';
-$('fixDate').value=storeDay();$('employeeDetail').classList.remove('hidden');showPage('team');$('employeeDetail').scrollIntoView({behavior:'smooth'});
+}
+function refreshOpenEmployeeSnapshot(){
+ const detail=$('employeeDetail');
+ if(!selected||detail.classList.contains('hidden')||!$('team').classList.contains('active'))return;
+ const rep=profiles.find(p=>p.user_id===selected);
+ if(rep)renderEmployeeSnapshot(rep);
+ else{selected=null;detail.classList.add('hidden');$('detailMetrics').replaceChildren();$('detailOfficial').replaceChildren();$('detailShifts').textContent='';}
+}
+function openEmployee(id){
+ if(!profiles.some(p=>p.user_id===id))return;
+ selected=id;$('markWorked').disabled=false;$('markMissed').disabled=false;
+ $('fixDate').value=storeDay();$('employeeDetail').classList.remove('hidden');
+ showPage('team');$('employeeDetail').scrollIntoView({behavior:'smooth'});
 }
 $('closeDetail').onclick=()=>$('employeeDetail').classList.add('hidden');
-async function fixShift(worked){if(!selected||!confirm('Update this employee shift record?'))return;const {error}=await db.rpc('admin_set_shift',{p_employee:selected,p_date:$('fixDate').value,p_worked:worked});if(error)return flash(error.message);await load();openEmployee(selected);flash('Shift corrected and audited.')}
+async function fixShift(worked){
+ if(!selected||!confirm('Update this employee shift record?'))return;
+ const {error}=await db.rpc('admin_set_shift',{p_employee:selected,p_date:$('fixDate').value,p_worked:worked});
+ if(error)return flash(error.message);
+ try{await load();flash('Shift corrected and audited.');}
+ catch{flash('Shift corrected and audited, but the display could not refresh.');}
+}
 $('markWorked').onclick=()=>fixShift(true);$('markMissed').onclick=()=>fixShift(false);
 
 let storeHistory=[],employeeHistory=[],historyError='';
@@ -841,7 +859,8 @@ $('historyScope').onchange=renderSalesHistory;
 $('historyEmployee').onchange=renderSalesHistory;
 $('historyMetric').onchange=renderSalesHistory;
 
-async function load(){const queries=await Promise.all([db.from('team_profiles').select('*'),db.from('employee_kpis').select('*'),db.from('shift_logs').select('*'),db.from('kpi_reports').select('*'),db.from('app_options').select('*')]);for(const q of queries)if(q.error)throw q.error;[profiles,kpis,shifts,reports]=queries.slice(0,4).map(x=>x.data);const store=await db.from('collective_store_totals').select('report_id,employee_count,totals');if(store.error&&!['PGRST205','42P01'].includes(store.error.code))throw store.error;collectiveStoreTotals=store.data||[];$('individual').checked=queries[4].data.find(x=>x.key==='allow_individual_uploads')?.value===true;render();void refreshOnboarding();try{await refreshDailyImports()}catch(e){$('dailyImportStatus').textContent='Could not load intake queue: '+e.message}try{await loadFastGoals()}catch(e){$('fastGoalStatus').textContent='Could not load shared goals: '+e.message}void refreshWorkflow()}
+let managementLoadSequence=0,lastRenderedManagementLoad=0;
+async function load(){const owner=me?.user_id,request=++managementLoadSequence;const queries=await Promise.all([db.from('team_profiles').select('*'),db.from('employee_kpis').select('*'),db.from('shift_logs').select('*'),db.from('kpi_reports').select('*'),db.from('app_options').select('*')]);for(const q of queries)if(q.error)throw q.error;const store=await db.from('collective_store_totals').select('report_id,employee_count,totals');if(store.error&&!['PGRST205','42P01'].includes(store.error.code))throw store.error;if(me?.user_id!==owner||request<lastRenderedManagementLoad)return;lastRenderedManagementLoad=request;[profiles,kpis,shifts,reports]=queries.slice(0,4).map(x=>x.data);collectiveStoreTotals=store.data||[];$('individual').checked=queries[4].data.find(x=>x.key==='allow_individual_uploads')?.value===true;render();refreshOpenEmployeeSnapshot();void refreshOnboarding();try{await refreshDailyImports()}catch(e){$('dailyImportStatus').textContent='Could not load intake queue: '+e.message}try{await loadFastGoals()}catch(e){$('fastGoalStatus').textContent='Could not load shared goals: '+e.message}void refreshWorkflow()}
 
 let refreshBusy=false;
 async function refreshManagementData(scope){
@@ -854,10 +873,7 @@ async function refreshManagementData(scope){
  try{
   // Re-fetch authoritative Supabase snapshots; render() recomputes all KPI cards.
   await load();
-  if(scope==='employee'){
-   if(employeeId&&profiles.some(p=>p.user_id===employeeId))openEmployee(employeeId);
-   else throw Error('The selected employee is no longer available.');
-  }
+  if(scope==='employee'&&(!employeeId||!profiles.some(p=>p.user_id===employeeId)))throw Error('The selected employee is no longer available.');
   const updated=$(scope==='store'?'storeRefreshStatus':'employeeRefreshStatus');
   updated.textContent='Calculated '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
   flash(scope==='store'?'Store totals recalculated. No new PDF required.':'Employee performance recalculated. No new PDF required.');
