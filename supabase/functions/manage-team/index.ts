@@ -36,52 +36,60 @@ Deno.serve(async req => {
 
   const body = await req.json();
 
-  if (body.action === 'invite') {
-   const { count } = await admin.from('team_profiles')
-    .select('user_id', { count: 'exact', head: true })
-    .eq('active', true);
+  if (body?.action === 'invite') {
+   const name = typeof body.name === 'string' ? body.name.trim() : '';
+   const uid = typeof body.uid === 'string' ? body.uid.trim().toUpperCase() : '';
+   const email = typeof body.email === 'string' ? body.email.trim() : '';
+   const role = body.role;
+   if (!['admin','employee'].includes(role) || !name ||
+       !/^[A-Z0-9]{4,20}$/.test(uid) || !/^[^\s@]+@[^\s@]+$/.test(email))
+    return respond({ error: 'Check the name, AT&T UID, email and role before inviting.' }, 400);
 
-   if ((count || 0) >= 10)
-    return respond({ error: '10 active accounts maximum' }, 409);
+   // Do not request an email if the app cannot check the seat or UID.
+   // This is preflight only; the unique key still arbitrates concurrent inserts.
+   const { count, error: countError } = await admin.from('team_profiles')
+    .select('user_id', { count: 'exact', head: true }).eq('active', true);
+   if (countError || typeof count !== 'number')
+    return respond({ error: 'Could not check active accounts. No invitation was requested.' }, 503);
+   if (count >= 10) return respond({ error: '10 active accounts maximum' }, 409);
 
-   if (!['admin','employee'].includes(body.role) ||
-       !body.name?.trim() || !body.uid?.trim() ||
-       !body.email?.includes('@'))
-    return respond({ error: 'Invalid team member details' }, 400);
+   const { data: existing, error: uidError } = await admin.from('team_profiles')
+    .select('user_id').ilike('att_uid', uid).limit(1);
+   if (uidError || !Array.isArray(existing))
+    return respond({ error: 'Could not check the AT&T UID. No invitation was requested.' }, 503);
+   if (existing.length)
+    return respond({ error: 'That AT&T UID is already linked. Check Employee Management before inviting.' }, 409);
 
-   const { data, error } = await admin.auth.admin.inviteUserByEmail(
-    body.email.trim(),
-    {
-     data: { full_name: body.name.trim() },
-     ...(new URL(url).hostname === 'nrysdyykkqpsxefmoibt.supabase.co'
-      ? { redirectTo: 'https://cherrydale-employee-test.zts7tw2wgw.workers.dev/' }
-      : {})
-    }
-   );
+   const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
+    data: { full_name: name },
+    ...(new URL(url).hostname === 'nrysdyykkqpsxefmoibt.supabase.co'
+     ? { redirectTo: 'https://cherrydale-employee-test.zts7tw2wgw.workers.dev/' }
+     : {})
+   });
+   const invitedId = data?.user?.id;
+   if (error || !invitedId)
+    return respond({ error: 'Invitation could not be confirmed. Check for the account before retrying.' }, 409);
 
-   if (error) return respond({ error: error.message }, 400);
+   const profile = { user_id: invitedId, full_name: name, att_uid: uid, role, active: true };
+   const { error: insertError } = await admin.from('team_profiles').insert(profile);
+   if (insertError) {
+    // A write can succeed even when its response fails. Never look up or
+    // activate an arbitrary Auth identity by email as part of this request.
+    const { data: saved, error: readError } = await admin.from('team_profiles')
+     .select('user_id,full_name,att_uid,role,active').eq('user_id', invitedId).maybeSingle();
+    if (readError || !saved || saved.full_name !== name ||
+        saved.att_uid !== uid || saved.role !== role || saved.active !== true)
+     return respond({
+      code: 'invite_profile_unconfirmed',
+      error: 'The invitation was requested, but access was not confirmed. Do not resend. Verify the invited identity and its Elevate profile first.'
+     }, 409);
+   }
 
-   const { error: insertError } = await admin.from('team_profiles').insert({
-    user_id: data.user.id,
-    full_name: body.name.trim(),
-    att_uid: body.uid.trim().toUpperCase(),
-    role: body.role,
-    active: true
+   const { error: auditError } = await admin.from('audit_events').insert({
+    actor_id: user.id, action: 'invite_account', target_id: invitedId, detail: { role }
    });
 
-   if (insertError)
-    return respond({
-     error: 'Invitation created but profile failed: ' + insertError.message
-    }, 400);
-
-   await admin.from('audit_events').insert({
-    actor_id: user.id,
-    action: 'invite_account',
-    target_id: data.user.id,
-    detail: { role: body.role }
-   });
-
-   return respond({ ok: true });
+   return respond({ ok: true, audit_recorded: !auditError });
   }
 
   // Account retirement is deliberately not a simple active=false toggle.

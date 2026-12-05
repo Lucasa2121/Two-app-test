@@ -923,10 +923,13 @@ $('inviteForm').onsubmit=async e=>{
  if(button.disabled)return;
  button.disabled=true;
  try{
-  await callAccounts({action:'invite',name:$('newName').value,uid:$('newUid').value,email:$('newEmail').value,role:$('newRole').value});
-  flash('Invitation sent.');
+  const result=await callAccounts({action:'invite',name:$('newName').value,uid:$('newUid').value,email:$('newEmail').value,role:$('newRole').value});
+  const receipt=result.audit_recorded===false?
+   'Invitation requested and account created. The checklist may not show the invite record. Do not resend.':
+   'Invitation requested and account created.';
+  flash(receipt);
   form.reset();
-  try{await load();}catch{flash('Invitation sent. Refresh Management to see the new account.');}
+  try{await load();}catch{flash(receipt+' Refresh Management to see the account.');}
  }catch(e){flash(e.message);}
  finally{button.disabled=false;}
 };

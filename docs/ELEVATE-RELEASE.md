@@ -189,7 +189,14 @@ payouts. Use a regular approved invitation and an ordinary report cycle.
    the correct AT&T UID. Use Goes by only for the display name. In Employee
    Management, Onboarding checklist can confirm an invite record, active access,
    and whether the latest current-month Sales report is linked; it does not
-   confirm email delivery or completed setup.
+   confirm email delivery or completed setup. Before sending, compare the
+   approved recipient address and AT&T UID against the roster. After the
+   request, confirm the matching profile and audit record separately. If the
+   email was requested but the profile is unconfirmed, stop. Do not resend,
+   reset a password, or delete an identity as a diagnostic. Verify the exact
+   approved recipient, Auth identity, intended role and UID, and absence or
+   presence of the matching profile. A later repair requires specific approval;
+   do not infer identity from a name, a nearby UID, or an email alone.
 2. Have the rep finish password setup and reopen Elevate from their Home Screen
    on their own phone. Confirm they see only their own dashboard. Leave the
    shift checkbox unchecked for login-only verification; on a real workday,
