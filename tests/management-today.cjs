@@ -1,13 +1,14 @@
 const assert=require('node:assert/strict');
 const {model,render}=require('../management-today.js');
 const baseline={salesThrough:'2026-12-04',commissionThrough:'2026-12-03',pendingReports:0,pendingRules:0,unmatchedSales:0};
-assert.deepEqual(model(baseline),{sales:'Through Dec 4, 2026',commission:'Through Dec 3, 2026',salesUpdated:'',commissionUpdated:'',status:'You’re caught up. Nothing is waiting for review or matching.',action:'upload',label:'Open Reports'});
+assert.deepEqual(model(baseline),{sales:'Through Dec 4, 2026',commission:'Through Dec 3, 2026',salesUpdated:'',commissionUpdated:'',status:'You’re caught up. Nothing is waiting for review or matching.',action:null,label:null});
 const mixed=model({...baseline,pendingRules:1,pendingReports:3,unmatchedSales:2});
 assert.equal(mixed.action,'rules');
 assert.match(mixed.status,/1 rules PDF needs review · 3 uploads need review · 2 Sales rows aren’t linked to reps/);
 assert.equal(model({...baseline,pendingReports:2,unmatchedSales:1}).action,'reports');
 assert.equal(model({...baseline,unmatchedSales:1}).action,'accounts');
 assert.match(model({...baseline,unmatchedSales:undefined}).status,/unavailable/);
+assert.equal(model({...baseline,unmatchedSales:undefined}).action,null);
 assert.match(model({...baseline,pendingReports:undefined,pendingRules:1}).status,/1 rules PDF needs review.*unavailable/);
 assert.equal(model({loading:true}).action,null);
 assert.equal(model({...baseline,salesThrough:null}).sales,'Not posted yet');

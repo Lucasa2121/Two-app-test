@@ -291,7 +291,7 @@ header{background:linear-gradient(115deg,rgba(102,184,255,.34),rgba(80,105,197,.
 .unified-kpi{min-height:132px;display:flex;flex-direction:column;justify-content:space-between;gap:9px;box-sizing:border-box}
 .unified-head{align-items:center}
 .unified-name{align-items:center}
-.unified-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.unified-title{white-space:normal;overflow-wrap:anywhere}
 .unified-target{white-space:nowrap;max-width:none;flex:0 0 auto;font-variant-numeric:tabular-nums}
 .unified-pct{margin:0}
 .unified-progress{width:100%;margin:0}
@@ -300,8 +300,8 @@ header{background:linear-gradient(115deg,rgba(102,184,255,.34),rgba(80,105,197,.
 /* Fast Start compact Liquid Glass cards — visual-only overrides. */
 .fast-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:13px}
 .fast-metric{display:flex;flex-direction:column;min-width:0;min-height:136px;padding:13px 12px 18px;border-radius:17px;background:linear-gradient(135deg,rgba(131,200,255,.25),rgba(69,84,191,.25));border:1px solid rgba(206,229,255,.38);box-shadow:inset 0 1px rgba(255,255,255,.16)}
-.fast-metric-top{display:flex;flex-wrap:nowrap;align-items:baseline;justify-content:space-between;gap:5px}
-.fast-metric-top strong{font-size:clamp(13px,3.7vw,18px);line-height:1.2;white-space:nowrap}
+.fast-metric-top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:5px}.fast-metric-pct{white-space:nowrap}
+.fast-metric-top strong{font-size:clamp(13px,3.7vw,18px);line-height:1.2;min-width:0;white-space:normal;overflow-wrap:anywhere}
 .fast-metric-pct{font-size:clamp(14px,3.9vw,19px);white-space:nowrap;font-weight:800}
 .fast-metric-sub{font-size:clamp(10px,2.9vw,13px);line-height:1.35;margin:7px 0 13px;overflow-wrap:anywhere;color:#d3e2f8}
 .fast-track{position:relative;height:9px;flex-shrink:0;margin-top:auto;margin-bottom:13px;border-radius:999px;background:#081b39;border:1px solid rgba(160,198,240,.45);overflow:visible}
@@ -375,9 +375,6 @@ body.employeeMode #employeeToday{display:grid;grid-template-columns:minmax(0,1fr
 .employee-today-grid dd{margin:3px 0 0;font-size:.81rem;line-height:1.25;overflow-wrap:anywhere}
 #employeeTodayAdt{white-space:nowrap;padding:6px 9px;min-height:44px;font-size:.79rem}
 #employeePriorityHeading,#employeeSalesHeading,#employeePayoutHeading{scroll-margin-top:12px}
-#employeeQuickLinks{display:none}
-body.employeeMode #employeeQuickLinks{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
-#employeeQuickLinks button{min-height:44px;padding:6px 12px;font-size:.84rem}
 #employeeSalesHeading{margin:0}
 #employeeSalesCoverage{margin:3px 0 8px}
 #employeeSalesSection{min-width:0}
@@ -426,10 +423,7 @@ body.employeeMode #employeeQuickLinks{display:flex;gap:8px;justify-content:flex-
   </dl>
   <button id="employeeTodayAdt" type="button">Go to ADT</button>
 </section>
-<nav id="employeeQuickLinks" aria-label="More dashboard sections">
-  <button id="employeeJumpSales" type="button">Go to Sales</button>
-  <button id="employeeJumpPayouts" type="button">Go to Payouts</button>
-</nav><section class="card"><div class="setup"><div><div class="label-with-info"><label for="pdfFileInput">Upload KPI PDF</label><button type="button" class="info" id="uploadInfo" aria-label="Instructions for downloading your KPI PDF" title="How to get your KPI PDF">i</button></div><div class="file-row"><label for="pdfFileInput" class="file-button">Upload</label><input id="pdfFileInput" type="file" accept=".pdf,application/pdf,.txt,.csv"><span id="fileName" class="file-name">No file selected</span></div><p id="fileStatus" class="muted">PDF, TXT or CSV • Confirm actual shifts worked manually; the report date range is not shift count.</p></div><div><label for="shiftsWorkedInput">MTD Shifts Worked</label><div class="stepper"><button type="button" id="minus" aria-label="Decrease shifts">−</button><input id="shiftsWorkedInput" type="number" min="0" max="60" step="0.5"><button type="button" id="plus" aria-label="Increase shifts">+</button></div></div><div><div class="label-with-info"><label>Overall Progress</label><button type="button" class="info" id="overallInfo" aria-label="Explain overall progress">i</button><span class="store-progress-rank" id="storeProgressRank" aria-live="polite" title="Rank uses the displayed Overall Progress percentage. Equal percentages share a rank. A current approved report and logged shifts are required.">Rank in store: —</span></div><div class="light"><div class="lights" role="img" aria-label="Overall KPI progress"><div class="light-unit"><span id="lightRed" class="bulb red"></span><span class="light-caption">Not Met</span></div><div class="light-unit"><span id="lightYellow" class="bulb yellow"></span><span class="light-caption">Almost There</span></div><div class="light-unit"><span id="lightGreen" class="bulb green"></span><span class="light-caption">Met</span></div></div><strong id="lightLabel" class="light-summary" style="font-size:12px">Not calculated</strong></div></div></div><details style="margin-top:12px"><summary style="cursor:pointer;font-size:13px;font-weight:700">Review PDF KPI actuals (read-only)</summary><div id="pendingKpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px;padding-top:12px"></div></details><div class="actions"><button type="button" id="calculate" class="primary">Calculate</button><span id="pendingNotice" class="dirty" aria-live="polite"></span></div></section>
+<section class="card"><div class="setup"><div><div class="label-with-info"><label for="pdfFileInput">Upload KPI PDF</label><button type="button" class="info" id="uploadInfo" aria-label="Instructions for downloading your KPI PDF" title="How to get your KPI PDF">i</button></div><div class="file-row"><label for="pdfFileInput" class="file-button">Upload</label><input id="pdfFileInput" type="file" accept=".pdf,application/pdf,.txt,.csv"><span id="fileName" class="file-name">No file selected</span></div><p id="fileStatus" class="muted">PDF, TXT or CSV • Confirm actual shifts worked manually; the report date range is not shift count.</p></div><div><label for="shiftsWorkedInput">MTD Shifts Worked</label><div class="stepper"><button type="button" id="minus" aria-label="Decrease shifts">−</button><input id="shiftsWorkedInput" type="number" min="0" max="60" step="0.5"><button type="button" id="plus" aria-label="Increase shifts">+</button></div></div><div><div class="label-with-info"><label>Overall Progress</label><button type="button" class="info" id="overallInfo" aria-label="Explain overall progress">i</button><span class="store-progress-rank" id="storeProgressRank" aria-live="polite" title="Rank uses the displayed Overall Progress percentage. Equal percentages share a rank. A current approved report and logged shifts are required.">Rank in store: —</span></div><div class="light"><div class="lights" role="img" aria-label="Overall KPI progress"><div class="light-unit"><span id="lightRed" class="bulb red"></span><span class="light-caption">Not Met</span></div><div class="light-unit"><span id="lightYellow" class="bulb yellow"></span><span class="light-caption">Almost There</span></div><div class="light-unit"><span id="lightGreen" class="bulb green"></span><span class="light-caption">Met</span></div></div><strong id="lightLabel" class="light-summary" style="font-size:12px">Not calculated</strong></div></div></div><details style="margin-top:12px"><summary style="cursor:pointer;font-size:13px;font-weight:700">Review PDF KPI actuals (read-only)</summary><div id="pendingKpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px;padding-top:12px"></div></details><div class="actions"><button type="button" id="calculate" class="primary">Calculate</button><span id="pendingNotice" class="dirty" aria-live="polite"></span></div></section>
 <section id="employeeSalesSection" aria-labelledby="employeeSalesHeading">
 <h2 id="employeeSalesHeading" tabindex="-1">My Sales</h2><p id="employeeSalesCoverage" class="muted">Checking approved Sales coverage…</p>
 <div class="kpi-summary-row"><section class="card gp-card"><h2>Employee Gross Profit</h2><div class="gp-line"><div><span id="gpActual" class="gp-number">—</span><div id="gpPct" class="muted">Goal: $15,000</div></div></div><div class="progress"><span id="gpBar" style="width:0%"></span></div></section><section class="card htp-card" aria-label="MTD HTP"><div class="htp-mini-title"><div class="htp-title">MTD HTP</div><button type="button" class="htp-rate-button" id="myHtpInfo" aria-label="Show HTP and attach rates" aria-haspopup="dialog"><span aria-hidden="true">i</span></button></div><div id="htpValue" class="htp-value" aria-live="polite">—</div></section><section class="card htp-card csat-card" aria-label="CSAT"><div class="htp-title">CSAT</div><div id="myCsatValue" class="htp-value csat-value" aria-live="polite">—</div><small id="myCsatDate">No approved Ranker this month</small></section></div></section><dialog id="myHtpDialog" aria-labelledby="myHtpHeading"><h2 id="myHtpHeading">HTP &amp; attach rates</h2><dl class="htp-rates-list"><dt>ProtAdv</dt><dd id="myProtAdv">—</dd><dt>HTP AR</dt><dd id="myHtpAr">—</dd><dt>Next Up</dt><dd id="myNextUp">—</dd></dl><p class="muted" id="myHtpDate">No approved Ranker this month</p><form method="dialog"><button type="submit">Close</button></form></dialog><div class="fast-section-row"><section class="card fast-start" aria-label="Fast Start progress"><div class="fast-heading"><span>⚡ Fast Start</span><button type="button" id="fastInfo" class="info" aria-label="Explain Fast Start">i</button></div><div class="fast-dates" id="fastPeriod">Days 1–7 · Monthly kickoff</div><p class="fast-caption">33% minimum · 50% goal (max)</p><div id="fastMetrics" class="fast-metrics" aria-live="polite"></div><p id="fastNote" class="fast-note"></p></section></div><section class="card unified-panel" aria-label="AGT ADT Results and Daily Shift Priority"><div class="section-head"><div><h2 id="employeePriorityHeading" tabindex="-1">AGT / ADT Results &amp; Priority</h2><p class="muted unified-intro">Official daily targets, progress, and shift priority in one view. Ranked from highest to lowest priority.</p><div class="priority-heading-actions"><button type="button" class="info" id="priorityInfo" aria-label="Explain Daily Shift Priority">i</button><button type="button" id="copyPriorityAdt" class="copy-priority" aria-label="Copy adjusted daily targets in priority order" title="Copy ADT in priority order" disabled><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2.2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button><button type="button" id="sharePriorityAdt" class="copy-priority share-priority" aria-label="Share adjusted daily targets in priority order" title="Share ADT in priority order" disabled><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg></button></div></div></div><div id="priorities" class="unified-list" aria-live="polite"></div><div class="stats unified-stats"><div class="stat">Met<strong id="greenCount" class="green-text">0</strong></div><div class="stat">Almost There<strong id="yellowCount" class="yellow-text">0</strong></div><div class="stat">Not Met<strong id="redCount" class="red-text">0</strong></div></div><p class="muted unified-legend">Met = 0 · Almost There = ≥75% or within one base unit · Not Met = otherwise</p></section>
@@ -533,7 +527,7 @@ if(base&&typeof base.name==="string")$("employeeName").value=base.name;
 const h=readJSON(HISTORY_KEY);if(h&&typeof h==="object")history=h;pruneHistory();whatIf=clone(official?official.actuals:pending.actuals);syncInputs();renderPending()}
 function persist(){writeJSON(CURRENT_KEY,{month:monthKey(),official,name:$("employeeName").value})}
 function notify(message){const el=$("toast");el.textContent=message;el.style.display="block";clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.display="none",3100)}
-function renderPending(){const root=$("pendingKpis");root.replaceChildren();for(const m of KPI_CONFIG){const wrap=make("div"),label=make("label","",m.key+" MTD Actual"),value=make("div","pending-value",validNum(pending.actuals[m.key])?fmt(pending.actuals[m.key]):"Not found");label.append(value);wrap.append(label);root.append(wrap)}}
+function renderPending(){const root=$("pendingKpis");root.replaceChildren();for(const m of KPI_CONFIG){const wrap=make("div"),label=make("label","",m.name+" — Month-to-date actual"),value=make("div","pending-value",validNum(pending.actuals[m.key])?fmt(pending.actuals[m.key]):"Not found");label.append(value);wrap.append(label);root.append(wrap)}}
 function markDirty(){ $("pendingNotice").textContent="Pending changes — press Calculate to update official results." }
 function syncInputs(){$("shiftsWorkedInput").value=pending.shiftsWorked}
 function make(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el}
@@ -567,8 +561,8 @@ priorityCopyRows=results.map(r=>({key:r.key,adjusted:r.adjusted}));
 $("copyPriorityAdt").disabled=false;$("sharePriorityAdt").disabled=false;
 for(const [index,r] of results.entries()){
 const box=make("div","unified-kpi "+r.status.code);
-const head=make("div","unified-head"),name=make("div","unified-name"),number=make("span","unified-rank",String(index+1)),title=make("strong","unified-title",r.key),target=make("strong","unified-target",r.status.code==="green"?"0 (Goal Met)":"Target Today: "+fmt(r.adjusted));
-name.append(number,title);head.append(name,target);box.append(head);
+const head=make("div","unified-head"),name=make("div","unified-name"),number=make("span","unified-rank",String(index+1)),title=make("strong","unified-title",r.name),target=make("strong","unified-target",r.status.code==="green"?"0 (Goal Met)":"Target Today: "+fmt(r.adjusted));
+title.dataset.kpiKey=r.key;name.append(number,title);head.append(name,target);box.append(head);
 const pct=r.target>0?Math.min(100,Math.max(0,r.actual/r.target*100)):100;
 box.append(make("div","unified-pct",Math.round(pct)+"%"));
 const track=make("div","progress unified-progress"),fill=make("span");fill.style.width=pct+"%";fill.style.background={red:"var(--red)",yellow:"var(--yellow)",green:"var(--green)"}[r.status.code];track.append(fill);box.append(track);
@@ -731,13 +725,13 @@ function clock(){const now=new Date();renderHtp();$("clock").textContent=now.toL
 const FAST_GOALS_KEY="ows306_fast_start_draft_v1", FAST_STATE_KEY="ows306_fast_start_progress_v2";
 const FAST_ITEMS=[
 
- {key:"VGA",label:"VGA",pdf:"PSTPD Voice Acts",goal:25},
- {key:"INT",label:"INT",pdf:"Internet Air + HSI",goal:9},
- {key:"FN",label:"FN",pdf:"FN PSTPD Acts",goal:3},
- {key:"CRU",label:"CRU",pdf:"CRU Voice Acts",goal:5},
- {key:"OPPS",label:"OPPS",pdf:"PSTPD Opps",goal:50},
- {key:"UP",label:"UPG",pdf:"Ups",goal:25},
- {key:"EVENTS",label:"Events",pdf:"Event Sales"}
+ {key:"VGA",label:"Voice Gross Adds",pdf:"PSTPD Voice Acts",goal:25},
+ {key:"INT",label:"Internet",pdf:"Internet Air + HSI",goal:9},
+ {key:"FN",label:"FirstNet",pdf:"FN PSTPD Acts",goal:3},
+ {key:"CRU",label:"Corporate Responsibility User",pdf:"CRU Voice Acts",goal:5},
+ {key:"OPPS",label:"Opportunities",pdf:"PSTPD Opps",goal:50},
+ {key:"UP",label:"Upgrades",pdf:"Ups",goal:25},
+ {key:"EVENTS",label:"Premium Out-of-Store Events",pdf:"Event Sales"}
 ];
 let fastLatest=null,fastDeadline=null,verifiedFastLatest=null,verifiedFastDeadline=null;
 function fastGoals(){const data=cloudFastGoals||{};return Object.fromEntries(FAST_ITEMS.map(item=>[item.key,Number.isFinite(data[item.key])&&data[item.key]>=0?data[item.key]:null]))}
@@ -826,8 +820,6 @@ function jumpToEmployeeSection(id){
  heading.scrollIntoView({block:'start',behavior:'instant'});
 }
 $('employeeTodayAdt').onclick=()=>jumpToEmployeeSection('employeePriorityHeading');
-$('employeeJumpSales').onclick=()=>jumpToEmployeeSection('employeeSalesHeading');
-$('employeeJumpPayouts').onclick=()=>jumpToEmployeeSection('employeePayoutHeading');
 function renderSalesCoverage(end,message='No approved Sales report this month.'){
  setTodayValue('employeeSalesCoverage',end?'Approved Sales through '+end+' · current month':message);
 }
@@ -980,7 +972,7 @@ async function refreshPrivateHistory(){
    const details=document.createElement('details'),summary=document.createElement('summary');
    summary.textContent=current.date+' · Official ADT history · '+shift+' logged shifts';details.append(summary);
    for(const row of compute(shift,current.actuals)){
-    const entry=document.createElement('p');entry.textContent=row.key+' · ADT '+fmt(row.adjusted)+' · '+row.status.label;details.append(entry);
+    const entry=document.createElement('p');entry.textContent=row.name+' · ADT '+fmt(row.adjusted)+' · '+row.status.label;details.append(entry);
    }
    notice.append(details);
   }

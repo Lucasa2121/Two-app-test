@@ -61,10 +61,12 @@ const dir=path.resolve(__dirname,'..'),base='http://localhost:8580',day='2027-01
   assert.equal(await frame.locator('#employeeToday button').count(),1);
   for(const width of [320,390,1366]){
    await page.setViewportSize({width,height:800});
-   for(const [button,heading] of [['Go to Sales','employeeSalesHeading'],['Go to Payouts','employeePayoutHeading'],['Go to ADT','employeePriorityHeading']]){
-    await frame.getByRole('button',{name:button}).click();
-    assert.equal(await body.evaluate(()=>document.activeElement.id),heading);
-   }
+   assert.equal(await frame.getByRole('button',{name:/Go to (Sales|Payouts)/}).count(),0);
+   const fastNames=await frame.locator('#fastMetrics .fast-metric-top strong').allTextContents();
+   assert.deepEqual(fastNames,['Voice Gross Adds','Internet','FirstNet','Corporate Responsibility User','Opportunities','Upgrades','Premium Out-of-Store Events']);
+   assert.ok(await frame.locator('#fastMetrics .fast-metric-top strong').evaluateAll(els=>els.every(el=>el.scrollWidth<=el.clientWidth)));
+   await frame.getByRole('button',{name:'Go to ADT'}).click();
+   assert.equal(await body.evaluate(()=>document.activeElement.id),'employeePriorityHeading');
    assert.ok(await body.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   }
   const history=frame.locator('#publishedEstimateHistory');
@@ -76,7 +78,8 @@ const dir=path.resolve(__dirname,'..'),base='http://localhost:8580',day='2027-01
   await copy.click();
   await dialog.waitFor();
   const lines=(await manual.inputValue()).split('\n');
-  const priorities=await frame.locator('#priorities .unified-title').allTextContents();
+  assert.equal(await frame.locator('#priorities').getByText('Corporate Responsibility User',{exact:true}).count(),1);
+  const priorities=await frame.locator('#priorities .unified-title').evaluateAll(els=>els.map(el=>el.dataset.kpiKey));
   assert.equal(lines.length,7);
   assert.deepEqual(lines.map(line=>line.split(': ')[0]),priorities);
   assert.deepEqual(await manual.evaluate(el=>[el.selectionStart,el.selectionEnd,el.readOnly]),[0,lines.join('\n').length,true]);

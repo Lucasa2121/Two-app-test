@@ -27,8 +27,8 @@
   let status,next;
   if(pending.length){status=pending.map(p=>p.detail).join(' · ')+(incomplete?' · Some checks are unavailable.':'.');next=pending[0];}
   else if(loading){status='Checking today’s uploads and follow-ups…';}
-  else if(incomplete){status='Some checks are unavailable. Open Reports to see what’s posted.';next={action:'upload',label:'Open Reports'};}
-  else {status=sales||commission?'You’re caught up. Nothing is waiting for review or matching.':'Nothing is waiting for review. Your first upload will appear here.';next={action:'upload',label:'Open Reports'};}
+  else if(incomplete){status='Some checks are unavailable. Open Reports to see what’s posted.';}
+  else {status=sales||commission?'You’re caught up. Nothing is waiting for review or matching.':'Nothing is waiting for review. Your first upload will appear here.';}
   return {sales:coverage(sales,input.salesThrough),commission:coverage(commission,input.commissionThrough),salesUpdated:updated(input.salesUpdatedAt),commissionUpdated:updated(input.commissionUpdatedAt),status,action:next?.action??null,label:next?.label??null};
  }
  function render(host,input={}){

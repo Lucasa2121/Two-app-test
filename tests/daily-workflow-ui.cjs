@@ -95,7 +95,8 @@ const appClient=`
   await frame.locator('[data-home="overview"]').click();
   await frame.locator('#storeBreakdown').getByText('No Sales report this month. In Reports, choose a Sales Performance PDF and tap Upload selected reports.',{exact:true}).waitFor();
   await frame.locator('#homeButton').click();
-  await today.getByRole('button',{name:'Open Reports'}).click();
+  assert.equal(await today.getByRole('button',{name:'Open Reports'}).count(),0);
+  await frame.locator('[data-home="reports"]').click();
   await frame.locator('#salesImport').setInputFiles({name:'sample-sales.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-fixture')});
   await frame.locator('#stageDailyReports').click();
   const receipt=frame.locator('#receipt-sales');
