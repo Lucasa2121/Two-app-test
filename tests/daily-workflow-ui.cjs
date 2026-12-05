@@ -74,6 +74,7 @@ const appClient=`
     if(f){
      rpcCalls.push(f);
      if(f==='management_today_appointments')data=includeAppointment?[{time:'3:30 PM',customer_name:'Synthetic Customer',rep:'Friendly Rep'}]:[];
+     if(f==='management_ranker_tier_notice')data={configured_tier:3,different_tiers:[2],period_end:day};
      if(f==='management_workflow_status')data={sales_id:posted?'report':null,sales_through:posted?day:null,sales_updated_at:posted?day+'T18:00:00Z':null,unmatched_uids:posted&&!linked?['ZZ333C']:[],sales_matching_available:true,commission_through:'2026-12-03',commission_updated_at:day+'T17:00:00Z',pending_reports:reviewScenario?1:0,pending_rules:0};
      if(f==='publish_sales_with_refresh'){assert.equal(args.p_rows[1].uid,'ZZ333C');assert.ok(!('reportName' in args.p_rows[1]));posted=true;data={report_id:'report',matched:1,rows:2};}
      if(f==='correct_uid_and_link_sales'){assert.equal(args.p_employee_id,'rep');assert.equal(args.p_expected_uid,'ZZ222B');assert.equal(args.p_report_uid,'ZZ333C');uid='ZZ333C';linked=true;data={status:'linked',report_end:day};}
@@ -127,6 +128,7 @@ const appClient=`
   assert.equal(await today.getByRole('button',{name:'Open Reports'}).count(),0);
   assert.equal(await frame.getByRole('button',{name:/Payout Center/}).count(),0);
   await frame.locator('[data-home="reports"]').click();
+  await frame.locator('#reportWorkflowSummary').getByText(/posted Ranker.*Tier 2.*configured Tier 3/).waitFor();
   const payoutHistory=frame.locator('#reportPayoutHistory');
   assert.equal(await payoutHistory.evaluate(e=>e.open),false);
   await payoutHistory.locator(':scope > summary').click();
