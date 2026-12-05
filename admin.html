@@ -252,7 +252,7 @@ function approvedStoreApo(date){
   .map(r=>r.extracted_data?.verified_store_apo).filter(value=>Number.isFinite(value)&&value>=0);
  return values.length&&values.every(value=>value===values[0])?values[0]:null;
 }
-let rankerSnapshot=null;
+let rankerSnapshot=null,rankerCoverageUnavailable=false;
 function ratesForRep(uid){
  const key=normalizeRankerUid(uid);
  if(!key||rankerSnapshot?.end?.slice(0,7)!==storeDay().slice(0,7))return {};
@@ -260,17 +260,19 @@ function ratesForRep(uid){
  return rows.length===1?rows[0].rates||{}:{};
 }
 async function refreshRankerRates(){
- const today=storeDay();
+ const today=storeDay(),owner=me?.user_id;
  try{
   const {data,error}=await db.from('report_imports').select('id,period_start,period_end,extracted_data')
    .eq('report_type','rsc_ranker').eq('status','approved').eq('period_start',today.slice(0,7)+'-01')
    .lte('period_end',today).order('period_end',{ascending:false}).limit(1);
+  if(me?.user_id!==owner)return;
   if(error)throw error;
+  rankerCoverageUnavailable=false;
   const row=data?.[0], info=row?.extracted_data;
   rankerSnapshot=info?.period_manually_verified===true&&info.metrics_verified===true&&info.ranker_rate_version===1
    &&Array.isArray(info.ranker_rows)&&info.detected_dates?.[0]===row.period_start&&info.detected_dates?.[1]===row.period_end
    ?{id:row.id,end:row.period_end,rows:info.ranker_rows}:null;
- }catch{rankerSnapshot=null;}
+ }catch{if(me?.user_id===owner){rankerSnapshot=null;rankerCoverageUnavailable=true;}}
 }
 function importNode(tag,text,className){
  const node=document.createElement(tag);
@@ -357,31 +359,21 @@ function rankerTierNotice(d){
 function renderReportOverview(d,unavailable=false){
  const host=$('reportWorkflowSummary');
  if(!host)return;
- const rank=latestRankerState?.row;
- const activeRank=latestRankerState?.active===true;
- const rankStatus=latestRankerState?.unavailable?'Unavailable':!latestRankerState?'Checking…':!rank?'Not uploaded yet':
-  ['pending','reviewed'].includes(rank.status)?'Needs review':rank.status==='rejected'?'Rejected':activeRank?'Posted':'Approved';
  const rows=[
   ['sales','Sales',d?.sales_through,d?.sales_updated_at,d?.sales_through?'Posted':unavailable?'Unavailable':d?'Not posted yet':'Checking…'],
   ['commission','Commission',d?.commission_through,d?.commission_updated_at,d?.commission_through?'Posted':unavailable?'Unavailable':d?'Not posted yet':'Checking…'],
-  ['ranker','Ranker',rank?.status==='approved'&&rank.verified===true?rank.period_end:null,rank?.created_at,rankStatus]
+  ['ranker','Ranker']
  ];
  const hasMatches=!unavailable&&d?.sales_matching_available===true&&d.unmatched_uids?.length>0;
  const cards=rows.map(([key,label,period,uploaded,status])=>{
   const card=importNode('section',null,'report-type-status');
+  if(key==='ranker')return renderRankerOverview(card);
   const failed=reportAttemptFailures[key];
   card.append(importNode('h3',label),importNode('p',failed?'Couldn’t post':status));
   const covered=reportCoverage(period),stamp=reportUploadedAt(uploaded);
   if(failed&&covered)card.append(importNode('p','Last saved report · '+covered,'muted'));
   else if(covered)card.append(importNode('p',covered,'muted'));
   if(stamp)card.append(importNode('p',stamp,'muted'));
-  if(key==='ranker'){
-   const notice=rankerTierNotice(latestRankerState?.tierNotice);
-   if(notice)card.append(importNode('p',notice,'warning'));
-  }
-  if(key==='ranker'&&rankStatus==='Needs review'){
-   const review=importNode('button','Review reports');review.type='button';review.onclick=openReportsReview;card.append(review);
-  }
   if(key==='sales'&&hasMatches){
    const count=d.unmatched_uids.length;
    card.append(importNode('p',count===1?'1 row needs a rep match':count+' rows need rep matches','muted'));
@@ -392,6 +384,36 @@ function renderReportOverview(d,unavailable=false){
   return card;
  });
  host.replaceChildren(...cards);
+}
+function renderRankerOverview(card){
+ const state=latestRankerState,rank=state?.row,today=storeDay();
+ const active=rankerSnapshot?.end?.slice(0,7)===today.slice(0,7)&&rankerSnapshot.end<=today?rankerSnapshot:null;
+ const covered=reportCoverage(active?.end);
+ card.append(importNode('h3','Ranker'),importNode('p',covered?'In use · '+covered:
+  rankerCoverageUnavailable?'Could not check active Ranker coverage.':!state?'Checking…':'No verified Ranker in use this month.'));
+ const pending=['pending','reviewed'].includes(rank?.status);
+ const stamp=reportUploadedAt(rank?.created_at);
+ if(reportAttemptFailures.ranker)card.append(importNode('p','Latest attempt: Couldn’t post.','muted'));
+ if(state?.unavailable)card.append(importNode('p','Could not check upload history.','muted'));
+ else if(rank){
+  const result=pending?'Needs review':rank.status==='rejected'?'Rejected':rank.id===active?.id?'Posted':'Approved (not in use)';
+  const attemptCoverage=rank.status==='approved'&&rank.id!==active?.id?reportCoverage(rank.period_end):'';
+  card.append(importNode('p',(reportAttemptFailures.ranker?'Last recorded upload: ':'Latest recorded upload: ')+result+
+   (attemptCoverage?' · '+attemptCoverage:'')+(stamp?' · '+stamp:''),'muted'));
+ }
+ if(pending){
+  const review=importNode('button','Review reports');review.type='button';review.onclick=openReportsReview;card.append(review);
+ }
+ const notice=covered?rankerTierNotice(state?.tierNotice):'';
+ if(notice)card.append(importNode('p',notice,'warning'));
+ return card;
+}
+function rankerHoldGuidance(extracted){
+ const diagnostics=extracted?.ranker_diagnostics;
+ if(Array.isArray(diagnostics)&&diagnostics.some(reason=>typeof reason==='string'&&reason.startsWith('Another workbook already posted for those dates.'))){
+  return 'The existing workbook stays posted. Uploading different figures for the same dates will not replace it. Verify the two originals before requesting a same-period correction.';
+ }
+ return 'Nothing was posted from this workbook. Check the issue above and upload a corrected original. If this is an older pending workbook, upload the original again to run the current checks.';
 }
 async function reviewIntakeRows(){
  return historyPages(()=>db.from('report_imports').select(reportImportFields)
@@ -421,7 +443,7 @@ async function refreshDailyImports(){
    .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(30),
   db.from('report_imports').select('period_start,period_end,extracted_data').eq('report_type','sales')
    .eq('status','approved').order('period_end',{ascending:false}).limit(40),
-  db.from('report_imports').select('id,status,period_end,created_at,verified:extracted_data->period_manually_verified').eq('report_type','rsc_ranker')
+  db.from('report_imports').select('id,status,period_end,created_at').eq('report_type','rsc_ranker')
    .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(1),
   db.rpc('management_ranker_tier_notice').then(r=>r.error?null:r.data,()=>null)
  ]);
@@ -431,8 +453,7 @@ async function refreshDailyImports(){
  await refreshRankerRates();
  if(me?.user_id!==owner)return;
  const row=ranker.data?.[0];
- // A verified approval is only Posted if this is the snapshot supplying active dashboard rates.
- latestRankerState=ranker.error?{unavailable:true,tierNotice}:{row,tierNotice,active:row?.status==='approved'&&row.id&&row.id===rankerSnapshot?.id};
+ latestRankerState=ranker.error?{unavailable:true,tierNotice}:{row,tierNotice};
  renderReportOverview(workflowData);
  render();
  const el=$('dailyImportHistory');
@@ -461,7 +482,7 @@ function renderReportImportRows(el,imports,emptyText){
   }
   if(['pending','reviewed'].includes(r.status)){
    const guidance=r.report_type==='rsc_ranker'?
-     'Nothing was posted from this workbook. Check the issue above and upload a corrected original. If this is an older pending workbook, upload the original again to run the current checks.':
+     rankerHoldGuidance(r.extracted_data):
      'This item is from the old review flow. Upload a verified original through the matching report upload above.';
    card.append(importNode('p',guidance,'muted'));
    const reject=importNode('button','Reject report');reject.type='button';
