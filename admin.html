@@ -662,20 +662,37 @@ const people=profiles.filter(p=>p.active);
 $('staffList').innerHTML=people.map(p=>snap(p)).join('');
 document.querySelectorAll('[data-employee]').forEach(b=>b.onclick=()=>openEmployee(b.dataset.employee));
 }
+function priorComparableStoreRows(most,list,aggregate){
+ if(!most?.report_start||!most?.report_end||(!aggregate&&!list.length))return null;
+ const linkedIds=rows=>rows.map(r=>r.employee_id).sort();
+ const currentIds=aggregate?null:linkedIds(list);
+ if(currentIds?.some(id=>!id))return null;
+ const earlier=reports.filter(r=>r.status==='published'&&r.report_start===most.report_start&&
+  r.report_end?.slice(0,7)===most.report_end.slice(0,7)&&r.report_end>=r.report_start&&r.report_end<most.report_end).sort((a,b)=>
+  b.report_end.localeCompare(a.report_end)||String(b.created_at||'').localeCompare(String(a.created_at||'')));
+ for(const report of earlier){
+  const totals=collectiveStoreTotals.find(r=>r.report_id===report.id)?.totals;
+  if(aggregate){if(totals)return {report,totals};continue;}
+  if(totals)continue;
+  const rows=kpis.filter(r=>r.report_id===report.id);
+  const ids=linkedIds(rows);
+  if(ids.length===currentIds.length&&ids.every((id,i)=>id===currentIds[i]))return {report,rows};
+ }
+ return null;
+}
 function render(){
 renderCompactHistory();renderHome();
 renderTeamCards();
 const {most,list,effectiveDate,aggregate}=currentStoreRows();
 const sum=key=>aggregate?.totals[key]??list.reduce((a,r)=>a+n(values(r)[key]),0);
 const gp=aggregate?.totals.gp??list.reduce((a,r)=>a+n(r.gp),0);
-const prev=reports.filter(r=>r.id!==most?.id&&String(r.report_end).slice(0,7)===String(most?.report_end).slice(0,7)).sort((a,b)=>String(b.report_end).localeCompare(String(a.report_end)))[0];
-const prevList=prev?kpis.filter(r=>r.report_id===prev.id):[];
+const prior=priorComparableStoreRows(most,list,aggregate);
+const prevList=prior?.rows||[];
 const entries=[['Gross Profit',gp,'gp',true],[kpiDisplayLabel('VGA'),sum('VGA'),'VGA'],[kpiDisplayLabel('UP'),sum('UP'),'UP'],[kpiDisplayLabel('CRU'),sum('CRU'),'CRU'],[kpiDisplayLabel('FN'),sum('FN'),'FN'],[kpiDisplayLabel('INT'),sum('INT'),'INT'],[kpiDisplayLabel('OPPS'),sum('OPPS'),'OPPS'],[kpiDisplayLabel('EVENTS'),sum('EVENTS'),'EVENTS'],[kpiDisplayLabel('HTP'),aggregate?.totals.HTP??list.reduce((a,r)=>a+n(r.htp),0),'htp'],['APO',approvedStoreApo(effectiveDate),'apo',true]];
 $('storeMetrics').innerHTML=entries.map(([label,val,key,isMoney])=>{
- const previousAggregate=collectiveStoreTotals.find(r=>r.report_id===prev?.id);
- const previous=key==='apo'?null:aggregate?(previousAggregate?.totals[key==='htp'?'HTP':key]??null):prevList.length?(key==='gp'?prevList.reduce((a,r)=>a+n(r.gp),0):key==='htp'?prevList.reduce((a,r)=>a+n(r.htp),0):prevList.reduce((a,r)=>a+n(values(r)[key]),0)):null;
+ const previous=key==='apo'?null:aggregate?(prior?.totals[key==='htp'?'HTP':key]??null):prevList.length?(key==='gp'?prevList.reduce((a,r)=>a+n(r.gp),0):key==='htp'?prevList.reduce((a,r)=>a+n(r.htp),0):prevList.reduce((a,r)=>a+n(values(r)[key]),0)):null;
  const delta=val!==null&&previous!==null?val-previous:null;
- const change=delta===null?'':('<span class="kpi-delta">'+(delta>0?'+':'')+(isMoney?money(delta):delta)+' since prior report</span>');
+ const change=delta===null?'':('<span class="kpi-delta">'+(delta>0?'+':'')+(isMoney?money(delta):delta)+' since '+esc(prior.report.report_end)+'</span>');
  return '<div class="metric store-kpi"><small>'+esc(label)+'</small><b>'+(!effectiveDate||val===null?'—':isMoney?money(val):val)+'</b>'+(val===null?'<span class="kpi-note">No verified Store APO for this report period</span>':change)+'</div>';
 }).join('');
 $('storeBreakdown').textContent=effectiveDate?new Date(String(effectiveDate)+'T12:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'})+' · MTD · Data through '+String(effectiveDate)+' · '+(aggregate?aggregate.employee_count+' report rows · '+list.length+' linked to employee dashboards':list.length+' published employee rows'):'No Sales report this month. In Reports, choose a Sales Performance PDF and tap Upload selected reports.';
