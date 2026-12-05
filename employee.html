@@ -387,6 +387,22 @@ body.employeeMode #employeeToday{display:grid;grid-template-columns:minmax(0,1fr
 #manualAdtText{display:block;width:100%;margin:8px 0 14px;resize:vertical;font-size:16px;line-height:1.4;color:inherit;background:#0d1c29;border:1px solid #7490a9;border-radius:8px;padding:9px}
 #manualAdtDialog form{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 #employeeWaiting{display:none;margin:14px;padding:15px;border-radius:12px;background:#1c385b;color:#fff}body.employeeMode #employeeWaiting{display:block}
+#employeeAppointments{display:none}
+body.employeeMode #employeeAppointments{display:block}
+#employeeAppointments>summary{display:list-item;min-height:44px;cursor:pointer;font-size:1.05rem;font-weight:800}
+#employeeAppointments>summary:focus-visible,.appointment-row>summary:focus-visible{outline:2px solid #79ddff;outline-offset:3px;border-radius:5px}
+.appointment-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+#employeeAppointments button,#appointmentEditor button,#appointmentConfirm button{min-height:44px}
+.appointment-row,#pastAppointments{border:1px solid #476581;border-radius:12px;margin-top:8px;padding:8px 10px}
+.appointment-row>summary,#pastAppointments>summary{cursor:pointer;min-height:44px;overflow-wrap:anywhere}
+.appointment-row>summary span{display:block;margin-top:3px}
+.appointment-row-body p{margin:8px 0;overflow-wrap:anywhere}
+#pastAppointments[hidden],#appointmentContactFields[hidden]{display:none}
+.appointment-dialog{width:min(440px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+.appointment-dialog form label{display:grid;gap:3px;margin-top:8px}
+.appointment-dialog input{width:100%;min-width:0;min-height:44px;font-size:16px}
+.appointment-dialog .appointment-date-time{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+@media(max-width:380px){.appointment-dialog .appointment-date-time{grid-template-columns:1fr}}
 </style><link rel="stylesheet" href="./elevate-theme.css?v=icon-palette-1"></head><body class="elevate-employee">
 <div id="employeeGate"><div class="authCard"><div style="color:#7cdaff;font-size:12px;font-weight:800">AT&amp;T · CHERRYDALE POINT OWS306</div><h2>Employee Sign In</h2><p>Your personal performance dashboard</p><form id="employeeLogin"><label>Email<input id="loginEmail" type="email" autocomplete="username" required></label><label>Password<input id="loginPassword" type="password" autocomplete="current-password" required></label><div class="checkrow"><input id="loginShift" type="checkbox"><label for="loginShift" style="margin:0">Log today's shift <span style="font-weight:400">(optional)</span></label></div><button type="submit">Sign In</button></form><small id="loginMessage">Checking your session…</small></div></div>
 <header>
@@ -424,6 +440,30 @@ body.employeeMode #employeeToday{display:grid;grid-template-columns:minmax(0,1fr
   </dl>
   <button id="employeeTodayAdt" type="button">Go to ADT</button>
 </section>
+<dialog id="appointmentEditor" class="appointment-dialog" aria-labelledby="appointmentEditorTitle">
+ <h2 id="appointmentEditorTitle">New appointment</h2>
+ <form id="appointmentForm">
+  <div id="appointmentContactFields">
+   <label>Customer name<input id="appointmentName" type="text" maxlength="100" autocomplete="off" required></label>
+   <label>Phone number<input id="appointmentPhone" type="tel" maxlength="32" autocomplete="off" required></label>
+  </div>
+  <div class="appointment-date-time">
+   <label>Date<input id="appointmentDate" type="date" required></label>
+   <label>Time (Eastern)<input id="appointmentTime" type="time" step="60" required></label>
+  </div>
+  <p id="appointmentFeedback" role="status"></p>
+  <div class="appointment-actions"><button type="button" id="appointmentEditorCancel">Cancel</button><button type="submit" id="appointmentSave">Save appointment</button></div>
+ </form>
+</dialog>
+<dialog id="appointmentConfirm" class="appointment-dialog" aria-labelledby="appointmentConfirmTitle">
+ <h2 id="appointmentConfirmTitle">Confirm appointment change</h2>
+ <p id="appointmentConfirmText"></p>
+ <form id="appointmentConfirmForm">
+  <p id="appointmentConfirmFeedback" role="status"></p>
+  <div class="appointment-actions"><button type="button" id="appointmentConfirmCancel">Cancel</button><button type="submit" id="appointmentConfirmAction">Confirm</button></div>
+ </form>
+</dialog>
+
 <section id="employeeIndividualUpload" class="card" aria-labelledby="employeeIndividualHeading">
   <div class="label-with-info"><h2 id="employeeIndividualHeading">Upload my Sales PDF</h2><button type="button" class="info" id="uploadInfo" aria-label="Instructions for downloading your Sales PDF">i</button></div>
   <div class="file-row"><label for="pdfFileInput" class="file-button">Choose PDF</label><input id="pdfFileInput" type="file" accept=".pdf,application/pdf" aria-describedby="fileStatus"><span id="fileName" class="file-name">No file selected</span></div>
@@ -453,7 +493,15 @@ body.employeeMode #employeeToday{display:grid;grid-template-columns:minmax(0,1fr
   </div>
   <details id="publishedEstimateHistory" hidden><summary>Other posted estimate history</summary><div id="publishedEstimateEntries"></div></details>
 </section>
-<section class="card" id="whatIfSection"><div class="section-head"><div><h2>What if…?</h2><p class="muted">Experiment freely. Official results will not change.</p></div><button type="button" id="info" class="info" aria-label="What If instructions">i</button></div><div class="table-wrap"><table><thead><tr><th>KPI</th><th>Rule</th><th class="center">What if…?</th><th class="right">Actual ADT</th><th class="right">Variance</th><th class="right">Projected ADT</th></tr></thead><tbody id="whatIfBody"></tbody></table></div></section><section class="card"><div class="section-head"><h2>Shift Progress Tracker</h2><button type="button" class="info" id="trackerInfo" aria-label="Explain Shift Progress Tracker">i</button></div><details id="employeeShiftHistory"><summary>View shift and ADT history</summary><div id="employeeHistoryNotice" role="status">Shift Progress and ADT History are awaiting verified employee-specific snapshots from Management. No local history from another user will be shown.</div><div class="chart-wrap"><svg id="shiftChart" role="img" aria-label="Shift progress chart" viewBox="0 0 800 205" preserveAspectRatio="none"></svg></div><div id="chartLegend" class="chart-legend"></div><button type="button" id="clearChartSelection" class="clear-chart">Clear selection</button></details></section></main>
+<section class="card" id="whatIfSection"><div class="section-head"><div><h2>What if…?</h2><p class="muted">Experiment freely. Official results will not change.</p></div><button type="button" id="info" class="info" aria-label="What If instructions">i</button></div><div class="table-wrap"><table><thead><tr><th>KPI</th><th>Rule</th><th class="center">What if…?</th><th class="right">Actual ADT</th><th class="right">Variance</th><th class="right">Projected ADT</th></tr></thead><tbody id="whatIfBody"></tbody></table></div></section><section class="card"><div class="section-head"><h2>Shift Progress Tracker</h2><button type="button" class="info" id="trackerInfo" aria-label="Explain Shift Progress Tracker">i</button></div><details id="employeeShiftHistory"><summary>View shift and ADT history</summary><div id="employeeHistoryNotice" role="status">Shift Progress and ADT History are awaiting verified employee-specific snapshots from Management. No local history from another user will be shown.</div><div class="chart-wrap"><svg id="shiftChart" role="img" aria-label="Shift progress chart" viewBox="0 0 800 205" preserveAspectRatio="none"></svg></div><div id="chartLegend" class="chart-legend"></div><button type="button" id="clearChartSelection" class="clear-chart">Clear selection</button></details></section><details id="employeeAppointments" class="card">
+ <summary>Appointments</summary>
+ <p class="muted">Store appointments are shared with active reps and admins. Times are Eastern.</p>
+ <div class="appointment-actions"><button type="button" id="appointmentNew">New appointment</button><button type="button" id="appointmentRefresh">Refresh appointments</button></div>
+ <p id="appointmentStatus" class="muted" role="status"></p>
+ <div id="appointmentList" aria-label="Upcoming appointments"></div>
+ <details id="pastAppointments" hidden><summary>Past appointments to close out</summary><div id="pastAppointmentList"></div></details>
+</details>
+</main>
 <dialog id="backupDialog" class="wide-dialog"><h2>Backup &amp; Restore</h2><p class="muted">Save a private copy of this phone’s KPI results, history, and Fast Start progress. Backups do not include Supabase accounts or shared Admin goals.</p><div class="admin-actions"><button type="button" id="exportBackup" class="primary">↧ Export Backup</button><button type="button" id="chooseBackup">↥ Restore Backup</button><input type="file" id="backupFile" accept=".json,application/json" hidden></div><p id="backupMessage" class="muted" role="status" aria-live="polite"></p><p class="muted" style="font-size:12px">Keep the file private: it may contain employee performance information. Restoring replaces saved local data for this app on this phone. Existing Supabase data is not changed.</p><button type="button" class="close-dialog">Close</button></dialog>
 <dialog id="uploadDialog"><h2>How to get your KPI PDF</h2><ol class="upload-steps"><li>Go to <strong>apps.cellularworld.net</strong> and log in.</li><li>Open <strong>Opus X</strong> and log in.</li><li>From the dropdown menu, select <strong>Reports &gt; Sales &gt; Sales Performance Report</strong>.</li><li>Under <strong>Report Type</strong>, choose <strong>By Employee</strong>.</li><li>Under <strong>Employees</strong>, select <strong>Unselect All</strong>, then choose your name.</li><li>Select <strong>View Report</strong> and wait for it to load.</li><li>Click the <strong>💾 Save</strong> icon, then choose <strong>PDF</strong>.</li><li><strong>On iPhone:</strong> tap <strong>Open &gt; Share &gt; Save to Files</strong>.</li><li>Return here and choose the saved PDF. Elevate uses your existing shift logs, checks the report, and sends it to Management for verification without a separate Calculate step.</li></ol><button type="button" class="close-dialog">OK</button></dialog>
 <dialog id="overallDialog"><h2>Overall Progress</h2><p><strong style="color:var(--green)">Green — Met:</strong> All seven KPIs meet their current month-to-date targets.</p><p><strong style="color:var(--yellow)">Yellow — Almost There:</strong> No KPI is red, but at least one is within 75% of target or within one base unit.</p><p><strong style="color:var(--red)">Red — Not Met:</strong> At least one KPI is below the Almost There threshold.</p><p>Based only on the latest confirmed calculation; shift history and Employee GP do not affect this status. The number inside the active light is the equal-weight average of each KPI’s progress toward its current MTD target, capped at 100% per KPI. The light color continues to use the existing official status rules.</p><button type="button" class="close-dialog">OK</button></dialog>
@@ -481,7 +529,7 @@ body.employeeMode #employeeToday{display:grid;grid-template-columns:minmax(0,1fr
 <section id="adminUnlocked" hidden><p class="muted">Edit the existing target parameters. Daily KPIs use target per shift. Grouped KPIs use units per number of shifts. Changes to these parameters alter future AGT/ADT calculations only after Save Changes.</p><div id="adminFields" class="admin-fields"></div><div class="fast-admin"><h3>Fast Start · Monthly Sales Goals</h3><p class="muted">33% minimum, 50% preferred. Set monthly goals for the eight Fast Start metrics, including dollar-based GP and APO. Changes are saved to Supabase and shared across devices.</p><div id="fastAdminFields" class="admin-fields"></div><button type="button" id="saveFastGoals">Save Fast Start Goals</button><p id="fastAdminMessage" class="muted" role="status"></p></div><div class="admin-actions"><button type="button" id="saveAdmin" class="primary">Save Changes</button><button type="button" id="resetAdmin">Reset to Original Defaults</button><button type="button" id="lockAdmin">Lock</button></div><p id="adminMessage" role="status" class="muted"></p></section></dialog>
 <dialog id="installDialog"><h2>Install App</h2><p id="installInstructions">On iPhone, open this website in Safari, tap the Share icon, then choose <strong>Add to Home Screen</strong> and tap Add. On Android, use your browser menu and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p><p class="muted">After the app is published at its Cloudflare Pages web address, use that address to create your shortcut. A website cannot add the shortcut without your permission.</p><button type="button" class="close-dialog">OK</button></dialog><dialog id="historyDialog" class="wide-dialog"><div class="section-head"><h2>ADT History</h2><button type="button" id="closeHistory" aria-label="Close History">✕</button></div><p class="muted">Saved Calculate results across all months on this browser. Older entries retain their original saved ADT values even when goals change later.</p><div id="historyList"></div></dialog>
 <div id="toast" role="status"></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script><script src="./session.js?v=dashboard-4"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script><script src="./session.js?v=dashboard-4"></script><script src="./appointments.js?v=1"></script>
 <script>
 window.addEventListener("error",function(e){var t=document.getElementById("toast");if(t){t.style.display="block";t.textContent="App error: "+(e.message||"Please reopen in a browser.");}});
 "use strict";
@@ -766,7 +814,7 @@ function positionFastStart(){
  const row=document.querySelector(".fast-section-row"), main=document.querySelector("main.main-container")||document.querySelector("main");
  if(!row||!main)return;
  const day=Number(localDate().slice(-2));
- if(day>=8){if(main.lastElementChild!==row)main.appendChild(row);}
+ if(day>=8){const appointments=document.getElementById('employeeAppointments');if(appointments?.parentElement===main){if(row.nextElementSibling!==appointments)main.insertBefore(row,appointments);}else if(main.lastElementChild!==row)main.appendChild(row);}
  else {const unified=document.querySelector(".unified-panel");if(unified&&row.nextElementSibling!==unified)main.insertBefore(row,unified);}
 }
 function renderFast(){positionFastStart();const root=$("fastMetrics");if(!root)return;root.replaceChildren();const goals=fastGoals(),day=localDate(),today=Number(day.slice(-2)),candidate=today>7?verifiedFastDeadline:verifiedFastLatest,source=candidate?.date?.slice(0,7)===day.slice(0,7)&&candidate.date<=day?candidate:null;$("fastPeriod").textContent="Days 1–7 · "+new Date().toLocaleString("en-US",{month:"long",year:"numeric",timeZone:"America/New_York"});for(const item of FAST_ITEMS){const goal=goals[item.key],actual=source?.values?.[item.key],configured=Number.isFinite(goal)&&goal>0,known=configured&&validNum(actual),pct=known?actual/goal*100:0,status=!known?"":pct>=50?"green":pct>=33?"yellow":"red";const card=make("div","fast-metric "+status),top=make("div","fast-metric-top"),name=make("strong","",item.label),percentage=make("span","fast-metric-pct",known?Math.round(pct)+"%":"—");top.append(name,percentage);const display=n=>item.money?money(n):fmt(n);const sub=make("div","fast-metric-sub",(!configured?"Goal not configured":known?display(actual):"No verified value")+(configured?" · Day-7 target "+display(Math.ceil(goal*33/100)):"")),track=make("div","fast-track"),fill=make("div","fast-fill");fill.style.width=Math.min(100,pct*2)+"%";track.append(fill,make("span","fast-marker"),make("span","fast-marker preferred"));track.setAttribute("aria-label","Fast Start progress: 33% of monthly goal is the minimum at 66% of bar; 50% of monthly goal fills the bar");card.append(top,sub,track);root.append(card)}let note=today>7?"Waiting for a verified report covering the first week. ":"Waiting for a verified Sales report. ";if(source)note=today>7?"First-week progress through "+source.date+". ":"Current MTD progress through "+source.date+". ";$("fastNote").textContent=note+"Goals reset monthly on the 1st; "+(cloudReady?"goals are shared via Supabase.":"cloud settings not yet connected.")}
@@ -822,6 +870,7 @@ $("employeeName").addEventListener("input",persist);$("pdfFileInput").addEventLi
 (()=>{
 const $=id=>document.getElementById(id),client=cloudClient;
 let current=null,refreshBusy=false,rerun=false,undoDeadline=0,undoTimer=null;
+const appointments=client?window.ElevateAppointments?.mount($('employeeAppointments'),{rpc:payload=>client.rpc('store_appointment_action',payload),getOwner:()=>current?.user_id}):null;
 const msg=t=>$('loginMessage').textContent=t;
 function wait(t){$('employeeWaiting').textContent=t;}
 function setTodayValue(id,text){const el=$(id);if(el.textContent!==text)el.textContent=text;}
@@ -1179,7 +1228,7 @@ shiftDialog.addEventListener('close',()=>{
 });
 function requestDashboardAction(action) {
   closeEmployeeMenu();
-  if(action==='signout')clearManualAdt();
+  if(action==='signout'){clearManualAdt();appointments?.clear();}
   window.parent.postMessage({type:'employee-dashboard-action', action}, location.origin);
 }
 $('employeeSignOut').onclick = () => requestDashboardAction('signout');
@@ -1187,7 +1236,7 @@ $('employeeResetPassword').onclick = () => requestDashboardAction('password');
 $('backToManagement').onclick = () => requestDashboardAction('management');
 
 $('employeeUndoButton').onclick=async()=>{const {data,error}=await client.rpc('undo_my_shift');if(error||!data){alert(error?.message||'Undo window has expired');return}clearInterval(undoTimer);$('employeeUndo').style.display='none';shiftNotice('Shift undone.');await refresh()};
-if(client)watchDashboardSession(client,()=>current?.user_id,()=>{clearManualAdt();document.body.hidden=true;current=null;employeeOwner=null});
+if(client)watchDashboardSession(client,()=>current?.user_id,()=>{clearManualAdt();appointments?.clear();document.body.hidden=true;current=null;employeeOwner=null});
 window.addEventListener('shiftchange',()=>refresh());
 if(!client){msg('Supabase library unavailable. Check internet access.');return}
 (async()=>{try{

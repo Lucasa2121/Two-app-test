@@ -228,3 +228,19 @@ Reports Management links to OpusX and explains how to get the Ranker from the
 daily Outlook email. Download the Excel workbook and upload it directly; do
 not convert it to a PDF. Existing privately published estimates stay readable
 and the old client write permission is revoked.
+
+## Store appointments
+
+Appointments is collapsed at the bottom of Employee. Active reps and
+Management see the same store list, including Eastern dates/times and the
+assigned rep. New entries are assigned to the signed-in creator. Only that rep
+or Management can reschedule, close or delete, and close and delete require an
+in-app confirmation. Close removes the entry from the active list and erases
+its customer contact fields; delete removes the entry entirely.
+
+There is no public customer-data route, browser storage, customer outreach, or
+external calendar action. The private table is reachable only through the
+membership-checked action. Open lists refresh periodically and after saves.
+Deactivate/remove a rep without removing shared upcoming appointments:
+Management can still manage them if the rep becomes unavailable. Browser and
+database acceptance checks use synthetic contacts only.

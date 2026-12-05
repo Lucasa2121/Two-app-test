@@ -1,0 +1,51 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {PGlite}=require('@electric-sql/pglite');
+const uid=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0');
+const rep=uid(1),other=uid(2),admin=uid(3),inactive=uid(4),appt=uid(10),second=uid(11);
+(async()=>{
+ const db=new PGlite();
+ try{
+ await db.exec(`
+ create role authenticated;create role anon;
+ create schema auth;create schema elevate_private;
+ grant usage on schema auth,elevate_private to authenticated;
+ create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+ create table public.team_profiles(user_id uuid primary key,role text,active boolean,full_name text,display_name text);
+ insert into public.team_profiles values ('${rep}','employee',true,'Rep Account','Jo'),('${other}','employee',true,'Second Rep',null),('${admin}','admin',true,'Management',null),('${inactive}','employee',false,'Inactive',null);
+ `);
+ const mig=fs.readdirSync(path.resolve(__dirname,'../supabase/migrations')).find(n=>n.endsWith('_store_appointments.sql'));
+ await db.exec(fs.readFileSync(path.resolve(__dirname,'../supabase/migrations',mig),'utf8'));
+ const future=(await db.query("select ((now() at time zone 'America/New_York')::date + 1)::text as day")).rows[0].day;
+ const run=(action,id=null,name=null,phone=null,day=null,time=null,version=null)=>db.query('select public.store_appointment_action($1,$2,$3,$4,$5,$6,$7) as value',[action,id,name,phone,day,time,version]).then(r=>r.rows[0].value);
+ const as=async(user,fn)=>{await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user]);await db.exec('set role authenticated');try{return await fn();}finally{await db.exec('reset role');}};
+ const create=(id,time='13:15')=>run('create',id,'Sample Customer','(202) 555-0108',future,time);
+ await assert.rejects(()=>as(inactive,()=>run('list')),/Active Elevate/);
+ await assert.rejects(()=>as('',()=>run('list')),/Active Elevate/);
+ await assert.rejects(()=>as(rep,()=>run('create',appt,'Sample Customer','call me',future,'13:15')),/valid phone/);
+ await assert.rejects(()=>as(rep,()=>run('create',appt,'Sample Customer','2025550108','2000-01-01','13:15')),/valid upcoming/);
+ assert.equal((await as(rep,()=>create(appt))).status,'saved');
+ assert.equal((await as(rep,()=>create(appt))).status,'saved');
+ const peer=await as(other,()=>run('list'));
+ assert.equal(peer.length,1);assert.equal(peer[0].customer_name,'Sample Customer');assert.equal(peer[0].phone,'2025550108');
+ assert.equal(peer[0].day,future);assert.equal(peer[0].time,'13:15');assert.equal(peer[0].rep,'Jo');assert.equal(peer[0].can_manage,false);
+ assert.equal((await as(admin,()=>run('list')))[0].can_manage,true);
+ await assert.rejects(()=>as(other,()=>run('reschedule',appt,null,null,future,'15:55',1)),/assigned rep or Management/);
+ await assert.rejects(()=>as(other,()=>run('delete',appt,null,null,null,null,1)),/assigned rep or Management/);
+ await assert.rejects(()=>as(other,()=>db.query('select * from elevate_private.store_appointments')),/permission denied/);
+ assert.equal((await as(rep,()=>run('reschedule',appt,'Not allowed to change','1111111111',future,'15:55',1))).status,'saved');
+ const modified=(await as(other,()=>run('list')))[0];
+ assert.equal(modified.time,'15:55');assert.equal(modified.customer_name,'Sample Customer');assert.equal(modified.phone,'2025550108');
+ await assert.rejects(()=>as(admin,()=>run('close',appt,null,null,null,null,1)),/appointment changed/i);
+ assert.equal((await as(admin,()=>run('close',appt,null,null,null,null,2))).status,'closed');
+ assert.deepEqual(await as(other,()=>run('list')),[]);
+ const closed=(await db.query('select customer_name,phone,closed_at is not null as closed from elevate_private.store_appointments where id=$1',[appt])).rows[0];
+ assert.deepEqual(closed,{customer_name:null,phone:null,closed:true});
+ await as(rep,()=>create(second));
+ await db.query('delete from public.team_profiles where user_id=$1',[rep]);
+ const abandoned=(await as(other,()=>run('list')))[0];assert.equal(abandoned.rep,'Unassigned');assert.equal(abandoned.can_manage,false);
+ assert.equal((await as(admin,()=>run('delete',second,null,null,null,null,1))).status,'deleted');
+ assert.deepEqual(await as(other,()=>run('list')),[]);
+ await db.exec('set role anon');await assert.rejects(()=>run('list'),/permission denied/);
+ console.log('Appointments: shared active access, owner/admin edits, retry, close/contact cleanup, and deletion passed.');
+ }finally{await db.close();}
+})().catch(e=>{console.error(e);process.exitCode=1});
