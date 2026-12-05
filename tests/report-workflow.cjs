@@ -154,49 +154,69 @@ assert.doesNotMatch(fs.readFileSync(path.join(__dirname,'../employee.html'),'utf
 console.log('Store Overview selects the full published store report over local test rows');
 
 const rankerIntake=admin.slice(admin.indexOf('async function saveIntakeFiles('),admin.indexOf("$('stageDailyReports').onclick"));
-async function testRankerReceipt(existing){
- const receipt=[],elements=new Map(),writes=[];
+async function testRankerReceipt(scenario){
+ const receipt=[],elements=new Map(),writes=[],rpc=[];
  const details={open:false};
- let historyOpened=false;
+ let reviewOpened=false;
  const $=id=>{
-  if(!elements.has(id))elements.set(id,{value:'ranker.xlsx',closest:()=>details,scrollIntoView:()=>{historyOpened=true}});
+  if(!elements.has(id))elements.set(id,{value:'ranker.xlsx',closest:()=>details,scrollIntoView(){details.open=true;}});
   return elements.get(id);
  };
+ const rows=[{uid:'ZZ12345',rates:{csat:0.9},bonus_actuals:{},bonus_home_store_confirmed:true}];
  const ctx={
-  $,reportAttemptFailures:{},openReportsReview(){historyOpened=true;},reportReceipt:(...args)=>receipt.push(args),
+  $,reportAttemptFailures:{},openReportsReview(){reviewOpened=true;},reportReceipt:(...args)=>receipt.push(args),
   db:{
    auth:{getUser:async()=>({data:{user:{id:'fixture-admin'}}})},
-   storage:{from:()=>({upload:async()=>({error:existing?{message:'Object already exists'}:null})})},
-   from:table=>{assert.equal(table,'report_imports');return {insert:async row=>{
-    writes.push(row);
-    return {error:existing?{code:'23505'}:null};
-   }}}
+   storage:{from:()=>({upload:async(path,file,opts)=>{
+    assert.match(path,/^fixture-admin\/intake\/fixture-digest\.xlsx$/);assert.equal(opts.upsert,false);
+    return {error:scenario==='duplicate'?{message:'Object already exists'}:null};
+   }})},
+   rpc:async(name,args)=>{
+    rpc.push({name,args});
+    if(scenario==='conflict')return {error:{code:'22023',message:'Conflicting existing report period.'}};
+    if(scenario==='transport')return {error:{code:'503',message:'Temporary service error.'}};
+    return {data:{status:scenario==='duplicate'?'duplicate':'posted',period_end:'2026-12-02'}};
+   },
+   from:table=>{assert.equal(table,'report_imports');return {insert:async row=>{writes.push(row);return {error:null};}}}
   },
+  storeDay:()=> '2026-12-03',
   documentDigest:async()=> 'fixture-digest',
-  inspectRankerWorkbook:async()=>({review_required:true}),
+  inspectRankerWorkbook:async()=>{if(scenario==='parse')throw Error('Missing or ambiguous worksheet.');return {ranker_rows:rows};},
+  verifiedRankerIntake:metadata=>({rows:metadata.ranker_rows,start:'2026-12-01',end:'2026-12-02',diagnostics:scenario==='diagnostic'?['Invalid workbook dates.']:[]}),
   refreshDailyImports:async()=>{},refreshWorkflow:async()=>{}
  };
  await vm.runInNewContext(rankerIntake+"\nsaveIntakeFiles([{file:{name:'ranker.xlsx',size:1024},type:'rsc_ranker',exts:['xlsx'],id:'rankerImport'}])",ctx);
- assert.equal(writes.length,1);
- assert.equal(writes[0].status,'pending','New Ranker uploads still enter review');
+ if(scenario==='transport'){
+  assert.equal(receipt.length,0);assert.equal(writes.length,0);
+  assert.match($('dailyImportStatus').textContent,/Upload stopped: Temporary service error/);
+  return;
+ }
  assert.equal(receipt.length,1);
  const [type,title,detail,action,label]=receipt[0];
  assert.equal(type,'ranker');
- assert.equal(label,existing?'Open report history':'Review reports');
- action();
- assert.equal(details.open,Boolean(existing));
- assert.equal(historyOpened,true);
- if(existing){
-  assert.equal(title,'Ranker already received');
-  assert.match(detail,/No new copy was saved/);
-  assert.doesNotMatch(detail,/not posted|review it/i);
-  assert.doesNotMatch($('dailyImportStatus').textContent,/for review/);
+ if(['parse','diagnostic','conflict'].includes(scenario)){
+  assert.equal(writes.length,1);
+  assert.equal(writes[0].status,'pending');
+  assert.equal(writes[0].extracted_data.review_required,true);
+  assert.equal(writes[0].extracted_data.ranker_post_conflict,true);
+  assert.ok(writes[0].extracted_data.ranker_diagnostics.length);
+  if(scenario==='parse')assert.equal(writes[0].extracted_data.extraction_error,'Missing or ambiguous worksheet.');
+  assert.equal(rpc.length,Number(scenario==='conflict'));
+  assert.equal(title,'Ranker held for review');
+  assert.equal(label,'Review reports');action();assert.equal(reviewOpened,true);
  }else{
-  assert.equal(title,'Ranker saved for review');
-  assert.match(detail,/not posted.*review it/i);
-  assert.match($('dailyImportStatus').textContent,/saved for review/);
+  assert.equal(writes.length,0);assert.equal(rpc.length,1);
+  assert.equal(rpc[0].name,'post_verified_ranker');
+  assert.equal(rpc[0].args.p_rows,rows);assert.equal(rpc[0].args.p_start,'2026-12-01');assert.equal(rpc[0].args.p_end,'2026-12-02');
+  if(scenario==='duplicate'){
+   assert.equal(title,'Ranker already received'); assert.match(detail,/No new copy was saved/);
+   assert.equal(label,'Open report history');action();assert.equal(details.open,true);
+  }else{
+   assert.equal(title,'Ranker posted through 2026-12-02'); assert.match(detail,/No payroll was sent/);
+   assert.equal(label,undefined);
+  }
  }
 }
-Promise.all([testRankerReceipt({status:'approved'}),testRankerReceipt(null)])
- .then(()=>console.log('Duplicate approved Ranker and new Ranker upload receipts passed'))
+Promise.all(['clean','duplicate','parse','diagnostic','conflict','transport'].map(testRankerReceipt))
+ .then(()=>console.log('Ranker: verified auto-post, duplicate, held conflicts, diagnostics, and transient failure paths passed'))
  .catch(e=>{console.error(e);process.exitCode=1});

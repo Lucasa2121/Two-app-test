@@ -143,7 +143,14 @@ input,select,button{min-width:0}
 #onboardingChecklistRows{display:grid;gap:8px;margin:10px 0 0;padding:0;list-style:none}
 #onboardingChecklistRows li{padding:8px 0;border-top:1px solid #385472;overflow-wrap:anywhere}
 #onboardingChecklistRows small{display:block;margin-top:4px}
-</style><script src="./management-today.js?v=compact-actions-1"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script><script src="./session.js?v=dashboard-4"></script><script src="./estimator.js"></script><script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script><script src="./reports.js?v=automatic-bonus-1"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><!-- deployment-refresh: 2026-11-16; feature/management-completion; Fast Start and Payout Center --><link rel="stylesheet" href="./elevate-theme.css?v=icon-palette-1"></head><body class="elevate-management">
+#reportSources{margin:10px 0 14px}
+#reportSources summary{cursor:pointer;font-weight:650}
+#reportSources ol{padding-inline-start:1.25rem}
+#reportSources li+li{margin-top:4px}
+#openOpusX{display:inline-flex;min-height:44px;align-items:center;padding:7px 14px;border:1px solid #759ac0;border-radius:12px;background:#244a73;color:#f0f8ff;font-weight:750;text-decoration:none}
+#openOpusX:hover{background:#315c8b}
+#openOpusX:focus-visible{outline:2px solid #79ddff;outline-offset:3px}
+</style><script src="./management-today.js?v=compact-actions-1"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script><script src="./session.js?v=dashboard-4"></script><script src="./estimator.js"></script><script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script><script src="./reports.js?v=ranker-auto-1"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><!-- deployment-refresh: 2026-11-16; feature/management-completion; Fast Start and Payout Center --><link rel="stylesheet" href="./elevate-theme.css?v=icon-palette-1"></head><body class="elevate-management">
 <div id="login"><div class="card"><div class="tag">ELEVATE · MANAGEMENT</div><h1>Management Sign In</h1><p class="muted">Admin accounts only</p><form id="loginForm" onsubmit="return false"><label class="field">Email<input id="email" type="email" required autocomplete="username"></label><label class="field">Password<input id="password" type="password" required autocomplete="current-password"></label><button type="submit">Sign In</button></form><p id="loginError" class="warning"></p></div></div>
 <main><header class="home-banner management-header"><div><div class="tag">ELEVATE · STORE #306</div><h1>Management Center</h1><small id="identity">Cherrydale Point</small><small id="homeSystem">Management dashboard · Connected data</small></div><details id="managementMenu"><summary aria-label="Management menu">☰</summary><div class="management-menu-items"><button type="button" id="managementEmployee">My Employee Dashboard</button><button type="button" id="managementPassword">Reset password</button><button type="button" id="logout">Sign out</button></div></details></header><div class="page-navigation" id="pageNavigation" hidden><button type="button" id="homeButton" class="home-back" aria-label="Return to home dashboard">⌂ &nbsp; Home</button><span id="currentPageTitle" aria-live="polite"></span></div>
 <section id="home" class="section active">
@@ -153,7 +160,7 @@ input,select,button{min-width:0}
 </section>
 <section id="overview" class="section"><div class="overview-intro"><h2>Store MTD Performance</h2><div id="storeBreakdown" class="subtle"></div><button type="button" id="refreshStore" class="refresh-action">↻ Refresh Store Data</button><small id="storeRefreshStatus" class="muted" role="status"></small></div><div class="grid store-kpi-grid" id="storeMetrics"></div></section>
 <section id="team" class="section"><div class="card"><h2>Employee Performance · Month to Date</h2><div id="staffList"></div></div><div id="employeeDetail" class="card hidden"><div class="row space"><h2 id="detailName">Employee Dashboard</h2><button id="closeDetail">Close</button></div><div class="row refresh-row"><button type="button" id="refreshEmployee" class="refresh-action">↻ Refresh Employee Data</button><small id="employeeRefreshStatus" class="muted" role="status"></small></div><div id="detailMetrics"></div><p class="muted">Management detail view: official AGT/ADT calculations are preserved. The full pixel-identical Employee App preview is not implemented in this build.</p><div id="detailOfficial"></div><h3>Shift history</h3><div id="detailShifts"></div><div class="row"><label>Correct shift date <input id="fixDate" type="date"></label><button id="markWorked">Mark Worked</button><button id="markMissed">Remove Shift</button></div></div></section>
-<section id="reports" class="section"><div class="card" id="fastGoalManagement" hidden><div class="help-heading"><h2>Shared KPI Targets &amp; Fast Start Goals</h2><button type="button" class="help-toggle" aria-label="About Fast Start goals" aria-controls="fastGoalHelp" aria-expanded="false"><span aria-hidden="true">i</span></button></div><p class="help-copy" id="fastGoalHelp" hidden>Enter whole-unit goals for the current store month. Goals sync to employee devices and do not change official AGT/ADT targets.</p><div id="fastGoalInputs" class="grid"></div><button type="button" id="saveFastGoals">Save Fast Start Goals</button><p id="fastGoalStatus" class="muted" role="status"></p></div><section class="card" aria-labelledby="reportWorkflowHeading"><h2 id="reportWorkflowHeading">Report status</h2><div id="reportWorkflowSummary"></div></section><section class="card" aria-labelledby="reportReviewHeading"><h2 id="reportReviewHeading" tabindex="-1">Needs review</h2><p id="reportReviewStatus" class="muted" role="status">Checking reports…</p><p id="reportReviewFeedback" class="muted" role="status"></p><div id="pendingReportList"></div><section id="shiftSubmissions" hidden></section></section><div class="card" id="dailyReportImports"><div class="help-heading"><h2>Upload reports</h2><button type="button" class="help-toggle" aria-label="About report uploads" aria-controls="reportUploadHelp" aria-expanded="false"><span aria-hidden="true">i</span></button></div><p class="help-copy" id="reportUploadHelp" hidden>The Sales Performance Report replaces older month-to-date totals. Matching AT&amp;T UIDs receive employee updates. Ranker files go to review. Commission Detail posts private estimates matched to the payroll calendar, not paychecks.</p><div class="grid"><label class="field">RSC Ranker · Excel<input id="rankerImport" type="file" accept=".xlsm,.xlsx"></label><label class="field">Commission Detail · PDF<input id="commissionImport" type="file" accept=".pdf,application/pdf"></label><label class="field">Sales Performance Report · PDF<input id="salesImport" type="file" accept=".pdf,application/pdf" aria-describedby="kpiPublishStatus"></label></div><button type="button" id="stageDailyReports">Upload selected reports</button><p id="kpiPublishStatus" class="muted" role="status"></p><p id="commissionPostStatus" class="muted" role="status"></p><p id="dailyImportStatus" class="muted" role="status"></p><div id="reportReceipts" aria-label="Upload receipts" aria-live="polite" hidden></div><details class="report-history"><summary>Uploaded report history <span id="dailyImportCount"></span></summary><p class="muted">Recent completed files. Items still awaiting action are under Needs review.</p><div id="dailyImportHistory"></div></details></div><details class="card"><summary>Optional commission and bonus upload reminder</summary><p>Track the last report date to set a local reminder. This does not change payroll or publish a report.</p><label class="field">Latest reviewed report date<input id="payoutLastReportDate" type="date"></label><p id="payoutNextReportReminder" class="muted" role="status">Select the latest reviewed report date to see when the next upload is due. This reminder is local to this page.</p></details><details class="card"><summary>Published Sales and device snapshots</summary><div id="reportHistory"></div><h3>Saved compact KPI snapshots (this device)</h3><div id="localSnapshotHistory" class="muted"></div></details></section>
+<section id="reports" class="section"><div class="card" id="fastGoalManagement" hidden><div class="help-heading"><h2>Shared KPI Targets &amp; Fast Start Goals</h2><button type="button" class="help-toggle" aria-label="About Fast Start goals" aria-controls="fastGoalHelp" aria-expanded="false"><span aria-hidden="true">i</span></button></div><p class="help-copy" id="fastGoalHelp" hidden>Enter whole-unit goals for the current store month. Goals sync to employee devices and do not change official AGT/ADT targets.</p><div id="fastGoalInputs" class="grid"></div><button type="button" id="saveFastGoals">Save Fast Start Goals</button><p id="fastGoalStatus" class="muted" role="status"></p></div><section class="card" aria-labelledby="reportWorkflowHeading"><h2 id="reportWorkflowHeading">Report status</h2><div id="reportWorkflowSummary"></div></section><section class="card" aria-labelledby="reportReviewHeading"><h2 id="reportReviewHeading" tabindex="-1">Needs review</h2><p id="reportReviewStatus" class="muted" role="status">Checking reports…</p><p id="reportReviewFeedback" class="muted" role="status"></p><div id="pendingReportList"></div><section id="shiftSubmissions" hidden></section></section><div class="card" id="dailyReportImports"><div class="help-heading"><h2>Upload reports</h2><button type="button" class="help-toggle" aria-label="About report uploads" aria-controls="reportUploadHelp" aria-expanded="false"><span aria-hidden="true">i</span></button></div><p class="help-copy" id="reportUploadHelp" hidden>The Sales Performance Report replaces older month-to-date totals. Matching AT&amp;T UIDs receive employee updates. Verified Ranker workbooks post automatically. Conflicts stay in Needs review. Commission Detail posts private estimates matched to the payroll calendar, not paychecks.</p><a id="openOpusX" href="https://apps.cellularworld.net/" target="_blank" rel="noopener noreferrer">OpusX</a><details id="reportSources"><summary>How to get the RSC Ranker</summary><ol><li>Open Outlook and find the daily RSC Ranker email.</li><li>Download the Excel workbook (.xlsx or .xlsm).</li><li>Back here, choose that file under RSC Ranker and tap Upload selected reports.</li></ol></details><div class="grid"><label class="field">RSC Ranker · Excel<input id="rankerImport" type="file" accept=".xlsm,.xlsx"></label><label class="field">Commission Detail · PDF<input id="commissionImport" type="file" accept=".pdf,application/pdf"></label><label class="field">Sales Performance Report · PDF<input id="salesImport" type="file" accept=".pdf,application/pdf" aria-describedby="kpiPublishStatus"></label></div><button type="button" id="stageDailyReports">Upload selected reports</button><p id="kpiPublishStatus" class="muted" role="status"></p><p id="commissionPostStatus" class="muted" role="status"></p><p id="dailyImportStatus" class="muted" role="status"></p><div id="reportReceipts" aria-label="Upload receipts" aria-live="polite" hidden></div><details class="report-history"><summary>Uploaded report history <span id="dailyImportCount"></span></summary><p class="muted">Recent completed files. Items still awaiting action are under Needs review.</p><div id="dailyImportHistory"></div></details></div><details class="card"><summary>Optional commission and bonus upload reminder</summary><p>Track the last report date to set a local reminder. This does not change payroll or publish a report.</p><label class="field">Latest reviewed report date<input id="payoutLastReportDate" type="date"></label><p id="payoutNextReportReminder" class="muted" role="status">Select the latest reviewed report date to see when the next upload is due. This reminder is local to this page.</p></details><details class="card"><summary>Published Sales and device snapshots</summary><div id="reportHistory"></div><h3>Saved compact KPI snapshots (this device)</h3><div id="localSnapshotHistory" class="muted"></div></details></section>
 <section id="accounts" class="section"><div class="card"><div class="help-heading"><h2>User Account Management</h2><button type="button" class="help-toggle" aria-label="About user account management" aria-controls="teamAccountHelp" aria-expanded="false"><span aria-hidden="true">i</span></button></div><p class="help-copy" id="teamAccountHelp" hidden>Choose Admin for access to Management or Employee for the personal dashboard. An invitation creates a team member’s login.</p><section id="salesMatchPanel" hidden aria-labelledby="salesMatchHeading"><h3 id="salesMatchHeading" tabindex="-1">Check rep matches</h3><p id="salesMatchStatus" role="status"></p><div id="salesMatchList" class="row"></div></section><details id="onboardingChecklist"><summary>Onboarding checklist</summary><p class="muted">An invite record doesn’t confirm email delivery or a first sign-in. Sales matching is checked against the latest posted report this month.</p><ul id="onboardingChecklistRows" aria-label="Team onboarding status"></ul></details><div id="accountList"></div><p id="salesAccountRefreshStatus" class="muted" role="status"></p><div id="salesAccountRefreshOriginal" hidden><label class="field">Choose the original posted Sales PDF<input type="file" id="salesAccountRefreshFile" accept=".pdf,application/pdf" aria-describedby="salesAccountRefreshStatus"></label><button type="button" id="salesAccountRefreshCancel">Cancel refresh</button></div><h3>Invite team member</h3><form id="inviteForm"><div class="grid"><div class="field"><label for="newName">Full name</label><input id="newName" required aria-describedby="inviteReportNameHelp"><small class="muted" id="inviteReportNameHelp">Use the name shown under Employee Totals in Commission Detail. For a preferred display name, use Goes by after inviting.</small></div><label class="field">AT&amp;T UID<input id="newUid" required></label><label class="field">Email<input id="newEmail" type="email" required></label><label class="field">Permission<select id="newRole"><option value="employee">Employee</option><option value="admin">Admin</option></select></label></div><button type="submit">Send Invitation</button></form></div></section>
 <dialog id="salesMatchDialog" class="card" aria-labelledby="salesMatchTitle">
 <h2 id="salesMatchTitle">Match a Sales row</h2><p id="salesMatchRowLabel"></p>
@@ -246,7 +253,7 @@ function importNode(tag,text,className){
 }
 function describeReportImport(r){
  const fileType={rsc_ranker:'RSC Ranker',sales:'Sales report',commission:'Commission report'}[r.report_type]||'Report';
- const status={approved:'Approved',reviewed:'Inspected',pending:'Awaiting review',rejected:'Rejected'}[r.status]||r.status;
+ const status={approved:r.report_type==='rsc_ranker'&&r.extracted_data?.metrics_verified?'Verified':'Approved',reviewed:'Needs review',pending:'Needs review',rejected:'Rejected'}[r.status]||r.status;
  const data=r.extracted_data||{};
  const card=importNode('details',null,'report-entry');
  card.dataset.importId=r.id;
@@ -257,6 +264,11 @@ function describeReportImport(r){
   card.append(importNode('p','Verified period: '+r.period_start+' to '+r.period_end,'muted'));
  }else if(data.detected_dates?.length){
   card.append(importNode('p','Detected dates (not verified): '+data.detected_dates.join(' to '),'muted'));
+ }
+ if(Array.isArray(data.ranker_diagnostics)&&data.ranker_diagnostics.length){
+  const diagnostics=importNode('ul',null,'warning');
+  for(const issue of data.ranker_diagnostics)diagnostics.append(importNode('li',issue));
+  card.append(diagnostics);
  }
  if(data.extraction_error){
   card.append(importNode('p','Could not read figures: '+data.extraction_error,'warning'));
@@ -393,53 +405,103 @@ function renderReportImportRows(el,imports,emptyText){
  el.replaceChildren();
  if(!imports.length&&emptyText)el.appendChild(importNode('p',emptyText,'muted'));
  for(const r of imports){
- const card=describeReportImport(r);
- card.open=openReports.has(r.id);
- if(r.storage_path){const download=document.createElement('button');download.type='button';download.textContent='Open original file';download.onclick=async()=>{const {data,error}=await db.storage.from('management-report-files').createSignedUrl(r.storage_path,60);if(error)throw error;window.open(data.signedUrl,'_blank','noopener')};card.appendChild(download);}if(r.status==='reviewed'){const range=document.createElement('div');range.className='row';const startDate=document.createElement('input');startDate.type='date';startDate.value=r.period_start||r.extracted_data?.detected_dates?.[0]||'';const endDate=document.createElement('input');endDate.type='date';endDate.value=r.period_end||r.extracted_data?.detected_dates?.[1]||'';const startLabel=document.createElement('label');startLabel.textContent='Verified period start';startLabel.appendChild(startDate);const endLabel=document.createElement('label');endLabel.textContent='Verified period end';endLabel.appendChild(endDate);range.append(startLabel,endLabel);card.appendChild(range);let storeApoInput=null;
- if(r.report_type==='sales'){
-  const label=document.createElement('label');label.className='field';
-  label.textContent='Store APO printed on the report (optional; leave blank if absent)';
-  storeApoInput=document.createElement('input');storeApoInput.type='number';storeApoInput.min='0';storeApoInput.step='0.01';storeApoInput.inputMode='decimal';
-  label.appendChild(storeApoInput);card.appendChild(label);
+  const card=describeReportImport(r);
+  card.open=openReports.has(r.id);
+  if(r.storage_path){
+   const download=importNode('button','Open original file');download.type='button';
+   download.onclick=async()=>{
+    try{
+     const {data,error}=await db.storage.from('management-report-files').createSignedUrl(r.storage_path,60);
+     if(error)throw error;window.open(data.signedUrl,'_blank','noopener');
+    }catch(e){$('reportReviewFeedback').textContent='Could not open the original: '+e.message;}
+   };
+   card.append(download);
+  }
+  if(['pending','reviewed'].includes(r.status)){
+   const guidance=r.report_type==='rsc_ranker'?
+     'Nothing was posted from this workbook. Check the issue above and upload a corrected original. If this is an older pending workbook, upload the original again to run the current checks.':
+     'This item is from the old review flow. Upload a verified original through the matching report upload above.';
+   card.append(importNode('p',guidance,'muted'));
+   const reject=importNode('button','Reject report');reject.type='button';
+   reject.onclick=async()=>{
+    if(!confirm('Reject this held report? This will not change any posted figures.'))return;
+    reject.disabled=true;
+    try{
+     const {data,error}=await db.from('report_imports').update({status:'rejected'}).eq('id',r.id).eq('status',r.status).select('id');
+     if(error||!data?.length)throw error||Error('Report already changed');
+     $('reportReviewFeedback').textContent='Report rejected. Posted figures are unchanged.';
+     await refreshDailyImports();void refreshWorkflow();
+    }catch(e){$('reportReviewFeedback').textContent='Could not reject report: '+e.message;}
+    finally{reject.disabled=false;}
+   };
+   card.append(reject);
+  }
+  el.append(card);
  }
- const checkLabel=document.createElement('label');const verified=document.createElement('input');verified.type='checkbox';checkLabel.append(verified,document.createTextNode(' I checked the period and extracted figures against the original report.'));card.appendChild(checkLabel);const approve=document.createElement('button');approve.type='button';approve.textContent='Approve reviewed report';approve.onclick=async()=>{const a=startDate.value,b=endDate.value;if(!verified.checked||!a||!b||a>b){$('reportReviewFeedback').textContent='Verify both dates and check the inspection confirmation.';return}const storeApo=storeApoInput?.value.trim()?storeApoInput.valueAsNumber:null;
- if(storeApoInput&&(!storeApoInput.validity.valid||(storeApo!==null&&(!Number.isFinite(storeApo)||storeApo<0)))){
-  $('reportReviewFeedback').textContent='Enter a nonnegative Store APO with up to two decimal places, or leave it blank.';return
- }
- approve.disabled=true;try{const {data,error}=await db.from('report_imports').update({status:'approved',period_start:a,period_end:b,extracted_data:{...r.extracted_data,period_manually_verified:true,...(storeApoInput?{verified_store_apo:storeApo}:{}),metrics_verified:!r.extracted_data?.extraction_error && Boolean(r.extracted_data?.store||r.extracted_data?.commissions||r.extracted_data?.ranker_rows),publication_allowed:false}}).eq('id',r.id).eq('status','reviewed').select('id');if(error||!data?.length)throw error||Error('Report was changed by another user');$('reportReviewFeedback').textContent=r.report_type==='rsc_ranker'?'Ranker approved. Private bonus estimates update automatically when rules and all figures are verified. No payroll was sent.':'Report review approved. No employee KPI rows or payouts were published.';await refreshDailyImports();void refreshWorkflow()}catch(e){$('reportReviewFeedback').textContent='Approval blocked: '+e.message}finally{approve.disabled=false}};card.appendChild(approve)}if(r.status==='pending'){const note=document.createElement('p');note.className='muted';note.textContent='Reviewing confirms inspection only; it does not approve sales totals or payouts.';card.appendChild(note);for(const [state,label] of [['reviewed','Mark inspected'],['rejected','Reject report']]){const btn=document.createElement('button');btn.type='button';btn.textContent=label;btn.onclick=async()=>{if(!confirm(label+'? This does not publish any totals.'))return;btn.disabled=true;const {data,error}=await db.from('report_imports').update({status:state}).eq('id',r.id).eq('status','pending').select('id');if(error||!data?.length){$('reportReviewFeedback').textContent='Review update failed: '+(error?.message||'Report already changed')}else{$('reportReviewFeedback').textContent='Report marked '+state+'; no KPI totals changed.'}await refreshDailyImports();void refreshWorkflow()};card.appendChild(btn)}}el.appendChild(card)}}
+}
 async function saveIntakeFiles(selected){
- const status=$('dailyImportStatus');
  if(!selected.length)return;
- status.textContent='Saving Ranker files…';
- let completed=0;
+ const status=$('dailyImportStatus');
+ status.textContent='Checking Ranker workbook…';
  try{
   const {data:{user},error:authError}=await db.auth.getUser();
-  if(authError||!user)throw authError||Error('Sign in required');
+  if(authError||!user)throw authError||Error('Sign in required.');
   for(const {file,type,exts,id} of selected){
    const ext=file.name.split('.').pop().toLowerCase();
-   if(!exts.includes(ext))throw Error('Unexpected file type for '+type);
-   if(!file.size||file.size>30*1024*1024)throw Error('Invalid file size: '+file.name);
+   if(type!=='rsc_ranker'||!exts.includes(ext))throw Error('Choose an RSC Ranker Excel workbook.');
+   if(!file.size||file.size>30*1024*1024)throw Error('Choose a nonempty Ranker workbook no larger than 30 MB.');
+   let metadata,check;
+   try{
+    metadata=await inspectRankerWorkbook(file);
+    check=verifiedRankerIntake(metadata,storeDay());
+   }catch(e){
+    const reason=String(e.message||e);
+    if(reason==='Workbook reader unavailable.')throw e;
+    metadata={extraction_error:reason};
+    check={diagnostics:['Could not verify the original Ranker workbook.']};
+   }
+   status.textContent='Saving the original privately…';
    const digest=await documentDigest(file),path=user.id+'/intake/'+digest+'.'+ext;
-   const contentType=type==='rsc_ranker'?(ext==='xlsm'?'application/vnd.ms-excel.sheet.macroEnabled.12':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'):'application/pdf';
+   const contentType=ext==='xlsm'?'application/vnd.ms-excel.sheet.macroEnabled.12':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
    const {error:uploadError}=await db.storage.from('management-report-files').upload(path,file,{upsert:false,contentType});
    if(uploadError&&!/already exists|duplicate/i.test(uploadError.message))throw uploadError;
-   let metadata;
-   try{metadata=type==='rsc_ranker'?await inspectRankerWorkbook(file):await reportFileMetadata(file,type)}
-   catch(e){metadata={review_required:true,extraction_error:String(e.message||e)}}
-   const {error}=await db.from('report_imports').insert({report_type:type,original_filename:file.name,storage_path:path,uploaded_by:user.id,status:'pending',extracted_data:{...metadata,sha256:digest,file_size:file.size,original_file_stored:true}});
-   if(error&&error.code!=='23505')throw error;
-   if(!error)completed++;
-   const receiptDetail=error
-    ?'No new copy was saved. Check Needs review or Uploaded report history for the existing workbook.'
-    :'Not posted to dashboards. Open Uploaded report history to review it.';
+   let result;
+   if(!check.diagnostics.length){
+    status.textContent='Posting verified Ranker to dashboards…';
+    const {data,error}=await db.rpc('post_verified_ranker',{
+     p_name:file.name,p_digest:digest,p_start:check.start,p_end:check.end,p_rows:check.rows
+    });
+    if(error?.code==='22023')check.diagnostics.push(error.message||'The store, report period, or verified figures conflict.');
+    else if(error)throw error;
+    else if(!['posted','duplicate'].includes(data?.status))throw Error('Posting could not be confirmed. Check Reports before retrying.');
+    else result=data;
+   }
+   if(check.diagnostics.length){
+    const {error}=await db.from('report_imports').insert({report_type:type,original_filename:file.name,storage_path:path,uploaded_by:user.id,status:'pending',extracted_data:{
+     ...metadata,review_required:true,ranker_post_conflict:true,ranker_diagnostics:check.diagnostics,
+     sha256:digest,file_size:file.size,original_file_stored:true
+    }});
+    if(error&&error.code!=='23505')throw error;
+    if(error)result={status:'duplicate'};
+   }
+   if(result?.status==='posted'){
+    const detail='Dashboards use the latest verified period. '+(check.incomplete?'Some rep figures are missing or their bonus eligibility is unverified. ':'')+
+      'Bonus estimates update only when all required figures and rules are verified. No payroll was sent.';
+    reportReceipt('ranker','Ranker posted through '+result.period_end,detail);
+   }else if(result?.status==='duplicate'){
+    reportReceipt('ranker','Ranker already received','No new copy was saved. Check Needs review or Uploaded report history for the existing workbook.',()=>{
+     $('dailyImportHistory').closest('details').open=true;$('dailyImportHistory').scrollIntoView({block:'start'});
+    },'Open report history');
+   }else{
+    reportReceipt('ranker','Ranker held for review',check.diagnostics.join(' ')+' No Ranker figures changed.',openReportsReview,'Review reports');
+   }
    reportAttemptFailures.ranker=false;
-   reportReceipt('ranker',error?'Ranker already received':'Ranker saved for review',receiptDetail,()=>{if(!error)return openReportsReview();$('dailyImportHistory').closest('details').open=true;$('dailyImportHistory').scrollIntoView({block:'start'});},error?'Open report history':'Review reports');
+   status.textContent='';
    $(id).value='';
   }
-  status.textContent=completed?completed+' file(s) saved for review.':'This Ranker workbook was already received.';
-  try{await refreshDailyImports()}catch{status.textContent+=' Refresh Management to see the latest upload history.';}
- void refreshWorkflow();
- }catch(e){status.textContent=completed+' saved for review. Upload stopped: '+e.message;}
+  try{await refreshDailyImports()}catch{status.textContent='Refresh Management to see the latest Ranker status.';}
+  void refreshWorkflow();
+ }catch(e){status.textContent='Upload stopped: '+(e.message||'Could not confirm the Ranker upload.');}
 }
 $('stageDailyReports').onclick=async()=>{
  const button=$('stageDailyReports');
@@ -1286,4 +1348,4 @@ renderFastGoals();renderFast();
 
 if(db)watchDashboardSession(db,()=>me?.user_id,()=>{me=null;document.body.hidden=true});
 setInterval(()=>{if(me)load().catch(()=>{})},60000);
-</script><script>(function(){function update(){const el=document.getElementById('payoutLastReportDate'),out=document.getElementById('payoutNextReportReminder');if(!el||!out)return;const v=el.value;if(!v){out.textContent='Select the latest reviewed report date to see when the next upload is due. No automatic upload or publication occurs.';return;}const date=new Date(v+'T12:00:00');if(Number.isNaN(date.getTime()))return;date.setDate(date.getDate()+3);out.textContent='Next recommended commission and bonus report review: '+date.toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})+'. Manual upload and Management approval required.';}document.addEventListener('change',function(e){if(e.target&&e.target.id==='payoutLastReportDate')update();});})();</script><script src="./payout-rules.js?v=automatic-bonus-1"></script><script src="./commission-detail.js?v=1"></script><script src="./payout-review.js?v=automatic-bonus-1"></script></body></html>
+</script><script>(function(){function update(){const el=document.getElementById('payoutLastReportDate'),out=document.getElementById('payoutNextReportReminder');if(!el||!out)return;const v=el.value;if(!v){out.textContent='Select the latest reviewed report date to see when the next upload is due. No automatic upload or publication occurs.';return;}const date=new Date(v+'T12:00:00');if(Number.isNaN(date.getTime()))return;date.setDate(date.getDate()+3);out.textContent='Next recommended commission and bonus report review: '+date.toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})+'. Manual upload and Management approval required.';}document.addEventListener('change',function(e){if(e.target&&e.target.id==='payoutLastReportDate')update();});})();</script><script src="./payout-rules.js?v=automatic-bonus-1"></script><script src="./commission-detail.js?v=1"></script><script src="./payout-review.js?v=one-step-1"></script></body></html>

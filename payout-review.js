@@ -172,7 +172,6 @@ async function loadPayoutReview() {
   await showCommissionPayPeriods(history);
   if(!records.length&&history.children.length===1)history.append(reviewElement('p','No published estimates yet.'));
   const automatic=await db.rpc('get_team_automatic_bonus_estimates');
-  const automaticIds=new Map();
   const automaticCard=reviewElement('details');
   automaticCard.append(reviewElement('summary','Automatic bonus estimates'));
   const automaticRows=automatic?.data;
@@ -181,11 +180,9 @@ async function loadPayoutReview() {
   else for(const {employee_id,estimate:e} of automaticRows){
    if(e?.status==='tier_mismatch'){
     automaticCard.append(reviewElement('p',name(employee_id)+' · Ranker tier differs from the confirmed store tier. Check the workbook before estimating a bonus.'));
-    automaticIds.set(employee_id,storeDay().slice(0,7)+'-01');
     continue;
    }
    if(e?.status!=='estimate'||!Number.isFinite(e.total))continue;
-   automaticIds.set(employee_id,e.period_start);
    if(records.some(r=>r.kind==='bonus'&&r.employee_id===employee_id&&r.period_start?.slice(0,7)===e.period_start.slice(0,7)))continue;
    automaticCard.append(reviewElement('p',name(employee_id)+' · Ranker through '+e.period_end+' · '+money(e.total)+
     ' estimated · '+money(e.base)+' base'+(e.kicker>0?' + '+money(e.kicker)+' Elite 8':'')+(Number.isInteger(e.tier)?' · Store Tier '+e.tier:'')+
@@ -193,33 +190,7 @@ async function loadPayoutReview() {
   }
   if(automaticCard.children.length===1)automaticCard.append(reviewElement('p','Existing published estimates are listed above.'));
   history.append(automaticCard);
-  const sources=take(await db.from('report_imports').select('*').eq('status','approved').order('period_end',{ascending:false}));
-  const active=take(await db.from('monthly_estimator_rules').select('plan_id,kind,effective_month').order('approved_at',{ascending:false}));
-  for(const source of sources.filter(s=>s.extracted_data?.metrics_verified)){
-    const kind=source.report_type==='commission'?'commission':source.report_type==='rsc_ranker'?'bonus':null;
-    const version=active.find(r=>r.kind===kind&&r.effective_month===source.period_end.slice(0,7)+'-01');
-    if(!version)continue;
-    const candidates=source.extracted_data.commissions||source.extracted_data.ranker_rows||[];
-    for(const c of candidates){
-      const matches=profiles.filter(p=>p.active && (c.uid ? p.att_uid?.toUpperCase()===c.uid.toUpperCase() :
-        p.full_name.trim().toLowerCase()===c.name.trim().toLowerCase()));
-      const box=reviewElement('div');box.className='card';
-      box.append(reviewElement('strong',c.name+' · '+kind+' · through '+source.period_end));
-      if(matches.length!==1){box.append(reviewElement('p','Employee match requires review.'));history.append(box);continue;}
-      const employee=matches[0];
-      if(kind==='bonus'&&automaticIds.get(employee.user_id)===source.period_start)continue;
-      if(records.some(r=>r.employee_id===employee.user_id&&r.kind===kind&&r.report_id===source.id))continue;
-      const amount=reviewElement('input');amount.type='number';amount.step='0.01';amount.setAttribute('aria-label','Reviewed estimate amount');
-      if(kind==='commission'){amount.value=c.amount;amount.readOnly=true;}
-      box.append(amount,action('Publish private estimate',async()=>{
-        if(!amount.value.trim()||!Number.isFinite(amount.valueAsNumber))throw Error('Enter the verified estimate.');
-        if(!confirm('Publish '+money(amount.valueAsNumber)+' as an estimate for '+employee.full_name+' through '+source.period_end+'?'))return;
-        take(await db.from('estimate_publications').insert({employee_id:employee.user_id,kind,report_id:source.id,
-          plan_id:version.plan_id,period_start:source.period_start,period_end:source.period_end,amount:amount.valueAsNumber}));
-        await loadPayoutReview();
-      }));history.append(box);
-    }
-  }
+
 }
 
 let rulesUploadBusy=false;

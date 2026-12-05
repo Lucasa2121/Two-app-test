@@ -75,16 +75,16 @@ function rankerSameHomeStore(home,report){
  const normalize=s=>String(s??'').trim().replace(/^#306\b\s*/i,'').replace(/\s+/g,' ').toLowerCase();
  return normalize(home)==='cherrydale point store'&&normalize(report)==='cherrydale point store';
 }
+const RANKER_BONUS_HEADERS=Object.freeze({Apo:'Acc Profit Per Opp',Voice:'PSTPD Voice Acts',Internet:'Internet Sales Cnt',
+ Opp:'Opp Pstpd Cnt',Cru:'CRU Voice Pstpd GA CT',Events:'Premium Out of Store Event Sales - PPV/Fiber/AIA',Fn:'FirstNet GA'});
+const normalizedRankerHeading=x=>String(x??'').trim().replace(/\s+/g,' ').toLowerCase();
+const rankerNumber=k=>typeof k==='number'?k:typeof k==='string'&&/^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(k.trim())?Number(k):null;
 function rankerBonusActuals(headers,row,rates){
- const number=k=>typeof k==='number'?k:typeof k==='string'&&/^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(k.trim())?Number(k):null;
- const keys={Apo:'Acc Profit Per Opp',Voice:'PSTPD Voice Acts',Internet:'Internet Sales Cnt',
-  Opp:'Opp Pstpd Cnt',Cru:'CRU Voice Pstpd GA CT',Events:'Premium Out of Store Event Sales - PPV/Fiber/AIA',Fn:'FirstNet GA'};
- const normalized=x=>String(x??'').trim().replace(/\s+/g,' ').toLowerCase();
  const inputs={};
- for(const [key,label] of Object.entries(keys)){
-  const cols=Object.keys(headers).filter(col=>normalized(headers[col])===normalized(label));
+ for(const [key,label] of Object.entries(RANKER_BONUS_HEADERS)){
+  const cols=Object.keys(headers).filter(col=>normalizedRankerHeading(headers[col])===normalizedRankerHeading(label));
   if(cols.length!==1)continue;
-  const v=number(row[cols[0]]);
+  const v=rankerNumber(row[cols[0]]);
   if(Number.isFinite(v)&&(key==='Apo'||Number.isSafeInteger(v)&&v>=0))inputs[key]=v;
  }
  for(const [key,source] of [['Protection','protAdv'],['Next','nextUp'],['Htp','htpAr']]){
@@ -114,36 +114,55 @@ async function inspectRankerWorkbook(file) {
   const relationships = Array.from(xml('xl/_rels/workbook.xml.rels').getElementsByTagName('Relationship'));
   const strings = parts['xl/sharedStrings.xml'] ? Array.from(xml('xl/sharedStrings.xml').getElementsByTagName('si'),node=>node.textContent) : [];
   function rows(name) {
-    const sheet=sheets.find(s=>s.getAttribute('name')===name);
-    const rel=relationships.find(r=>r.getAttribute('Id')===sheet?.getAttribute('r:id'));
+    const list=sheets.filter(s=>s.getAttribute('name')===name),sheet=list[0];
+    const rels=relationships.filter(r=>r.getAttribute('Id')===sheet?.getAttribute('r:id')),rel=rels[0];
+    if(list.length!==1||rels.length!==1)throw Error('Worksheet missing or ambiguous: '+name);
     const path=rel?.getAttribute('Target')||'';
     if(!/^(?:\/xl\/)?worksheets\/sheet\d+\.xml$/.test(path)) throw Error('Worksheet unavailable: '+name);
     return Array.from(xml(path.startsWith('/')?path.slice(1):'xl/'+path).getElementsByTagName('row'),row=>{
       const values={};
       for(const cell of row.getElementsByTagName('c')) {
-        const raw=cell.querySelector('v')?.textContent;
-        values[cell.getAttribute('r').replace(/\d/g,'')]=cell.getAttribute('t')==='s'?strings[Number(raw)]:cell.getAttribute('t')==='e'?undefined:raw;
+        const raw=cell.querySelector('v')?.textContent,col=cell.getAttribute('r')?.match(/^([A-Z]+)\d+$/)?.[1];
+        if(!col||Object.hasOwn(values,col))throw Error('Invalid or repeated cell address in '+name);
+        const type=cell.getAttribute('t');
+        values[col]=type==='s'?strings[Number(raw)]:type==='inlineStr'?cell.querySelector('is')?.textContent:type==='e'?undefined:raw;
       }
       return values;
     });
   }
   const spr=rows('SPR Data');
-  const dates=periodIn(Object.values(spr[0]||{}).join(' '));
+  const firstRow=Object.values(spr[0]||{}).join(' ');
+  const periods=[...new Set(Array.from(firstRow.matchAll(/\d{1,2}\/\d{1,2}\/\d{4}\s*[-–]\s*\d{1,2}\/\d{1,2}\/\d{4}/g),m=>periodIn(m[0]).join('|')))];
+  const dates=periods.length===1?periods[0].split('|'):[];
+  const diagnostics=[];
+  if(periods.length!==1)diagnostics.push(periods.length?'The SPR Data header contains conflicting report periods.':'The SPR Data header has no report period.');
+
   const ranking=rows('CW Rep Ranking');
-  const header=ranking.findIndex(row=>Object.values(row).includes('ATT UID')&&Object.values(row).includes('Location Name'));
-  if(header<0)throw Error('Ranker identity headings unavailable.');
+  const headers=ranking.map((row,i)=>Object.values(row).includes('ATT UID')&&Object.values(row).includes('Location Name')?i:-1).filter(i=>i>=0);
+  if(headers.length!==1)throw Error('Ranker identity headings are missing or ambiguous.');
+  const [header]=headers;
+  if(['ATT UID','Location Name','Employee Name','Roster Location Name'].some(label=>Object.values(ranking[header]).filter(x=>x===label).length!==1))
+   diagnostics.push('Ranker store and rep identity headings are missing or ambiguous.');
   const columns=Object.fromEntries(Object.entries(ranking[header]).map(([col,label])=>[label,col]));
   const get=(row,label)=>row[columns[label]];
   const store=ranking.slice(header+1).filter(r=>/#306\b.*Cherrydale/i.test(get(r,'Location Name')||''));
   if(!store.length)throw Error('No Cherrydale #306 rows found.');
   const metrics=ranking[0];
+  for(const label of Object.values(RANKER_BONUS_HEADERS)){
+   if(Object.values(metrics).filter(x=>normalizedRankerHeading(x)===normalizedRankerHeading(label)).length!==1)
+    diagnostics.push('Missing or ambiguous bonus column: '+label+'.');
+  }
   const fields=Object.entries(metrics).filter(([,label])=>['PSTPD Voice Acts','FirstNet GA','APO','CRU Voice Pstpd GA CT','Premium Out of Store Event Sales - PPV/Fiber/AIA'].includes(label));
   const rateIds={'1674':'csat','3487':'protAdv','3491':'htpAr','3493':'nextUp'};
   const sources=Object.create(null), duplicates=new Set();
-  const storeUids=new Set(store.map(row=>normalizeRankerUid(get(row,'ATT UID'))).filter(Boolean));
+  const rowUids=store.map(row=>normalizeRankerUid(get(row,'ATT UID')));
+  const storeUids=new Set(rowUids.filter(Boolean));
+  if(storeUids.size!==store.length)diagnostics.push('The store ranking has a missing, invalid, or duplicate AT&T UID.');
   const sourceRows=sheets.some(s=>s.getAttribute('name')==='My Results Rep Data')?rows('My Results Rep Data'):[];
   const currentMonth=dates[0]?new Intl.DateTimeFormat('en-US',{month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(dates[0]+'T12:00:00Z')):'';
-  const sourceHeader=sourceRows.findIndex(r=>r.G==='ATTUID'&&r.J==='KPI ID'&&r.K===currentMonth+' Actual');
+  const sourceHeaders=sourceRows.map((r,i)=>r.G==='ATTUID'&&r.J==='KPI ID'&&r.K===currentMonth+' Actual'?i:-1).filter(i=>i>=0);
+  const sourceHeader=sourceHeaders.length===1?sourceHeaders[0]:-1;
+  if(sourceHeader<0)diagnostics.push('My Results Rep Data has no unique '+(currentMonth||'current-month')+' Actual column.');
   if(sourceHeader>=0){
    for(const row of sourceRows.slice(sourceHeader+1)){
     const uid=normalizeRankerUid(row.G),key=rateIds[row.J];
@@ -152,13 +171,16 @@ async function inspectRankerWorkbook(file) {
     if(duplicates.has(pair))continue;
     if(Object.hasOwn(rates,key)){delete rates[key];duplicates.add(pair);continue;}
     const raw=String(row.K??'').trim();
-    const value=raw&&Number(raw);
+    const value=rankerNumber(raw);
+    if(raw&&(!Number.isFinite(value)||value<0))diagnostics.push('Invalid '+key+' value for AT&T UID '+uid+'.');
     rates[key]=Number.isFinite(value)&&value>=0?value:null;
    }
   }
+  for(const pair of duplicates)diagnostics.push('Repeated rate for AT&T UID '+pair.split(':')[0]+': '+pair.split(':')[1]+'.');
+  if(!Object.values(sources).some(r=>Object.values(r).some(Number.isFinite)))diagnostics.push('No usable current-month rate was found for this store.');
   // A missing source row is not the SUMIFS zero cached in the ranking worksheet.
-  return {detected_dates:dates,review_required:true,ranker_rate_version:sourceHeader>=0?1:0,bonus_actual_version:1,ranker_rows:store.map(r=>({
-    uid:get(r,'ATT UID'),name:get(r,'Employee Name'),tier:get(r,'Location Tier'),
+  return {detected_dates:dates,ranker_diagnostics:[...new Set(diagnostics)],review_required:diagnostics.length>0,ranker_rate_version:sourceHeader>=0?1:0,bonus_actual_version:1,ranker_rows:store.map(r=>({
+    uid:normalizeRankerUid(get(r,'ATT UID')),name:get(r,'Employee Name'),tier:get(r,'Location Tier'),
     rates:{...sources[normalizeRankerUid(get(r,'ATT UID'))]},
     bonus_actuals:rankerBonusActuals(metrics,r,sources[normalizeRankerUid(get(r,'ATT UID'))]),
     bonus_home_store_confirmed:rankerSameHomeStore(get(r,'Roster Location Name'),get(r,'Location Name')),
@@ -166,6 +188,18 @@ async function inspectRankerWorkbook(file) {
   }))};
 }
 
+function verifiedRankerIntake(metadata,today){
+ const [start,end]=metadata?.detected_dates||[];
+ const diagnostics=[...(metadata?.ranker_diagnostics||[])];
+ if(!start||!end||start!==today.slice(0,7)+'-01'||end<start||end>today)
+  diagnostics.push('Use a current-month-to-date Ranker, starting on the 1st and ending no later than today (Eastern).');
+ const rows=metadata?.ranker_rows||[];
+ if(metadata?.ranker_rate_version!==1||!rows.length)diagnostics.push('Could not verify the current-month store rows and rate source.');
+ if(diagnostics.length)return {diagnostics:[...new Set(diagnostics)]};
+ const incomplete=rows.filter(row=>Object.keys(row.rates||{}).length<4||Object.values(row.rates||{}).some(v=>!Number.isFinite(v))
+  ||Object.keys(row.bonus_actuals||{}).length<10||!row.bonus_home_store_confirmed).length;
+ return {start,end,rows,incomplete,diagnostics:[]};
+}
 
 function normalizeRankerUid(value){
  const uid=String(value??'').trim().toUpperCase();

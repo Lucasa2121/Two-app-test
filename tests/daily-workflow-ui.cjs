@@ -97,6 +97,13 @@ const appClient=`
   await frame.locator('#homeButton').click();
   assert.equal(await today.getByRole('button',{name:'Open Reports'}).count(),0);
   await frame.locator('[data-home="reports"]').click();
+  const opus=frame.getByRole('link',{name:'OpusX',exact:true});
+  await opus.waitFor();
+  assert.equal(await opus.getAttribute('href'),'https://apps.cellularworld.net/');
+  assert.equal(await opus.getAttribute('target'),'_blank');
+  await frame.locator('#reportSources summary').click();
+  await frame.getByText('Open Outlook and find the daily RSC Ranker email.',{exact:true}).waitFor();
+
   await frame.locator('#salesImport').setInputFiles({name:'sample-sales.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-fixture')});
   await frame.locator('#stageDailyReports').click();
   const receipt=frame.locator('#receipt-sales');

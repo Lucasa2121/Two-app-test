@@ -200,15 +200,16 @@ payouts. Use a regular approved invitation and an ordinary report cycle.
    rep. For a complete period, wait until the employer export includes all
    transactions for the final earning date. A date count is not payroll
    confirmation. Use a single-rep original if other names do not yet have
-   active matching profiles. Evaluate a new Ranker through its normal review.
+   active matching profiles. Upload a new Ranker and confirm a clean workbook posts immediately.
 4. Check management/employee switching, ADT navigation and Copy ADT on a phone.
    Confirm sign-in is still required on the next Eastern day. Do not interpret
    passing the synthetic regression suite as having completed this live check.
 
 ## Automatic monthly bonus estimates
 
-A current-month RSC Ranker that has passed the standard workbook inspection
-and approval can produce estimates without entering or publishing an amount.
+A verified current-month RSC Ranker posts automatically and can produce
+estimates without entering or publishing an amount. Missing or conflicting
+source information is held for correction rather than manually overwritten.
 The estimate uses its printed coverage, unique active rep UID, verified home
 store, exact sales actuals and My Results rates, and approved rules from the
 same month. An explicitly configured store tier persists until superseded; a
@@ -220,3 +221,10 @@ Automatic amounts do not certify payroll eligibility, do not edit stored
 estimates or official KPI calculations, and do not move funds. Missing or
 unverified inputs do not show an invented zero. Review a fresh ordinary
 Ranker rather than copying values from a different month.
+
+## Finding source reports
+
+Reports Management links to OpusX and explains how to get the Ranker from the
+daily Outlook email. Download the Excel workbook and upload it directly; do
+not convert it to a PDF. Existing privately published estimates stay readable
+and the old client write permission is revoked.

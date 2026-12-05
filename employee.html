@@ -346,16 +346,17 @@ header{background:linear-gradient(115deg,rgba(102,184,255,.34),rgba(80,105,197,.
 #employeeUndo{display:none;background:#144d51;border:1px solid #47bbac;border-radius:12px;padding:12px;margin:8px 16px;color:#fff}#employeeUndo button{margin-left:12px}
 body.employeeMode #openAdmin,body.employeeMode #adminDialog,body.employeeMode #openBackup,body.employeeMode #openHistory{display:none!important}
 #appMenu button[hidden] { display: none !important; }
-body.employeeMode .setup>div:nth-child(1),body.employeeMode .setup>div:nth-child(2),body.employeeMode #calculate,body.employeeMode #employeeName{display:none!important}
-body.employeeMode .setup{grid-template-columns:1fr!important}body.employeeMode #pendingNotice{display:none!important}
+body.employeeMode #employeeName{display:none!important}
+body.employeeMode .setup{grid-template-columns:1fr!important}
 body.employeeMode #whatIfBody input{pointer-events:none;opacity:.7}
 body.employeeMode #whatIfSection{display:none!important}
 body.employeeMode #shiftChart,body.employeeMode #chartLegend,body.employeeMode #clearChartSelection,body.employeeMode #historyList{display:none!important}
 body.employeeMode #employeeHistoryNotice{display:block}
 #employeeHistoryNotice{display:none;padding:12px;border:1px solid #475569;border-radius:10px;margin:10px 0;color:#cbd5e1}
 
-body.employeeMode.allowIndividualUploads .setup>div:nth-child(1),body.employeeMode.allowIndividualUploads .setup>div:nth-child(2){display:block!important}
-body.employeeMode.allowIndividualUploads #calculate{display:inline-block!important}
+#employeeIndividualUpload{display:none}
+body.employeeMode.allowIndividualUploads #employeeIndividualUpload{display:block}
+#employeeIndividualUpload[aria-busy="true"] .file-button{opacity:.65;cursor:wait}
 #employeePayoutPanel{display:none}body.employeeMode #employeePayoutPanel{display:block}
 #commissionPeriodHistory{display:grid;gap:10px;margin:12px 0}
 #commissionPeriodHistory[hidden]{display:none}
@@ -423,7 +424,12 @@ body.employeeMode #employeeToday{display:grid;grid-template-columns:minmax(0,1fr
   </dl>
   <button id="employeeTodayAdt" type="button">Go to ADT</button>
 </section>
-<section class="card"><div class="setup"><div><div class="label-with-info"><label for="pdfFileInput">Upload KPI PDF</label><button type="button" class="info" id="uploadInfo" aria-label="Instructions for downloading your KPI PDF" title="How to get your KPI PDF">i</button></div><div class="file-row"><label for="pdfFileInput" class="file-button">Upload</label><input id="pdfFileInput" type="file" accept=".pdf,application/pdf,.txt,.csv"><span id="fileName" class="file-name">No file selected</span></div><p id="fileStatus" class="muted">PDF, TXT or CSV • Confirm actual shifts worked manually; the report date range is not shift count.</p></div><div><label for="shiftsWorkedInput">MTD Shifts Worked</label><div class="stepper"><button type="button" id="minus" aria-label="Decrease shifts">−</button><input id="shiftsWorkedInput" type="number" min="0" max="60" step="0.5"><button type="button" id="plus" aria-label="Increase shifts">+</button></div></div><div><div class="label-with-info"><label>Overall Progress</label><button type="button" class="info" id="overallInfo" aria-label="Explain overall progress">i</button><span class="store-progress-rank" id="storeProgressRank" aria-live="polite" title="Rank uses the displayed Overall Progress percentage. Equal percentages share a rank. A current approved report and logged shifts are required.">Rank in store: —</span></div><div class="light"><div class="lights" role="img" aria-label="Overall KPI progress"><div class="light-unit"><span id="lightRed" class="bulb red"></span><span class="light-caption">Not Met</span></div><div class="light-unit"><span id="lightYellow" class="bulb yellow"></span><span class="light-caption">Almost There</span></div><div class="light-unit"><span id="lightGreen" class="bulb green"></span><span class="light-caption">Met</span></div></div><strong id="lightLabel" class="light-summary" style="font-size:12px">Not calculated</strong></div></div></div><details style="margin-top:12px"><summary style="cursor:pointer;font-size:13px;font-weight:700">Review PDF KPI actuals (read-only)</summary><div id="pendingKpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px;padding-top:12px"></div></details><div class="actions"><button type="button" id="calculate" class="primary">Calculate</button><span id="pendingNotice" class="dirty" aria-live="polite"></span></div></section>
+<section id="employeeIndividualUpload" class="card" aria-labelledby="employeeIndividualHeading">
+  <div class="label-with-info"><h2 id="employeeIndividualHeading">Upload my Sales PDF</h2><button type="button" class="info" id="uploadInfo" aria-label="Instructions for downloading your Sales PDF">i</button></div>
+  <div class="file-row"><label for="pdfFileInput" class="file-button">Choose PDF</label><input id="pdfFileInput" type="file" accept=".pdf,application/pdf" aria-describedby="fileStatus"><span id="fileName" class="file-name">No file selected</span></div>
+  <p id="fileStatus" class="muted" role="status">Choose your own current-month Sales PDF to submit it. Official numbers stay unchanged until Management verifies it.</p>
+</section>
+<section class="card"><div class="setup"><div><div class="label-with-info"><label>Overall Progress</label><button type="button" class="info" id="overallInfo" aria-label="Explain overall progress">i</button><span class="store-progress-rank" id="storeProgressRank" aria-live="polite" title="Rank uses the displayed Overall Progress percentage. Equal percentages share a rank. A current approved report and logged shifts are required.">Rank in store: —</span></div><div class="light"><div class="lights" role="img" aria-label="Overall KPI progress"><div class="light-unit"><span id="lightRed" class="bulb red"></span><span class="light-caption">Not Met</span></div><div class="light-unit"><span id="lightYellow" class="bulb yellow"></span><span class="light-caption">Almost There</span></div><div class="light-unit"><span id="lightGreen" class="bulb green"></span><span class="light-caption">Met</span></div></div><strong id="lightLabel" class="light-summary" style="font-size:12px">Not calculated</strong></div></div></div></section>
 <section id="employeeSalesSection" aria-labelledby="employeeSalesHeading">
 <h2 id="employeeSalesHeading" tabindex="-1">My Sales</h2><p id="employeeSalesCoverage" class="muted">Checking approved Sales coverage…</p>
 <div class="kpi-summary-row"><section class="card gp-card"><h2>Employee Gross Profit</h2><div class="gp-line"><div><span id="gpActual" class="gp-number">—</span><div id="gpPct" class="muted">Goal: $15,000</div></div></div><div class="progress"><span id="gpBar" style="width:0%"></span></div></section><section class="card htp-card" aria-label="MTD HTP"><div class="htp-mini-title"><div class="htp-title">MTD HTP</div><button type="button" class="htp-rate-button" id="myHtpInfo" aria-label="Show HTP and attach rates" aria-haspopup="dialog"><span aria-hidden="true">i</span></button></div><div id="htpValue" class="htp-value" aria-live="polite">—</div></section><section class="card htp-card csat-card" aria-label="CSAT"><div class="htp-title">CSAT</div><div id="myCsatValue" class="htp-value csat-value" aria-live="polite">—</div><small id="myCsatDate">No approved Ranker this month</small></section></div></section><dialog id="myHtpDialog" aria-labelledby="myHtpHeading"><h2 id="myHtpHeading">HTP &amp; attach rates</h2><dl class="htp-rates-list"><dt>ProtAdv</dt><dd id="myProtAdv">—</dd><dt>HTP AR</dt><dd id="myHtpAr">—</dd><dt>Next Up</dt><dd id="myNextUp">—</dd></dl><p class="muted" id="myHtpDate">No approved Ranker this month</p><form method="dialog"><button type="submit">Close</button></form></dialog><div class="fast-section-row"><section class="card fast-start" aria-label="Fast Start progress"><div class="fast-heading"><span>⚡ Fast Start</span><button type="button" id="fastInfo" class="info" aria-label="Explain Fast Start">i</button></div><div class="fast-dates" id="fastPeriod">Days 1–7 · Monthly kickoff</div><p class="fast-caption">33% minimum · 50% goal (max)</p><div id="fastMetrics" class="fast-metrics" aria-live="polite"></div><p id="fastNote" class="fast-note"></p></section></div><section class="card unified-panel" aria-label="AGT ADT Results and Daily Shift Priority"><div class="section-head"><div><h2 id="employeePriorityHeading" tabindex="-1">AGT / ADT Results &amp; Priority</h2><p class="muted unified-intro">Official daily targets, progress, and shift priority in one view. Ranked from highest to lowest priority.</p><div class="priority-heading-actions"><button type="button" class="info" id="priorityInfo" aria-label="Explain Daily Shift Priority">i</button><button type="button" id="copyPriorityAdt" class="copy-priority" aria-label="Copy adjusted daily targets in priority order" title="Copy ADT in priority order" disabled><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2.2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button><button type="button" id="sharePriorityAdt" class="copy-priority share-priority" aria-label="Share adjusted daily targets in priority order" title="Share ADT in priority order" disabled><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg></button></div></div></div><div id="priorities" class="unified-list" aria-live="polite"></div><div class="stats unified-stats"><div class="stat">Met<strong id="greenCount" class="green-text">0</strong></div><div class="stat">Almost There<strong id="yellowCount" class="yellow-text">0</strong></div><div class="stat">Not Met<strong id="redCount" class="red-text">0</strong></div></div><p class="muted unified-legend">Met = 0 · Almost There = ≥75% or within one base unit · Not Met = otherwise</p></section>
@@ -449,10 +455,10 @@ body.employeeMode #employeeToday{display:grid;grid-template-columns:minmax(0,1fr
 </section>
 <section class="card" id="whatIfSection"><div class="section-head"><div><h2>What if…?</h2><p class="muted">Experiment freely. Official results will not change.</p></div><button type="button" id="info" class="info" aria-label="What If instructions">i</button></div><div class="table-wrap"><table><thead><tr><th>KPI</th><th>Rule</th><th class="center">What if…?</th><th class="right">Actual ADT</th><th class="right">Variance</th><th class="right">Projected ADT</th></tr></thead><tbody id="whatIfBody"></tbody></table></div></section><section class="card"><div class="section-head"><h2>Shift Progress Tracker</h2><button type="button" class="info" id="trackerInfo" aria-label="Explain Shift Progress Tracker">i</button></div><details id="employeeShiftHistory"><summary>View shift and ADT history</summary><div id="employeeHistoryNotice" role="status">Shift Progress and ADT History are awaiting verified employee-specific snapshots from Management. No local history from another user will be shown.</div><div class="chart-wrap"><svg id="shiftChart" role="img" aria-label="Shift progress chart" viewBox="0 0 800 205" preserveAspectRatio="none"></svg></div><div id="chartLegend" class="chart-legend"></div><button type="button" id="clearChartSelection" class="clear-chart">Clear selection</button></details></section></main>
 <dialog id="backupDialog" class="wide-dialog"><h2>Backup &amp; Restore</h2><p class="muted">Save a private copy of this phone’s KPI results, history, and Fast Start progress. Backups do not include Supabase accounts or shared Admin goals.</p><div class="admin-actions"><button type="button" id="exportBackup" class="primary">↧ Export Backup</button><button type="button" id="chooseBackup">↥ Restore Backup</button><input type="file" id="backupFile" accept=".json,application/json" hidden></div><p id="backupMessage" class="muted" role="status" aria-live="polite"></p><p class="muted" style="font-size:12px">Keep the file private: it may contain employee performance information. Restoring replaces saved local data for this app on this phone. Existing Supabase data is not changed.</p><button type="button" class="close-dialog">Close</button></dialog>
-<dialog id="uploadDialog"><h2>How to get your KPI PDF</h2><ol class="upload-steps"><li>Go to <strong>apps.cellularworld.net</strong> and log in.</li><li>Open <strong>Opus X</strong> and log in.</li><li>From the dropdown menu, select <strong>Reports &gt; Sales &gt; Sales Performance Report</strong>.</li><li>Under <strong>Report Type</strong>, choose <strong>By Employee</strong>.</li><li>Under <strong>Employees</strong>, select <strong>Unselect All</strong>, then choose your name.</li><li>Select <strong>View Report</strong> and wait for it to load.</li><li>Click the <strong>💾 Save</strong> icon, then choose <strong>PDF</strong>.</li><li><strong>On iPhone:</strong> tap <strong>Open &gt; Share &gt; Save to Files</strong>.</li><li>Return to this app and tap <strong>Upload</strong> to select the saved PDF.</li></ol><button type="button" class="close-dialog">OK</button></dialog>
+<dialog id="uploadDialog"><h2>How to get your KPI PDF</h2><ol class="upload-steps"><li>Go to <strong>apps.cellularworld.net</strong> and log in.</li><li>Open <strong>Opus X</strong> and log in.</li><li>From the dropdown menu, select <strong>Reports &gt; Sales &gt; Sales Performance Report</strong>.</li><li>Under <strong>Report Type</strong>, choose <strong>By Employee</strong>.</li><li>Under <strong>Employees</strong>, select <strong>Unselect All</strong>, then choose your name.</li><li>Select <strong>View Report</strong> and wait for it to load.</li><li>Click the <strong>💾 Save</strong> icon, then choose <strong>PDF</strong>.</li><li><strong>On iPhone:</strong> tap <strong>Open &gt; Share &gt; Save to Files</strong>.</li><li>Return here and choose the saved PDF. Elevate uses your existing shift logs, checks the report, and sends it to Management for verification without a separate Calculate step.</li></ol><button type="button" class="close-dialog">OK</button></dialog>
 <dialog id="overallDialog"><h2>Overall Progress</h2><p><strong style="color:var(--green)">Green — Met:</strong> All seven KPIs meet their current month-to-date targets.</p><p><strong style="color:var(--yellow)">Yellow — Almost There:</strong> No KPI is red, but at least one is within 75% of target or within one base unit.</p><p><strong style="color:var(--red)">Red — Not Met:</strong> At least one KPI is below the Almost There threshold.</p><p>Based only on the latest confirmed calculation; shift history and Employee GP do not affect this status. The number inside the active light is the equal-weight average of each KPI’s progress toward its current MTD target, capped at 100% per KPI. The light color continues to use the existing official status rules.</p><button type="button" class="close-dialog">OK</button></dialog>
-<dialog id="priorityDialog"><h2>How Daily Shift Priority works</h2><p>Uses your latest confirmed month-to-date KPI actuals and manually entered shifts worked. Each KPI is compared with its cumulative target.</p><p>When behind, the next-shift recovery requirement is the MTD shortfall plus the KPI's base target (one whole unit for grouped KPIs). KPIs already at or above target show zero recovery needed.</p><p>Red KPIs appear first, then yellow, then green. Within a color, larger requirements come first. History notes are informational only and never change ranking, official calculations, or status.</p><button type="button" class="close-dialog">OK</button></dialog>
-<dialog id="trackerDialog"><h2>How Shift Progress Tracker works</h2><p>Upload one cumulative KPI PDF after each worked shift, enter that shift number, and press Calculate. For consecutive shift snapshots, the app subtracts the previous MTD total from the latest to find sales during that shift, then subtracts the normal per-shift KPI target.</p><p>The horizontal axis is shift number; the vertical axis is sales above (+) or below (−) target. Zero means exactly on target. If a shift is missing, the app does not invent its results. Shift 1 can be calculated directly when its first report contains only that shift's sales.</p><p>Select a KPI below the chart to show only its line; Clear selection shows all seven. History resets each calendar month and never affects AGT/ADT or overall progress.</p><button type="button" class="close-dialog">OK</button></dialog>
+<dialog id="priorityDialog"><h2>How Daily Shift Priority works</h2><p>Uses your latest approved month-to-date KPI actuals and logged shifts worked. Each KPI is compared with its cumulative target.</p><p>When behind, the next-shift recovery requirement is the MTD shortfall plus the KPI's base target (one whole unit for grouped KPIs). KPIs already at or above target show zero recovery needed.</p><p>Red KPIs appear first, then yellow, then green. Within a color, larger requirements come first. History notes are informational only and never change ranking, official calculations, or status.</p><button type="button" class="close-dialog">OK</button></dialog>
+<dialog id="trackerDialog"><h2>How Shift Progress Tracker works</h2><p>For consecutive verified shift snapshots, the app subtracts the previous MTD total from the latest to find sales during that shift, then subtracts the normal per-shift KPI target.</p><p>The horizontal axis is shift number; the vertical axis is sales above (+) or below (−) target. Zero means exactly on target. If a shift is missing, the app does not invent its results. Shift 1 can be calculated directly when its first report contains only that shift's sales.</p><p>Select a KPI below the chart to show only its line; Clear selection shows all seven. History resets each calendar month and never affects AGT/ADT or overall progress.</p><button type="button" class="close-dialog">OK</button></dialog>
 <dialog id="manualAdtDialog" aria-labelledby="manualAdtHeading" aria-describedby="manualAdtInstructions">
   <h2 id="manualAdtHeading">Copy ADT manually</h2>
   <p id="manualAdtInstructions">Your browser blocked automatic copying. Select the targets below and choose Copy.</p>
@@ -501,7 +507,7 @@ function closeAdmin(){adminUnlocked=false;$("adminPassword").value="";$("adminLo
 async function saveAdminConfig(){if(!adminUnlocked)return;const candidate=clone(KPI_CONFIG);for(const input of $("adminFields").querySelectorAll("input")){const item=candidate.find(m=>m.key===input.dataset.key);if(!item)return;if(input.value.trim()===""){$("adminMessage").textContent="All targets are required.";return}if(input.dataset.field==="amount"){if(item.type==="daily")item.dailyTarget=Number(input.value);else item.groupTarget=Number(input.value)}else item.groupSpan=Number(input.value)}const result=validateConfig(candidate);if(!result.ok){$("adminMessage").textContent=result.message;return}if(!confirm("Apply these KPI target/formula settings to future calculations? Existing saved ADT History will remain unchanged."))return;if(!await cloudWriteKpis(result.config,$("adminMessage")))return;KPI_CONFIG=result.config;$("adminMessage").textContent="Shared KPI settings saved to Supabase.";renderOfficial();renderWhatIf(true);renderChart();notify("Admin KPI settings saved.")}
 function archiveSnapshot(record){const saved={date:record.date,savedAt:new Date().toISOString(),shiftsWorked:record.shiftsWorked,actuals:clone(record.actuals),gp:record.gp,results:compute(record.shiftsWorked,record.actuals).map(r=>({key:r.key,actual:r.actual,adjusted:r.adjusted,status:r.status.code})),config:clone(KPI_CONFIG)};const idx=adtArchive.findIndex(r=>r.date===saved.date&&Number(r.shiftsWorked)===Number(saved.shiftsWorked));if(idx>=0)adtArchive[idx]=saved;else adtArchive.push(saved);adtArchive.sort((a,b)=>a.date.localeCompare(b.date)||a.shiftsWorked-b.shiftsWorked);writeJSON(ARCHIVE_KEY,adtArchive)}
 function loadArchive(){const data=readJSON(ARCHIVE_KEY);adtArchive=Array.isArray(data)?data.filter(r=>r&&typeof r.date==="string"&&Array.isArray(r.results)):[];const monthData=readJSON(HISTORY_KEY);if(monthData&&Array.isArray(monthData.records)){let changed=false;for(const r of monthData.records){if(r&&r.date&&r.actuals&&!adtArchive.some(a=>a.date===r.date&&Number(a.shiftsWorked)===Number(r.shiftsWorked))){adtArchive.push({date:r.date,savedAt:null,shiftsWorked:r.shiftsWorked,actuals:clone(r.actuals),gp:r.gp,results:compute(r.shiftsWorked,r.actuals).map(x=>({key:x.key,actual:x.actual,adjusted:x.adjusted,status:x.status.code})),config:clone(KPI_CONFIG),migrated:true});changed=true}}if(changed){adtArchive.sort((a,b)=>a.date.localeCompare(b.date));writeJSON(ARCHIVE_KEY,adtArchive)}}}
-function renderHistory(){const root=$("historyList");root.replaceChildren();if(!adtArchive.length){root.append(make("p","muted","No saved calculations yet. Upload a report and press Calculate to start your history."));return}for(const record of adtArchive.slice().reverse()){const details=make("details","history-entry"),summary=make("summary","",record.date+" · Shift "+fmt(record.shiftsWorked)),table=make("div","history-metrics");for(const r of record.results){const row=make("div","history-metric"),left=make("strong","",r.key),right=make("span","", "ADT "+fmt(r.adjusted)+" · "+(r.status==="green"?"Met":r.status==="yellow"?"Almost There":"Not Met"));right.className=r.status+"-text";row.append(left,right);table.append(row)}details.append(summary,table);root.append(details)}}
+function renderHistory(){const root=$("historyList");root.replaceChildren();if(!adtArchive.length){root.append(make("p","muted","No saved calculations yet. Approved Sales reports and logged shifts are needed for official history."));return}for(const record of adtArchive.slice().reverse()){const details=make("details","history-entry"),summary=make("summary","",record.date+" · Shift "+fmt(record.shiftsWorked)),table=make("div","history-metrics");for(const r of record.results){const row=make("div","history-metric"),left=make("strong","",r.key),right=make("span","", "ADT "+fmt(r.adjusted)+" · "+(r.status==="green"?"Met":r.status==="yellow"?"Almost There":"Not Met"));right.className=r.status+"-text";row.append(left,right);table.append(row)}details.append(summary,table);root.append(details)}}
 const KEYS=KPI_CONFIG.map(m=>m.key),DEFAULT_ACTUALS={VGA:null,UP:null,CRU:null,FN:null,INT:null,OPPS:null,EVENTS:null};
 let selectedChartKpi=null;
 const COLORS={VGA:"#38bdf8",UP:"#a78bfa",CRU:"#fbbf24",FN:"#fb7185",INT:"#34d399",OPPS:"#f97316",EVENTS:"#e879f9"};
@@ -512,7 +518,7 @@ const fmt=v=>{const n=Math.round(Number(v)*100)/100;return Math.abs(n)<1e-9?"0":
 const money=v=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(v);
 const localDate=storeDay;
 const monthKey=()=>localDate().slice(0,7);
-let pendingVerified=new Set(),pdfUploaded=false;let official=null,pending={shiftsWorked:0,actuals:clone(DEFAULT_ACTUALS),gp:null},whatIf=clone(DEFAULT_ACTUALS),history={month:monthKey(),records:[]},uploadBusy=false,toastTimer;
+let official=null,pending={shiftsWorked:0,actuals:clone(DEFAULT_ACTUALS),gp:null},whatIf=clone(DEFAULT_ACTUALS),history={month:monthKey(),records:[]},uploadBusy=false,toastTimer;
 function statusFor(target,actual,variance,base){if(variance<=1e-9)return{code:"green",label:"Met"};const ratio=target>0?actual/target:0;if(ratio>=.75||variance<=base)return{code:"yellow",label:"Almost There"};return{code:"red",label:"Not Met"}}
 // Original KPI target, variance, and ADT formulas intentionally unchanged.
 function compute(shifts,actuals){const s=Math.max(0,Number(shifts)||0);return KPI_CONFIG.map(m=>{const actual=Math.max(0,Number(actuals[m.key])||0);let target,base;if(m.type==="daily"){target=m.dailyTarget*s;base=m.dailyTarget}else{target=m.groupTarget*(s/m.groupSpan);base=m.groupTarget}const variance=target-actual,adjusted=variance>1e-9?variance+base:0;return{key:m.key,name:m.name,rule:m.ruleText,actual,target,variance,adjusted,status:statusFor(target,actual,variance,base)}})}
@@ -522,14 +528,11 @@ function readJSON(key){try{return JSON.parse(localStorage.getItem(privateKey(key
 function writeJSON(key,value){try{localStorage.setItem(privateKey(key),JSON.stringify(value))}catch{notify("Browser storage is unavailable; progress may not persist.")}}
 function pruneHistory(){const m=monthKey();if(!history||history.month!==m||!Array.isArray(history.records)){history={month:m,records:[]}}history.records=history.records.filter(r=>r&&typeof r.date==="string"&&r.date.startsWith(m+"-")&&r.date<=localDate()&&validNum(r.shiftsWorked)&&r.actuals&&KEYS.every(k=>validNum(r.actuals[k])));writeJSON(HISTORY_KEY,history)}
 function load(){loadAdminConfig();loadArchive();const saved=readJSON(CURRENT_KEY);const base=saved&&saved.month===monthKey()?saved:null;
-if(base&&base.official&&Number.isFinite(Number(base.official.shiftsWorked))&&base.official.actuals&&KEYS.every(k=>validNum(base.official.actuals[k]))){official=base.official;pending=clone(official);if(pending.gp===undefined)pending.gp=null;pendingVerified=new Set(KEYS)}
+if(base&&base.official&&Number.isFinite(Number(base.official.shiftsWorked))&&base.official.actuals&&KEYS.every(k=>validNum(base.official.actuals[k]))){official=base.official;pending=clone(official);if(pending.gp===undefined)pending.gp=null}
 if(base&&typeof base.name==="string")$("employeeName").value=base.name;
-const h=readJSON(HISTORY_KEY);if(h&&typeof h==="object")history=h;pruneHistory();whatIf=clone(official?official.actuals:pending.actuals);syncInputs();renderPending()}
+const h=readJSON(HISTORY_KEY);if(h&&typeof h==="object")history=h;pruneHistory();whatIf=clone(official?official.actuals:pending.actuals)}
 function persist(){writeJSON(CURRENT_KEY,{month:monthKey(),official,name:$("employeeName").value})}
 function notify(message){const el=$("toast");el.textContent=message;el.style.display="block";clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.display="none",3100)}
-function renderPending(){const root=$("pendingKpis");root.replaceChildren();for(const m of KPI_CONFIG){const wrap=make("div"),label=make("label","",m.name+" — Month-to-date actual"),value=make("div","pending-value",validNum(pending.actuals[m.key])?fmt(pending.actuals[m.key]):"Not found");label.append(value);wrap.append(label);root.append(wrap)}}
-function markDirty(){ $("pendingNotice").textContent="Pending changes — press Calculate to update official results." }
-function syncInputs(){$("shiftsWorkedInput").value=pending.shiftsWorked}
 function make(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el}
 let priorityCopyRows=[], storeRankState=null;
 function renderStoreRank(pct){
@@ -543,7 +546,7 @@ function renderOfficial(){
 const priorities=$("priorities");priorities.replaceChildren();
 const counts={green:0,yellow:0,red:0};
 for(const c of ["red","yellow","green"])$("light"+c[0].toUpperCase()+c.slice(1)).classList.remove("active");
-if(!official){renderStoreRank();priorityCopyRows=[];$("copyPriorityAdt").disabled=true;$("sharePriorityAdt").disabled=true;priorities.append(make("p","muted","Press Calculate to generate official results."));$("lightLabel").textContent="Not calculated";$("lightLabel").className="light-summary";for(const c of ["red","yellow","green"])$("light"+c[0].toUpperCase()+c.slice(1)).textContent="";for(const c of Object.keys(counts))$(c+"Count").textContent="0";renderGP();return}
+if(!official){renderStoreRank();priorityCopyRows=[];$("copyPriorityAdt").disabled=true;$("sharePriorityAdt").disabled=true;priorities.append(make("p","muted","Official results appear after an approved Sales report and a logged shift."));$("lightLabel").textContent="Not calculated";$("lightLabel").className="light-summary";for(const c of ["red","yellow","green"])$("light"+c[0].toUpperCase()+c.slice(1)).textContent="";for(const c of Object.keys(counts))$(c+"Count").textContent="0";renderGP();return}
 const results=compute(official.shiftsWorked,official.actuals);
 for(const r of results)counts[r.status.code]++;
 for(const c of Object.keys(counts))$(c+"Count").textContent=counts[c];
@@ -641,86 +644,106 @@ function renderChart(){
  if(!shiftPoints.length){const t=svgNode("text",{x:400,y:80,fill:"#d7e8fa","font-size":14,"text-anchor":"middle"});t.textContent="Upload consecutive shift PDFs to plot performance.";svg.append(t)}
 }
 function svgNode(tag,attrs){const n=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v]of Object.entries(attrs))n.setAttribute(k,String(v));return n}
-let uploadReportDate=null,uploadExtras={};
-async function commit(){
- if(uploadBusy||!pdfUploaded||!uploadReportDate||!KEYS.every(k=>pendingVerified.has(k)&&validNum(pending.actuals[k])))return notify('Choose your complete, dated employee PDF first.');
- const shift=Number($('shiftsWorkedInput').value);
- if(!(shift>0&&shift<=60&&Number.isInteger(shift*2)))return notify('Enter the worked shift number in half or whole shifts.');
- $('calculate').disabled=true;
- try{
-  const {error}=await cloudClient.from('shift_submissions').insert({report_end:uploadReportDate,shift_number:shift,actuals:pending.actuals,gp:pending.gp,...uploadExtras});
-  if(error)throw error;
-  pdfUploaded=false;notify('Shift report submitted for Management review.');
- }catch(e){notify(e.code==='23505'?'A report is already recorded for this shift or date.':e.message)}
- finally{$('calculate').disabled=false}
-}
-
-function extractSalesPerformance(pages){
- const out={};
- const row=(items,y)=>items.filter(i=>Math.abs(i.y-y)<4&&String(i.text).trim()).sort((a,b)=>a.x-b.x);
- const values=(items)=>{const ys=items.filter(i=>String(i.text).trim()).map(i=>i.y);if(!ys.length)return[];const y=Math.min(...ys);return row(items,y).map(i=>String(i.text).trim())};
- const numeric=t=>{const v=String(t||"").replace(/[$,\s]/g,"");return /^\d+(?:\.\d+)?$/.test(v)?Number(v):null};
- for(const items of pages){
-   const all=items.map(i=>i.text).join(" ").replace(/\s+/g," ").toLowerCase();
-   const ys=items.filter(i=>String(i.text).trim()).map(i=>i.y);
-   if(!ys.length)continue;
-   const headerY=Math.max(...ys), headers=row(items,headerY);
-   const lowerYs=ys.filter(y=>y<headerY-4);if(!lowerYs.length)continue;
-   const dataY=Math.max(...lowerYs), cells=row(items,dataY);
-   const nums=cells.map(c=>numeric(c.text));
-   // Page 2: Employee GP, PSTPD Acts, FN PSTPD Acts, PSTPD / 50%PPD, PSTPD Voice Acts, CRU Acts.
-   if(all.includes("employee gp")&&all.includes("pstpd voice acts")&&all.includes("fn pstpd acts")&&nums.length===6){
-     if(nums[0]!==null)out.gp=nums[0];
-     if(nums[2]!==null)out.FN=nums[2];
-     if(nums[4]!==null)out.VGA=nums[4];
-   }
-   // Page 3: CRU Voice Acts, Ups, PSTPD Opps, Prepaid Acts, Wearables, Tablets, WHP, MiFi.
-   if(all.includes("cru voice acts")&&all.includes("pstpd opps")&&all.includes("ups")&&nums.length>=3){
-     if(nums[0]!==null)out.CRU=nums[0];
-     if(nums[1]!==null)out.UP=nums[1];
-     if(nums[2]!==null)out.OPPS=nums[2];
-   }
-   // Page 4: Strategics, Internet Air, Prem TV, HSI, Entertainment, Hometech, Accy GP, APO.
-   if(all.includes("hometech")&&all.includes("internet air")&&all.includes("strategics")&&cells.length>=6){
-     // Page 4 has the Hometech column in position 6, between Entertainment and Accy GP.
-     const hometech=numeric(cells[5].text);
-     if(hometech!==null)out.HTP=hometech;
-     if(cells.length>=8){const apo=numeric(cells[7].text);if(apo!==null)out.APO=apo;}
-   }
-   if(all.includes("internet air")&&all.includes("hsi")&&all.includes("strategics")){
-     // Values are positioned at the same x coordinates as their column headings.
-     const air=cells.find(c=>Math.abs(c.x-131.6)<12),hsi=cells.find(c=>Math.abs(c.x-254)<12);
-     if(air&&hsi&&numeric(air.text)!==null&&numeric(hsi.text)!==null)out.INT=numeric(air.text)+numeric(hsi.text);
-   }
-   if(all.includes("event sales")&&cells.length===1&&nums[0]!==null)out.EVENTS=nums[0];
+// Optional self-submissions are never official until Management verifies them.
+const individualSalesColumns=[
+ {headings:['Employee GP','PSTPD Acts','FN PSTPD Acts','PSTPD \\ 50%PPD','PSTPD Voice Acts','CRU Acts'],keys:['gp',null,'FN',null,'VGA',null]},
+ {headings:['CRU Voice Acts','Ups','PSTPD Opps','Prepaid Acts','Wearables','Tablets','WHP','MiFi'],keys:['CRU','UP','OPPS',null,null,null,null,null]},
+ {headings:['Strategics','Internet Air','Prem TV','HSI','Entertainment','Hometech','Accy GP','APO'],keys:[null,'air',null,'hsi',null,'htp',null,'apo']},
+ {headings:['Event Sales'],keys:['EVENTS']}
+];
+function individualSalesRow(page,headings,pageNumber){
+ const normalize=x=>String(x).trim().replace(/\s+/g,' ').toLowerCase();
+ const rows=[];
+ for(const cell of page.filter(c=>normalize(c.text)).sort((a,b)=>b.y-a.y||a.x-b.x)){
+  let row=rows.find(r=>Math.abs(r.y-cell.y)<3.5);
+  if(!row){row={y:cell.y,cells:[]};rows.push(row);}
+  row.cells.push(cell);
  }
- return out;
+ for(const row of rows)row.cells.sort((a,b)=>a.x-b.x);
+ const headers=rows.filter(r=>r.cells.length===headings.length&&headings.every((name,i)=>normalize(r.cells[i].text)===normalize(name)));
+ if(headers.length!==1)throw Error('Page '+pageNumber+' has an unfamiliar layout. Export a fresh Sales Performance Report.');
+ const header=headers[0],body=rows.filter(r=>r.y<header.y);
+ if(body.length!==1||body[0].cells.length!==headings.length||body[0].cells.some((c,i)=>Math.abs(c.x-header.cells[i].x)>3.5))
+  throw Error('Choose an original Sales PDF with only your employee row.');
+ return {offset:header.y-body[0].y,cells:body[0].cells.map(c=>c.text.trim())};
 }
-
-function applyExtracted(text,structured=[]){const normalized=text.replace(/\s+/g," ");const rules=[
-["VGA",/(?:voice\s*gross\s*adds?|ppvga|\bvga\b)\s*(?:actual|mtd|cnt|count)?\s*[:=-]?\s*(\d+(?:\.\d+)?)/i],
-["UP",/(?:elite\s*upgrades?|upgrades?|\bup\b)\s*(?:actual|mtd|cnt|count)?\s*[:=-]?\s*(\d+(?:\.\d+)?)/i],
-["CRU",/(?:corporate\s*responsibility(?:\s*user)?|\bcru\b)\s*(?:actual|mtd|cnt|count)?\s*[:=-]?\s*(\d+(?:\.\d+)?)/i],
-["FN",/(?:first\s*net|firstnet|\bfn\b)\s*(?:actual|mtd|cnt|count)?\s*[:=-]?\s*(\d+(?:\.\d+)?)/i],
-["INT",/(?:internet(?:\s*air)?(?:\s*\+\s*hsi)?|\bint\b)\s*(?:actual|mtd|cnt|count)?\s*[:=-]?\s*(\d+(?:\.\d+)?)/i],
-["OPPS",/(?:opportunities|total\s*opp\s*cnt|\bopps\b)\s*(?:actual|mtd|cnt|count)?\s*[:=-]?\s*(\d+(?:\.\d+)?)/i],
-["EVENTS",/(?:premium\s*out-of-store\s*events?|out\s*of\s*store\s*events?|\bevents?\b)\s*(?:actual|mtd|cnt|count)?\s*[:=-]?\s*(\d+(?:\.\d+)?)/i]];
-const extracted={};const shift=normalized.match(/(?:shifts?\s*worked|mtd\s*shifts?|total\s*shifts?|shifts?)\s*[:=-]?\s*(\d+(?:\.\d+)?)/i);if(shift)extracted.shiftsWorked=Number(shift[1]);for(const [key,regex]of rules){const m=normalized.match(regex);if(m)extracted[key]=Number(m[1])}const aia=normalized.match(/(?:internet\s*air|aia(?:-c)?)\s*(?:gross\s*submit|actual|cnt)?\s*[:=-]?\s*(\d+(?:\.\d+)?)/i),hsi=normalized.match(/(?:fiber|hsi|broadband)\s*(?:100mb\+)?\s*(?:gross\s*submit|actual|cnt)?\s*[:=-]?\s*(\d+(?:\.\d+)?)/i);if(aia&&hsi)extracted.INT=Number(aia[1])+Number(hsi[1]);
-// Only exact Employee GP labels qualify; do not substitute unrelated profit or revenue.
-const gp=normalized.match(/(?:\bemployee\s*(?:gross\s*profit|gp)\b)\s*(?:\(\s*actual\s*\)|actual|mtd)?\s*[:=\-]?\s*\$?\s*([\d,]+(?:\.\d{1,2})?)/i);if(gp)extracted.gp=Number(gp[1].replace(/,/g,""));
-pendingVerified.clear();pdfUploaded=true;pending.actuals=clone(DEFAULT_ACTUALS);// This report places all headings on a row above their values. Parse by page and column,
-// not by concatenated label/value regex, which misreads table reports.
-const report=extractSalesPerformance(structured);
-for(const [key,value] of Object.entries(report))extracted[key]=value;
-if(!validNum(extracted.APO)){const apo=normalized.match(/\bAPO\b\s*[:=\-]?\s*\$?\s*([\d,]+(?:\.\d{1,2})?)/i);if(apo)extracted.APO=Number(apo[1].replace(/,/g,""));}
-// Hometech is display-only and does not enter any official KPI calculation.
-const htp=validNum(extracted.HTP)?extracted.HTP:(()=>{const m=normalized.match(/\bhometech\b\s*[:=\-]?\s*(\d+(?:\.\d+)?)/i);return m?Number(m[1]):null})();
-const htpState={month:monthKey(),value:htp};writeJSON("ows306_htp_display_v1",htpState);$("htpValue").textContent=htp===null?"—":fmt(htp);
-for(const key of KEYS)if(validNum(extracted[key])){pending.actuals[key]=extracted[key];pendingVerified.add(key)}pending.gp=validNum(extracted.gp)?extracted.gp:null;fastSnapshot(text,extracted);syncInputs();renderPending();markDirty();const missing=KEYS.filter(key=>extracted[key]===undefined);return{count:Object.keys(extracted).length,missing,gpFound:extracted.gp!==undefined}}
-async function upload(file){if(!file||uploadBusy)return;pdfUploaded=false;pendingVerified.clear();uploadBusy=true;$("fileName").textContent=file.name;$("fileStatus").textContent="Reading file…";try{let text="",structured=[];if(/\.(txt|csv)$/i.test(file.name)||file.type==="text/plain"||file.type==="text/csv"){text=await file.text()}else if(/\.pdf$/i.test(file.name)||file.type==="application/pdf"){if(!window.pdfjsLib)throw Error("PDF.js is unavailable. Connect to the internet and try again.");const pdf=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;for(let page=1;page<=pdf.numPages;page++){const content=await(await pdf.getPage(page)).getTextContent();structured.push(content.items.map(i=>({text:i.str,x:i.transform[4],y:i.transform[5]})));text+=content.items.map(i=>i.str).join(" ")+"\n"}}else throw Error("Choose a PDF, TXT, or CSV file.");const identities=(structured[0]||[]).map(cell=>cell.text.trim().toUpperCase()).filter(value=>/^[A-Z]{2}\d{3}[A-Z0-9]+$/.test(value));
-if(!employeeUid||new Set(identities).size!==1||identities[0]!==employeeUid.toUpperCase())throw Error('Choose your own single-employee PDF with a matching AT&T UID.');
-uploadReportDate=fastReportDate(text);if(!uploadReportDate)throw Error('Choose a dated current-month Sales Performance Report.');const result=applyExtracted(text,structured);uploadExtras={htp:readJSON('ows306_htp_display_v1')?.value??null,apo:fastLatest?.values?.APO??null};$("fileStatus").textContent=result.count+" fields found. "+(result.missing.length?"Verify missing KPIs: "+result.missing.join(", ")+". ":"")+(result.gpFound?"":"Employee GP not found in this file; no value was assumed.");notify("Report read. Confirm shifts worked, then Calculate.")}catch(err){$("fileStatus").textContent="Could not extract file: "+err.message;notify("File processing failed.")}finally{uploadBusy=false;$("pdfFileInput").value=""}}
-function clock(){const now=new Date();renderHtp();$("clock").textContent=now.toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"});if(history.month!==monthKey()){loadFast();pruneHistory();official=null;pending={shiftsWorked:0,actuals:clone(DEFAULT_ACTUALS),gp:null};pendingVerified.clear();pdfUploaded=false;whatIf=clone(pending.actuals);syncInputs();renderPending();persist();renderOfficial();renderWhatIf(true);renderChart();$("pendingNotice").textContent="New month — enter current-month results and press Calculate."}}
+function parseIndividualSales(pages,uid,today){
+ if(pages.length!==5)throw Error('Choose the original five-page Sales Performance Report PDF.');
+ const titles=pages[0].filter(c=>/^Sales Performance Report\s*:/i.test(c.text));
+ const dates=titles.length===1&&titles[0].text.match(/^(?:Sales Performance Report)\s*:\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s*[-–]\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s*$/i);
+ const iso=(m,d,y)=>{
+  const text=y+'-'+m.padStart(2,'0')+'-'+d.padStart(2,'0'),value=new Date(text+'T12:00:00Z');
+  return Number.isFinite(+value)&&value.toISOString().slice(0,10)===text?text:null;
+ };
+ const start=dates?iso(...dates.slice(1,4)):null,end=dates?iso(...dates.slice(4,7)):null;
+ if(!start||!end||start!==today.slice(0,7)+'-01'||end<start||end>today)throw Error('Choose a current-month Sales PDF ending no later than today (Eastern).');
+ const identity=individualSalesRow(pages[0],['Market','Employee','ATTUid','Location'],1);
+ const reportUid=identity.cells[2].toUpperCase();
+ if(!uid||!/^[A-Z]{2}\d{3,6}[A-Z0-9]*$/.test(reportUid)||reportUid!==uid.trim().toUpperCase())
+  throw Error('The report’s AT&T UID does not match your account. Choose your own report or ask Management to verify your account.');
+ if(!/^#306\s+Cherrydale Point Store$/i.test(identity.cells[3]))throw Error('The report is not for Cherrydale Point Store #306.');
+ const data={};
+ individualSalesColumns.forEach(({headings,keys},i)=>{
+  const row=individualSalesRow(pages[i+1],headings,i+2);
+  if(Math.abs(row.offset-identity.offset)>3.5)throw Error('The report rows do not line up. Export the original single-employee report.');
+  keys.forEach((key,j)=>{
+   if(!key)return;
+   const cell=row.cells[j],value=/^\$?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(cell)?Number(cell.replace(/[$,]/g,'')):NaN;
+   if(!Number.isFinite(value))throw Error('The report is missing a valid '+headings[j]+' value. Export a fresh PDF.');
+   data[key]=value;
+  });
+ });
+ data.INT=data.air+data.hsi;
+ if(!KEYS.every(key=>validNum(data[key])))throw Error('The report is missing one or more required KPIs.');
+ return {reportEnd:end,actuals:Object.fromEntries(KEYS.map(key=>[key,data[key]])),gp:data.gp,htp:data.htp,apo:data.apo};
+}
+async function individualSalesPages(file){
+ if(!window.pdfjsLib)throw Error('The PDF reader is unavailable. Reconnect and try again.');
+ const pdf=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+ try{
+  if(pdf.numPages!==5)throw Error('Choose the original five-page Sales Performance Report PDF.');
+  const pages=[];
+  for(let i=1;i<=pdf.numPages;i++){
+   const page=await pdf.getPage(i),{items}=await page.getTextContent();
+   pages.push(items.filter(x=>x.str?.trim()).map(x=>({text:x.str.trim(),x:x.transform[4],y:x.transform[5]})));
+   page.cleanup?.();
+  }
+  return pages;
+ }finally{await pdf.destroy?.();}
+}
+async function submitIndividualSales(report,owner){
+ const date=report.reportEnd;
+ const {data,error}=await cloudClient.from('shift_logs').select('shift_date').eq('employee_id',owner).eq('state','active')
+  .gte('shift_date',date.slice(0,7)+'-01').lte('shift_date',date);
+ if(error)throw Error('We couldn’t verify your logged shifts. Try again.');
+ const shifts=new Set((data||[]).map(r=>r.shift_date));
+ if(!shifts.has(date))throw Error('No worked shift is logged for '+date+'. Log it if it’s today, or ask Management to correct an earlier date, then select the PDF again.');
+ if(!shifts.size||shifts.size>31)throw Error('Your shift logs conflict with this report. Ask Management to verify them.');
+ if(owner!==employeeOwner||!document.body.classList.contains('allowIndividualUploads'))return false;
+ if(storeDay().slice(0,7)!==date.slice(0,7))throw Error('The month changed while checking this report. Choose a current-month PDF.');
+ const result=await cloudClient.from('shift_submissions').insert({report_end:date,shift_number:shifts.size,
+  actuals:report.actuals,gp:report.gp,htp:report.htp,apo:report.apo});
+ if(result.error?.code==='23505')throw Error('A report is already recorded for this date or shift. Ask Management if it needs replacing.');
+ if(result.error)throw Error('We couldn’t submit the PDF for verification. Try again, or check with Management if employee uploads are disabled.');
+ return true;
+}
+async function upload(file){
+ if(!file||uploadBusy||!employeeOwner||!document.body.classList.contains('allowIndividualUploads'))return;
+ const owner=employeeOwner,uid=employeeUid,field=$('pdfFileInput'),panel=$('employeeIndividualUpload'),status=$('fileStatus');
+ uploadBusy=true;field.disabled=true;panel.setAttribute('aria-busy','true');
+ $('fileName').textContent=file.name;status.textContent='Checking PDF and logged shift…';
+ try{
+  if(!/\.pdf$/i.test(file.name)||file.size>15*1024*1024)throw Error('Choose a Sales PDF of 15 MB or less.');
+  const report=parseIndividualSales(await individualSalesPages(file),uid,storeDay());
+  if(owner!==employeeOwner)return;
+  if(await submitIndividualSales(report,owner)&&owner===employeeOwner){
+   status.textContent='Sales through '+report.reportEnd+' sent for Management verification. Your official numbers haven’t changed.';
+   notify('Submitted for verification');
+  }else if(owner===employeeOwner)status.textContent='Employee uploads are not available right now.';
+ }catch(error){if(owner===employeeOwner)status.textContent=error.message||'Couldn’t read the report. Export a fresh PDF and try again.';}
+ finally{uploadBusy=false;field.disabled=false;field.value='';panel.removeAttribute('aria-busy');}
+}
+function clock(){const now=new Date();renderHtp();$("clock").textContent=now.toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"});if(history.month!==monthKey()){loadFast();pruneHistory();official=null;pending={shiftsWorked:0,actuals:clone(DEFAULT_ACTUALS),gp:null};whatIf=clone(pending.actuals);persist();renderOfficial();renderWhatIf(true);renderChart()}}
 
 const FAST_GOALS_KEY="ows306_fast_start_draft_v1", FAST_STATE_KEY="ows306_fast_start_progress_v2";
 const FAST_ITEMS=[
@@ -737,8 +760,6 @@ let fastLatest=null,fastDeadline=null,verifiedFastLatest=null,verifiedFastDeadli
 function fastGoals(){const data=cloudFastGoals||{};return Object.fromEntries(FAST_ITEMS.map(item=>[item.key,Number.isFinite(data[item.key])&&data[item.key]>=0?data[item.key]:null]))}
 function loadFast(){const state=readJSON(FAST_STATE_KEY);if(state&&state.month===monthKey()){fastLatest=state.latest||null;fastDeadline=state.deadline||null}else{fastLatest=null;fastDeadline=null}renderFast()}
 function saveFast(){writeJSON(FAST_STATE_KEY,{month:monthKey(),latest:fastLatest,deadline:fastDeadline})}
-function fastReportDate(text){const m=text.match(/Sales\s+Performance\s+Report\s*:\s*\d{1,2}\/\d{1,2}\/\d{4}\s*[-–]\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/i);if(!m)return null;const date=[m[3],m[1].padStart(2,"0"),m[2].padStart(2,"0")].join("-");return date.startsWith(monthKey()+"-")?date:null}
-function fastSnapshot(text,report){const vals={GP:validNum(report.gp)?report.gp:null,VGA:validNum(report.VGA)?report.VGA:null,INT:validNum(report.INT)?report.INT:null,FN:validNum(report.FN)?report.FN:null,CRU:validNum(report.CRU)?report.CRU:null,OPPS:validNum(report.OPPS)?report.OPPS:null,UP:validNum(report.UP)?report.UP:null,APO:validNum(report.APO)?report.APO:null};const date=fastReportDate(text);fastLatest={date,values:vals};if(date&&Number(date.slice(-2))<=7&&(!fastDeadline||!fastDeadline.date||date>=fastDeadline.date))fastDeadline={date,values:clone(vals)};saveFast();renderFast()}
 // Display-only section ordering: Fast Start moves below the rest of the dashboard on the 8th.
 // It returns to its original position on the 1st of the following month.
 function positionFastStart(){
@@ -795,7 +816,7 @@ $("adminPassword").addEventListener("keydown",e=>{if(e.key==="Enter")$("unlockAd
 $("saveAdmin").addEventListener("click",saveAdminConfig);$("saveFastGoals").addEventListener("click",saveFastAdmin);
 $("resetAdmin").addEventListener("click",async()=>{if(!adminUnlocked||!confirm("Restore the original shared KPI targets for all phones? Saved ADT History will not change."))return;if(!await cloudWriteKpis(ORIGINAL_KPI_CONFIG,$("adminMessage")))return;KPI_CONFIG=clone(ORIGINAL_KPI_CONFIG);renderAdminFields();renderOfficial();renderWhatIf(true);renderChart();$("adminMessage").textContent="Shared KPI defaults restored."});
 $("lockAdmin").addEventListener("click",closeAdmin);
-$("employeeName").addEventListener("input",persist);$("shiftsWorkedInput").addEventListener("input",e=>{if(validNum(e.target.value)){pending.shiftsWorked=Number(e.target.value);markDirty()}});for(const [id,delta]of [["minus",-1],["plus",1]])$(id).addEventListener("click",()=>{pending.shiftsWorked=Math.max(0,Math.min(60,(Number(pending.shiftsWorked)||0)+delta));syncInputs();markDirty()});$("calculate").addEventListener("click",commit);$("pdfFileInput").addEventListener("change",e=>upload(e.target.files?.[0]));$("whatIfBody").addEventListener("input",e=>{const key=e.target.dataset.key;if(KEYS.includes(key)&&validNum(e.target.value)){whatIf[key]=Number(e.target.value);renderWhatIf()}});$("info").addEventListener("click",()=>$("helpDialog").showModal());$("fastInfo").addEventListener("click",()=>$("fastDialog").showModal());$("closeHelp").addEventListener("click",()=>$("helpDialog").close());for(const [id,dialog] of [["uploadInfo","uploadDialog"],["overallInfo","overallDialog"],["priorityInfo","priorityDialog"],["trackerInfo","trackerDialog"]])$(id).addEventListener("click",()=>$(dialog).showModal());document.querySelectorAll(".close-dialog").forEach(b=>b.addEventListener("click",()=>b.closest("dialog").close()));$("clearChartSelection").addEventListener("click",()=>{selectedChartKpi=null;renderChart()});renderOfficial();renderWhatIf(true);renderChart();clock();setInterval(()=>{clock();positionFastStart();renderFast()},60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden){positionFastStart();renderFast()}})}
+$("employeeName").addEventListener("input",persist);$("pdfFileInput").addEventListener("change",e=>upload(e.target.files?.[0]));$("whatIfBody").addEventListener("input",e=>{const key=e.target.dataset.key;if(KEYS.includes(key)&&validNum(e.target.value)){whatIf[key]=Number(e.target.value);renderWhatIf()}});$("info").addEventListener("click",()=>$("helpDialog").showModal());$("fastInfo").addEventListener("click",()=>$("fastDialog").showModal());$("closeHelp").addEventListener("click",()=>$("helpDialog").close());for(const [id,dialog] of [["uploadInfo","uploadDialog"],["overallInfo","overallDialog"],["priorityInfo","priorityDialog"],["trackerInfo","trackerDialog"]])$(id).addEventListener("click",()=>$(dialog).showModal());document.querySelectorAll(".close-dialog").forEach(b=>b.addEventListener("click",()=>b.closest("dialog").close()));$("clearChartSelection").addEventListener("click",()=>{selectedChartKpi=null;renderChart()});renderOfficial();renderWhatIf(true);renderChart();clock();setInterval(()=>{clock();positionFastStart();renderFast()},60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden){positionFastStart();renderFast()}})}
 
 </script><script id="employee-cloud-bridge">
 (()=>{
@@ -1064,7 +1085,7 @@ async function refresh(){if(!current)return;if(refreshBusy){rerun=true;return}re
  const snapshot={shiftsWorked:shifts,actuals,gp:r.gp};
  official=snapshot;
  if(storeRankState?.official===previous&&previous&&previous.shiftsWorked===shifts
-    &&KEYS.every(k=>previous.actuals[k]===actuals[k]))storeRankState.official=snapshot;if(!pdfUploaded&&!uploadBusy){pending=clone(official);whatIf=clone(actuals);pendingVerified=new Set(KEYS);syncInputs();}renderOfficial();renderGP();renderWhatIf(true);renderChart();
+    &&KEYS.every(k=>previous.actuals[k]===actuals[k]))storeRankState.official=snapshot;pending=clone(official);whatIf=clone(actuals);renderOfficial();renderGP();renderWhatIf(true);renderChart();
  writeJSON('ows306_htp_display_v1',{month:monthKey(),value:r.htp});renderHtp();
  wait('Approved report synced · '+(r.kpi_reports?.report_end||'Latest report')+' · '+shifts+(shifts===1?' logged shift.':' logged shifts.'));
  try{
