@@ -23,13 +23,14 @@ const dir=path.resolve(__dirname,'..'),base='http://localhost:8580',day='2027-01
     window.shared=payload.text;throw new DOMException('Canceled','AbortError');
    }});
   });
+  let hasCurrentManual=false;
   await page.route('**/*',route=>{
    const u=new URL(route.request().url()),p=u.pathname,send=(body,contentType)=>route.fulfill({body,contentType});
    if(u.origin===base&&p==='/')return send('<meta name="viewport" content="width=device-width"><body style="margin:0"><iframe style="width:100%;height:800px;border:0" src="/employee.html"></iframe></body>','text/html');
    if(u.hostname==='cdn.jsdelivr.net'&&p.includes('supabase'))return send(`
     window.supabase={createClient:()=>({
      auth:{async getUser(){return {data:{user:{id:'rep'}}}},onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}}},
-     rpc(){return Promise.resolve({data:null,error:null})},
+     rpc(f){return fetch('/mock',{method:'POST',body:JSON.stringify({f})}).then(x=>x.json())},
      from(t){let one=false;return {
       select(){return this},eq(){return this},gte(){return this},lte(){return this},lt(){return this},
       order(){return this},limit(){return this},single(){one=true;return this},maybeSingle(){one=true;return this},
@@ -38,13 +39,14 @@ const dir=path.resolve(__dirname,'..'),base='http://localhost:8580',day='2027-01
     })};
    `,'application/javascript');
    if(u.origin===base&&p==='/mock'){
-    const {t,one}=JSON.parse(route.request().postData());
+    const {t,one,f}=JSON.parse(route.request().postData());
     let data=one?null:[];
     if(t==='team_profiles')data={user_id:'rep',full_name:'Sample Rep',active:true,role:'employee',att_uid:'ZZ0001'};
     if(t==='shift_logs')data=[{shift_date:day}];
     if(t==='employee_kpis')data=[{actuals:{VGA:1,OPPS:0,UP:2,INT:0,FN:1,CRU:0,EVENTS:2},
      gp:213,apo:0,htp:1,published_at:day+'T15:00:00Z',kpi_reports:{report_end:day,status:'published',created_at:day+'T14:00:00Z'}}];
-    if(t==='estimate_publications')data=[{kind:'bonus',amount:75,period_start:'2026-12-01',period_end:'2026-12-31',approved_at:day+'T12:00:00Z'}];
+    if(f==='get_my_automatic_bonus_estimate')data={status:'estimate',period_start:'2027-01-01',period_end:day,base:42.50,kicker:12,total:54.50};
+    if(t==='estimate_publications')data=[...(hasCurrentManual?[{kind:'bonus',amount:82,period_start:'2027-01-01',period_end:day,approved_at:day+'T13:00:00Z'}]:[]),{kind:'bonus',amount:75,period_start:'2026-12-01',period_end:'2026-12-31',approved_at:day+'T12:00:00Z'}];
     return send(JSON.stringify({data,error:null}),'application/json');
    }
    const file=path.resolve(dir,'.'+p);
@@ -69,6 +71,8 @@ const dir=path.resolve(__dirname,'..'),base='http://localhost:8580',day='2027-01
    assert.equal(await body.evaluate(()=>document.activeElement.id),'employeePriorityHeading');
    assert.ok(await body.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   }
+  await frame.locator('#employeeBonus').getByText('$54.50',{exact:true}).waitFor();
+  await frame.locator('#employeeBonusCoverage').getByText(/Ranker through 2027-01-05.*base.*Elite 8.*eligibility not verified/).waitFor();
   const history=frame.locator('#publishedEstimateHistory');
   assert.equal(await history.evaluate(x=>x.open),false);
   await history.locator('summary').click();
@@ -108,6 +112,9 @@ const dir=path.resolve(__dirname,'..'),base='http://localhost:8580',day='2027-01
   await body.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
   await dialog.waitFor({state:'hidden'});
   assert.equal(await manual.inputValue(),'');
+  hasCurrentManual=true;
+  await page.goto(base);
+  await frame.locator('#employeeBonus').getByText('$82.00',{exact:true}).waitFor();
   assert.deepEqual(errors,[]);
   console.log('Employee January: compact 3-part strip and accessible jumps at 320/390/1366px; coverage, private history, 7-line clipboard fallback, silent share cancel, cleanup passed.');
  }finally{await browser.close()}

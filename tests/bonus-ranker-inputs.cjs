@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const source=fs.readFileSync(path.resolve(__dirname,'../reports.js'),'utf8');
+const read=vm.runInNewContext(source+'\nrankerBonusActuals');
+const sameStore=vm.runInNewContext(source+'\nrankerSameHomeStore');
+const labels={a:'Acc Profit Per Opp',b:'PSTPD Voice Acts',c:'Internet  Sales Cnt',d:'Opp Pstpd Cnt',e:'CRU Voice Pstpd GA CT',f:'Premium Out of Store Event Sales - PPV/Fiber/AIA',g:'FirstNet GA',other:'Internet Sales Cnt Trending'};
+const actual={a:'32',b:'19',c:'7',d:'76',e:'10',f:'4',g:'0',other:'99'};
+const n=read(labels,actual,{protAdv:.90,nextUp:.90,htpAr:.08});
+assert.equal(n.Internet,7);assert.equal(n.Htp,8);assert.equal(n.Fn,0);
+assert.equal(read({...labels,duplicate:'Internet Sales Cnt'},actual,{}).Internet,undefined);
+assert.equal(read(labels,{...actual,g:''},{}).Fn,undefined);
+assert.equal(read(labels,actual,{htpAr:null}).Htp,undefined);
+assert.equal(sameStore('Cherrydale Point Store','#306 Cherrydale Point Store'),true);
+assert.equal(sameStore('#330 Another Store','#306 Cherrydale Point Store'),false);
+console.log('Ranker: exact actuals and rate units, no missing-value inference, and home-store check passed.');

@@ -101,7 +101,7 @@ async function activateUploadedRules(kind,file){
   }
   if(plan?.status==='approved')return {parsed,already:true};
   if(plan?.status!=='pending')throw Error('The saved document is not ready for activation.');
-  const rules={parameters:parsed.parameters,...(kind==='commission'?{payroll_calendar:parsed.payrollCalendar,accessory_pct:parsed.accessoryPct}:{})};
+  const rules={parameters:parsed.parameters,...(kind==='commission'?{payroll_calendar:parsed.payrollCalendar,accessory_pct:parsed.accessoryPct}:parsed.kickerQualification?{kickerQualification:parsed.kickerQualification}:{})};
   const affected=take(await db.from('payout_plans').update({status:'approved',
     extracted_rules:{sha256:digest,rules,review_note:'Validated against the supported document layout.'}
   }).eq('id',plan.id).eq('status','pending').select('id'));
@@ -171,6 +171,28 @@ async function loadPayoutReview() {
   for(const row of records)history.append(reviewElement('p',name(row.employee_id)+' · '+row.kind+' · '+row.period_start+' to '+row.period_end+' · '+money(row.amount)+' · estimate only'));
   await showCommissionPayPeriods(history);
   if(!records.length&&history.children.length===1)history.append(reviewElement('p','No published estimates yet.'));
+  const automatic=await db.rpc('get_team_automatic_bonus_estimates');
+  const automaticIds=new Map();
+  const automaticCard=reviewElement('details');
+  automaticCard.append(reviewElement('summary','Automatic bonus estimates'));
+  const automaticRows=automatic?.data;
+  if(automatic?.error)automaticCard.append(reviewElement('p','Automatic bonus estimates could not be checked.'));
+  else if(!Array.isArray(automaticRows)||!automaticRows.length)automaticCard.append(reviewElement('p','No automatic bonus estimates yet. An approved current Ranker and verified bonus rules are required.'));
+  else for(const {employee_id,estimate:e} of automaticRows){
+   if(e?.status==='tier_mismatch'){
+    automaticCard.append(reviewElement('p',name(employee_id)+' · Ranker tier differs from the confirmed store tier. Check the workbook before estimating a bonus.'));
+    automaticIds.set(employee_id,storeDay().slice(0,7)+'-01');
+    continue;
+   }
+   if(e?.status!=='estimate'||!Number.isFinite(e.total))continue;
+   automaticIds.set(employee_id,e.period_start);
+   if(records.some(r=>r.kind==='bonus'&&r.employee_id===employee_id&&r.period_start?.slice(0,7)===e.period_start.slice(0,7)))continue;
+   automaticCard.append(reviewElement('p',name(employee_id)+' · Ranker through '+e.period_end+' · '+money(e.total)+
+    ' estimated · '+money(e.base)+' base'+(e.kicker>0?' + '+money(e.kicker)+' Elite 8':'')+(Number.isInteger(e.tier)?' · Store Tier '+e.tier:'')+
+    (e.tier_mismatch?' (differs from the Ranker; configured tier used)':'')+' · Payroll eligibility not verified'));
+  }
+  if(automaticCard.children.length===1)automaticCard.append(reviewElement('p','Existing published estimates are listed above.'));
+  history.append(automaticCard);
   const sources=take(await db.from('report_imports').select('*').eq('status','approved').order('period_end',{ascending:false}));
   const active=take(await db.from('monthly_estimator_rules').select('plan_id,kind,effective_month').order('approved_at',{ascending:false}));
   for(const source of sources.filter(s=>s.extracted_data?.metrics_verified)){
@@ -185,6 +207,7 @@ async function loadPayoutReview() {
       box.append(reviewElement('strong',c.name+' · '+kind+' · through '+source.period_end));
       if(matches.length!==1){box.append(reviewElement('p','Employee match requires review.'));history.append(box);continue;}
       const employee=matches[0];
+      if(kind==='bonus'&&automaticIds.get(employee.user_id)===source.period_start)continue;
       if(records.some(r=>r.employee_id===employee.user_id&&r.kind===kind&&r.report_id===source.id))continue;
       const amount=reviewElement('input');amount.type='number';amount.step='0.01';amount.setAttribute('aria-label','Reviewed estimate amount');
       if(kind==='commission'){amount.value=c.amount;amount.readOnly=true;}

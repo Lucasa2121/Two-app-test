@@ -886,10 +886,14 @@ async function refreshPrivateCommission(){
  }
 }
 async function refreshEmployeeExtras(){
- const [o,p]=await Promise.all([
+ const owner=current?.user_id;
+ if(!owner)return;
+ const [o,p,bonus]=await Promise.all([
  client.from('app_options').select('value').eq('key','allow_individual_uploads').maybeSingle(),
- client.from('employee_payouts').select('payout_month,commission_amount,bonus_amount').eq('employee_id',current.user_id).eq('status','approved').order('payout_month',{ascending:false}).limit(1)
+ client.from('employee_payouts').select('payout_month,commission_amount,bonus_amount').eq('employee_id',owner).eq('status','approved').order('payout_month',{ascending:false}).limit(1),
+ Promise.resolve().then(()=>client.rpc('get_my_automatic_bonus_estimate')).catch(()=>({error:true}))
  ]);
+ if(current?.user_id!==owner)return;
  if(o.error)throw o.error;if(p.error)throw p.error;
  document.body.classList.toggle('allowIndividualUploads',o.data?.value===true);
  const payout=p.data?.[0],fmtMoney=n=>n==null?'—':'$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -897,7 +901,8 @@ async function refreshEmployeeExtras(){
  $('employeeBonus').textContent=payout?fmtMoney(payout.bonus_amount):'—';
  $('employeeBonusCoverage').textContent=payout?.bonus_amount!=null?'Payout month: '+payout.payout_month.slice(0,7):'';
  $('employeePayoutStatus').textContent=payout?'Payout period: '+payout.payout_month:'No payout estimate available yet.';
- const published=await client.from('estimate_publications').select('kind,amount,period_start,period_end,approved_at').eq('employee_id',current.user_id).order('period_end',{ascending:false});
+ const published=await client.from('estimate_publications').select('kind,amount,period_start,period_end,approved_at').eq('employee_id',owner).order('period_end',{ascending:false});
+ if(current?.user_id!==owner)return;
  if(published.error){$('employeePayoutStatus').textContent+=' · Estimate updates unavailable.';return}
  for(const [kind,id] of [['commission','employeeCommission'],['bonus','employeeBonus']]){
    const row=published.data.find(r=>r.kind===kind);
@@ -909,7 +914,23 @@ async function refreshEmployeeExtras(){
  const history=$('publishedEstimateHistory'),list=$('publishedEstimateEntries');list.replaceChildren();history.hidden=!published.data.length;
  for(const row of published.data){const p=document.createElement('p'),kind=row.kind==='bonus'?'Bonus estimate':'Commission estimate';p.textContent=kind+' · '+row.period_start+' to '+row.period_end+' · '+fmtMoney(row.amount)+' · published '+new Date(row.approved_at).toLocaleDateString('en-US',{timeZone:'America/New_York',year:'numeric',month:'short',day:'numeric'});list.append(p)}
  if(published.data.length)$('employeePayoutStatus').textContent='Latest estimate period ends '+published.data[0].period_end+'.';
-
+ const automatic=bonus?.error?null:bonus?.data;
+ const storeMonth=storeDay().slice(0,7);
+ const existing=published.data.some(row=>row.kind==='bonus'&&row.period_end?.slice(0,7)===storeMonth)||
+  payout?.payout_month?.slice(0,7)===storeMonth&&payout.bonus_amount!=null;
+ if(automatic?.status==='estimate'&&automatic.period_end?.slice(0,7)===storeMonth&&Number.isFinite(automatic.total)&&!existing){
+  $('employeeBonus').textContent=fmtMoney(automatic.total);
+  $('employeeBonusCoverage').textContent='Ranker through '+automatic.period_end+' · '+fmtMoney(automatic.base)+' base'+
+   (automatic.kicker>0?' + '+fmtMoney(automatic.kicker)+' Elite 8':'')+
+   (Number.isInteger(automatic.tier)?' · Store Tier '+automatic.tier:'')+' · Payroll eligibility not verified';
+  if(!payout&&!published.data.length)$('employeePayoutStatus').textContent='Bonus estimate updated from the approved Ranker.';
+ }else if(!existing&&!$('employeeBonusCoverage').textContent&&automatic?.status==='rules_unverified'){
+  $('employeeBonusCoverage').textContent='Waiting for verified bonus rules for this month.';
+ }else if(!existing&&!$('employeeBonusCoverage').textContent&&automatic?.status==='tier_mismatch'){
+  $('employeeBonusCoverage').textContent='The Ranker store tier needs to be checked before estimating a bonus.';
+ }else if(!existing&&!$('employeeBonusCoverage').textContent&&automatic?.status==='actuals_missing'){
+  $('employeeBonusCoverage').textContent='The approved Ranker is missing required bonus figures.';
+ }
 }
 $('myHtpInfo').onclick=()=>$('myHtpDialog').showModal();
 function renderMyRanker(snapshot,unavailable=false){

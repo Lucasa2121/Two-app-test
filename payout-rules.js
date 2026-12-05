@@ -121,5 +121,6 @@ function parsePayoutRules(kind,pages){
  const points=names.reduce((sum,k)=>sum+metrics[k].points.at(-1),0);
  if(points!==tableMax)problem('The maximum summed from the tier table does not match the stated maximum.');
  const parameters=validateRules(kind,{minimumOpp,dollarsPerPoint:price,kicker,metrics,firstNetMinimum,firstNetDeduction,htpMinimum,htpDeduction});
- return {month,parameters};
+ const qualification=/Elite 8 Participation Kicker Definition: When a seller hits Target 1 on all 8 metrics they will earn a \$[\d,.]+ kicker\. The HTP Qualifi?er Must be hit for Payout\./i.test(joined);
+ return {month,parameters,...(qualification?{kickerQualification:'target_one_all_eight_and_htp'}:{})};
 }

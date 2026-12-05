@@ -204,3 +204,19 @@ payouts. Use a regular approved invitation and an ordinary report cycle.
 4. Check management/employee switching, ADT navigation and Copy ADT on a phone.
    Confirm sign-in is still required on the next Eastern day. Do not interpret
    passing the synthetic regression suite as having completed this live check.
+
+## Automatic monthly bonus estimates
+
+A current-month RSC Ranker that has passed the standard workbook inspection
+and approval can produce estimates without entering or publishing an amount.
+The estimate uses its printed coverage, unique active rep UID, verified home
+store, exact sales actuals and My Results rates, and approved rules from the
+same month. An explicitly configured store tier persists until superseded; a
+different workbook tier is noted in Management rather than changing it.
+
+The read-only estimate is private to the rep and team Management. A previously
+published estimate for the same month takes precedence and is not changed.
+Automatic amounts do not certify payroll eligibility, do not edit stored
+estimates or official KPI calculations, and do not move funds. Missing or
+unverified inputs do not show an invented zero. Review a fresh ordinary
+Ranker rather than copying values from a different month.
