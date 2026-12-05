@@ -383,6 +383,7 @@ body.employeeMode #employeeToday{display:grid;grid-template-columns:minmax(0,1fr
 #publishedEstimateHistory[hidden]{display:none}
 #publishedEstimateHistory summary,#employeeShiftHistory summary{cursor:pointer;font-weight:700}
 #publishedEstimateEntries p{margin:8px 0 0;overflow-wrap:anywhere}
+#adtHandoffStatus[hidden],#retryAdtVerification[hidden],#showLatestAdt[hidden]{display:none!important}
 #manualAdtDialog{width:min(430px,calc(100% - 28px))}
 #manualAdtText{display:block;width:100%;margin:8px 0 14px;resize:vertical;font-size:16px;line-height:1.4;color:inherit;background:#0d1c29;border:1px solid #7490a9;border-radius:8px;padding:9px}
 #manualAdtDialog form{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
@@ -472,7 +473,7 @@ body.employeeMode #employeeAppointments{display:block}
 <section class="card"><div class="setup"><div><div class="label-with-info"><label>Overall Progress</label><button type="button" class="info" id="overallInfo" aria-label="Explain overall progress">i</button><span class="store-progress-rank" id="storeProgressRank" aria-live="polite" title="Rank uses the displayed Overall Progress percentage. Equal percentages share a rank. A current approved report and logged shifts are required.">Rank in store: —</span></div><div class="light"><div class="lights" role="img" aria-label="Overall KPI progress"><div class="light-unit"><span id="lightRed" class="bulb red"></span><span class="light-caption">Not Met</span></div><div class="light-unit"><span id="lightYellow" class="bulb yellow"></span><span class="light-caption">Almost There</span></div><div class="light-unit"><span id="lightGreen" class="bulb green"></span><span class="light-caption">Met</span></div></div><strong id="lightLabel" class="light-summary" style="font-size:12px">Not calculated</strong></div></div></div></section>
 <section id="employeeSalesSection" aria-labelledby="employeeSalesHeading">
 <h2 id="employeeSalesHeading" tabindex="-1">My Sales</h2><p id="employeeSalesCoverage" class="muted">Checking approved Sales coverage…</p>
-<div class="kpi-summary-row"><section class="card gp-card"><h2>Gross Profit</h2><div class="gp-line"><div><span id="gpActual" class="gp-number">—</span><div id="gpPct" class="muted">Goal: $15,000</div></div></div><div class="progress"><span id="gpBar" style="width:0%"></span></div></section><section class="card htp-card" aria-label="HTP MTD"><div class="htp-mini-title"><div class="htp-title">HTP MTD</div><button type="button" class="htp-rate-button" id="myHtpInfo" aria-label="Show HTP and attach rates" aria-haspopup="dialog"><span aria-hidden="true">i</span></button></div><div id="htpValue" class="htp-value" aria-live="polite">—</div></section><section class="card htp-card csat-card" aria-label="CSAT"><div class="htp-title">CSAT</div><div id="myCsatValue" class="htp-value csat-value" aria-live="polite">—</div><small id="myCsatDate">No approved Ranker this month</small></section></div></section><dialog id="myHtpDialog" aria-labelledby="myHtpHeading"><h2 id="myHtpHeading">HTP &amp; attach rates</h2><dl class="htp-rates-list"><dt>ProtAdv</dt><dd id="myProtAdv">—</dd><dt>HTP AR</dt><dd id="myHtpAr">—</dd><dt>Next Up</dt><dd id="myNextUp">—</dd></dl><p class="muted" id="myHtpDate">No approved Ranker this month</p><form method="dialog"><button type="submit">Close</button></form></dialog><div class="fast-section-row"><section class="card fast-start" aria-label="Fast Start progress"><div class="fast-heading"><span>⚡ Fast Start</span><button type="button" id="fastInfo" class="info" aria-label="Explain Fast Start">i</button></div><div class="fast-dates" id="fastPeriod">Days 1–7 · Monthly kickoff</div><p class="fast-caption">33% minimum · 50% goal (max)</p><div id="fastMetrics" class="fast-metrics" aria-live="polite"></div><p id="fastNote" class="fast-note"></p></section></div><section class="card unified-panel" aria-label="AGT ADT Results and Daily Shift Priority"><div class="section-head"><div><h2 id="employeePriorityHeading" tabindex="-1">AGT / ADT Results &amp; Priority</h2><p class="muted unified-intro">Official daily targets, progress, and shift priority in one view. Ranked from highest to lowest priority.</p><div class="priority-heading-actions"><button type="button" class="info" id="priorityInfo" aria-label="Explain Daily Shift Priority">i</button><button type="button" id="copyPriorityAdt" class="copy-priority" aria-label="Copy adjusted daily targets in priority order" title="Copy ADT in priority order" disabled><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2.2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button><button type="button" id="sharePriorityAdt" class="copy-priority share-priority" aria-label="Share adjusted daily targets in priority order" title="Share ADT in priority order" disabled><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg></button></div></div></div><div id="priorities" class="unified-list" aria-live="polite"></div><div class="stats unified-stats"><div class="stat">Met<strong id="greenCount" class="green-text">0</strong></div><div class="stat">Almost There<strong id="yellowCount" class="yellow-text">0</strong></div><div class="stat">Not Met<strong id="redCount" class="red-text">0</strong></div></div><p class="muted unified-legend">Met = 0 · Almost There = ≥75% or within one base unit · Not Met = otherwise</p></section>
+<div class="kpi-summary-row"><section class="card gp-card"><h2>Gross Profit</h2><div class="gp-line"><div><span id="gpActual" class="gp-number">—</span><div id="gpPct" class="muted">Goal: $15,000</div></div></div><div class="progress"><span id="gpBar" style="width:0%"></span></div></section><section class="card htp-card" aria-label="HTP MTD"><div class="htp-mini-title"><div class="htp-title">HTP MTD</div><button type="button" class="htp-rate-button" id="myHtpInfo" aria-label="Show HTP and attach rates" aria-haspopup="dialog"><span aria-hidden="true">i</span></button></div><div id="htpValue" class="htp-value" aria-live="polite">—</div></section><section class="card htp-card csat-card" aria-label="CSAT"><div class="htp-title">CSAT</div><div id="myCsatValue" class="htp-value csat-value" aria-live="polite">—</div><small id="myCsatDate">No approved Ranker this month</small></section></div></section><dialog id="myHtpDialog" aria-labelledby="myHtpHeading"><h2 id="myHtpHeading">HTP &amp; attach rates</h2><dl class="htp-rates-list"><dt>ProtAdv</dt><dd id="myProtAdv">—</dd><dt>HTP AR</dt><dd id="myHtpAr">—</dd><dt>Next Up</dt><dd id="myNextUp">—</dd></dl><p class="muted" id="myHtpDate">No approved Ranker this month</p><form method="dialog"><button type="submit">Close</button></form></dialog><div class="fast-section-row"><section class="card fast-start" aria-label="Fast Start progress"><div class="fast-heading"><span>⚡ Fast Start</span><button type="button" id="fastInfo" class="info" aria-label="Explain Fast Start">i</button></div><div class="fast-dates" id="fastPeriod">Days 1–7 · Monthly kickoff</div><p class="fast-caption">33% minimum · 50% goal (max)</p><div id="fastMetrics" class="fast-metrics" aria-live="polite"></div><p id="fastNote" class="fast-note"></p></section></div><section class="card unified-panel" aria-label="AGT ADT Results and Daily Shift Priority"><div class="section-head"><div><h2 id="employeePriorityHeading" tabindex="-1">AGT / ADT Results &amp; Priority</h2><p class="muted unified-intro">Official daily targets, progress, and shift priority in one view. Ranked from highest to lowest priority.</p><div class="priority-heading-actions"><button type="button" class="info" id="priorityInfo" aria-label="Explain Daily Shift Priority">i</button><button type="button" id="copyPriorityAdt" class="copy-priority" aria-label="Copy adjusted daily targets in priority order" title="Copy ADT in priority order" disabled><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2.2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button><button type="button" id="sharePriorityAdt" class="copy-priority share-priority" aria-label="Share adjusted daily targets in priority order" title="Share ADT in priority order" disabled><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></svg></button></div></div></div><p id="adtHandoffStatus" class="muted" role="status" hidden></p><button type="button" id="retryAdtVerification" hidden>Retry ADT check</button><button type="button" id="showLatestAdt" hidden>Show latest ADT lines</button><div id="priorities" class="unified-list" aria-live="polite"></div><div class="stats unified-stats"><div class="stat">Met<strong id="greenCount" class="green-text">0</strong></div><div class="stat">Almost There<strong id="yellowCount" class="yellow-text">0</strong></div><div class="stat">Not Met<strong id="redCount" class="red-text">0</strong></div></div><p class="muted unified-legend">Met = 0 · Almost There = ≥75% or within one base unit · Not Met = otherwise</p></section>
 <section class="card" id="employeePayoutPanel">
   <h2 id="employeePayoutHeading" tabindex="-1">My Payout Center</h2>
   <p class="label-with-info">
@@ -583,6 +584,7 @@ function persist(){writeJSON(CURRENT_KEY,{month:monthKey(),official,name:$("empl
 function notify(message){const el=$("toast");el.textContent=message;el.style.display="block";clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.display="none",3100)}
 function make(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el}
 let priorityCopyRows=[], storeRankState=null;
+let adtVerified=null,adtUnavailable=false,manualAdtEpoch=0,manualAdtKey=null;
 function renderStoreRank(pct){
 const el=$("storeProgressRank");
 const row=official&&storeRankState?.official===official?storeRankState.row:null;
@@ -594,7 +596,7 @@ function renderOfficial(){
 const priorities=$("priorities");priorities.replaceChildren();
 const counts={green:0,yellow:0,red:0};
 for(const c of ["red","yellow","green"])$("light"+c[0].toUpperCase()+c.slice(1)).classList.remove("active");
-if(!official){renderStoreRank();priorityCopyRows=[];$("copyPriorityAdt").disabled=true;$("sharePriorityAdt").disabled=true;priorities.append(make("p","muted","Official results appear after an approved Sales report and a logged shift."));$("lightLabel").textContent="Not calculated";$("lightLabel").className="light-summary";for(const c of ["red","yellow","green"])$("light"+c[0].toUpperCase()+c.slice(1)).textContent="";for(const c of Object.keys(counts))$(c+"Count").textContent="0";renderGP();return}
+if(!official){renderStoreRank();priorityCopyRows=[];syncAdtHandoff();priorities.append(make("p","muted","Official results appear after an approved Sales report and a logged shift."));$("lightLabel").textContent="Not calculated";$("lightLabel").className="light-summary";for(const c of ["red","yellow","green"])$("light"+c[0].toUpperCase()+c.slice(1)).textContent="";for(const c of Object.keys(counts))$(c+"Count").textContent="0";renderGP();return}
 const results=compute(official.shiftsWorked,official.actuals);
 for(const r of results)counts[r.status.code]++;
 for(const c of Object.keys(counts))$(c+"Count").textContent=counts[c];
@@ -609,7 +611,7 @@ $("lightLabel").textContent="";$("lightLabel").className="light-summary";
 const rank={red:0,yellow:1,green:2};
 results.sort((a,b)=>rank[a.status.code]-rank[b.status.code]||b.adjusted-a.adjusted);
 priorityCopyRows=results.map(r=>({key:r.key,adjusted:r.adjusted}));
-$("copyPriorityAdt").disabled=false;$("sharePriorityAdt").disabled=false;
+syncAdtHandoff();
 for(const [index,r] of results.entries()){
 const box=make("div","unified-kpi "+r.status.code);
 const head=make("div","unified-head"),name=make("div","unified-name"),number=make("span","unified-rank",String(index+1)),title=make("strong","unified-title",kpiDisplayLabel(r.key)),target=make("strong","unified-target",r.status.code==="green"?"0 (Goal Met)":"Target Today: "+fmt(r.adjusted));
@@ -624,7 +626,31 @@ renderGP()
 function priorityAdtText(){
  return priorityCopyRows.length===7?priorityCopyRows.map(r=>r.key+": "+fmt(r.adjusted)).join("\n"):"";
 }
-let manualAdtEpoch=0;
+function verifiedAdtPayload(){
+ if(adtUnavailable||!adtVerified||adtVerified.owner!==employeeOwner||adtVerified.day!==storeDay()||document.body.hidden)return null;
+ const text=priorityAdtText();
+ return text?{text,key:JSON.stringify([employeeOwner,adtVerified.day,adtVerified.end,adtVerified.shifts,text])}:null;
+}
+function syncAdtHandoff(){
+ const payload=verifiedAdtPayload(),notice=$("adtHandoffStatus"),retry=$("retryAdtVerification"),latest=$("showLatestAdt");
+ const reopened=$("manualAdtDialog").open&&manualAdtKey!==payload?.key;
+ $("copyPriorityAdt").disabled=$("sharePriorityAdt").disabled=!payload;
+ if(reopened)clearManualAdt();
+ const expired=Boolean(adtVerified&&adtVerified.day!==storeDay());
+ retry.hidden=!(adtUnavailable||expired);
+ if(!payload){
+  latest.hidden=true;
+  const last=adtVerified?.owner===employeeOwner&&adtVerified?
+   " Last verified: Sales through "+adtVerified.end+" · "+adtVerified.shifts+(adtVerified.shifts===1?" logged shift.":" logged shifts."):"";
+  notice.textContent=retry.hidden?"":"Can’t verify the latest targets. Copy and Share are paused."+last;
+ }else if(reopened){
+  latest.hidden=false;
+  notice.textContent="ADT targets were updated. Reopen the latest lines before copying.";
+ }else if(latest.hidden){
+  notice.textContent="";
+ }
+ notice.hidden=!notice.textContent;
+}
 function selectManualAdt(){
  const field=$("manualAdtText");
  field.focus();
@@ -633,33 +659,46 @@ function selectManualAdt(){
 }
 function clearManualAdt(){
  manualAdtEpoch++;
+ manualAdtKey=null;
  const field=$("manualAdtText"),dialog=$("manualAdtDialog");
  field.value="";
  if(dialog.open)dialog.close();
 }
-$("manualAdtSelect").addEventListener("click",selectManualAdt);
-$("manualAdtDialog").addEventListener("close",()=>{$("manualAdtText").value="";});
+function showManualAdt(payload){
+ const dialog=$("manualAdtDialog");
+ manualAdtKey=payload.key;
+ $("manualAdtText").value=payload.text;
+ $("showLatestAdt").hidden=true;
+ $("adtHandoffStatus").hidden=true;
+ if(!dialog.open)dialog.showModal();
+ selectManualAdt();
+}
+$("showLatestAdt").addEventListener("click",()=>{
+ const payload=verifiedAdtPayload();
+ if(payload)showManualAdt(payload);else syncAdtHandoff();
+});
+$("manualAdtSelect").addEventListener("click",()=>{
+ const payload=verifiedAdtPayload();
+ if(payload&&payload.key===manualAdtKey)selectManualAdt();else syncAdtHandoff();
+});
+$("manualAdtDialog").addEventListener("close",()=>{if(!$("manualAdtDialog").open){manualAdtKey=null;$("manualAdtText").value="";}});
 window.addEventListener("pagehide",clearManualAdt);
 async function sharePriorityAdt(){
- const content=priorityAdtText();
- if(!content){notify("No official ADT targets are available yet.");return}
+ const payload=verifiedAdtPayload();
+ if(!payload){syncAdtHandoff();return}
  if(typeof navigator.share!=="function"){notify("Sharing is unavailable here. Use Copy ADT instead.");return}
- try{await navigator.share({text:content})}catch(error){if(error?.name!=="AbortError")notify("Unable to open Share. Use Copy ADT instead.")}
+ try{await navigator.share({text:payload.text})}catch(error){if(error?.name!=="AbortError")notify("Unable to open Share. Use Copy ADT instead.")}
 }
 async function copyPriorityAdt(){
- const content=priorityAdtText(),owner=employeeOwner,epoch=manualAdtEpoch;
- if(!content){notify("No official ADT targets are available yet.");return}
+ const payload=verifiedAdtPayload(),epoch=manualAdtEpoch;
+ if(!payload){syncAdtHandoff();return}
+ const stillCurrent=()=>epoch===manualAdtEpoch&&verifiedAdtPayload()?.key===payload.key;
  try{
   if(typeof navigator.clipboard?.writeText!=="function")throw Error("Copy unavailable");
-  await navigator.clipboard.writeText(content);
-  if(employeeOwner===owner&&manualAdtEpoch===epoch)notify("ADT targets copied in priority order.");
+  await navigator.clipboard.writeText(payload.text);
+  if(stillCurrent())notify("ADT targets copied in priority order.");
  }catch{
-  // A rejected copy may finish after signing out or before a different report renders.
-  if(!owner||owner!==employeeOwner||epoch!==manualAdtEpoch||content!==priorityAdtText()||document.body.hidden)return;
-  const dialog=$("manualAdtDialog");
-  $("manualAdtText").value=content;
-  if(!dialog.open)dialog.showModal();
-  selectManualAdt();
+  if(stillCurrent())showManualAdt(payload);
  }
 }
 let approvedDisplayGp=null;
@@ -1089,6 +1128,7 @@ async function refreshPrivateHistory(){
  }
 }
 function clearApproved(){
+ adtVerified=null;adtUnavailable=false;
  storeRankState=null;official=null;approvedDisplayGp=null;writeJSON('ows306_htp_display_v1',{month:monthKey(),value:null});renderHtp();whatIf=clone(DEFAULT_ACTUALS);renderOfficial();renderWhatIf(true);
 }
 async function refresh(){if(!current)return;if(refreshBusy){rerun=true;return}refreshBusy=true;
@@ -1098,7 +1138,7 @@ async function refresh(){if(!current)return;if(refreshBusy){rerun=true;return}re
  if(!owner)return;
  const shiftResult=await countShifts(day,owner).catch(()=>null);
  if(current?.user_id!==owner)return;
- if(storeDay()!==day){renderTodayShift(null);rerun=true;return;}
+ if(storeDay()!==day){syncAdtHandoff();renderTodayShift(null);rerun=true;return;}
  renderTodayShift(shiftResult?.loggedToday);
  if(!shiftResult)throw Error('Unable to check logged shifts.');
  const shifts=shiftResult.count;
@@ -1123,7 +1163,7 @@ async function refresh(){if(!current)return;if(refreshBusy){rerun=true;return}re
  ]);
  if(error||submitted.error)throw error||submitted.error;
  if(current?.user_id!==owner)return;
- if(storeDay()!==day){renderTodayShift(null);rerun=true;return;}
+ if(storeDay()!==day){syncAdtHandoff();renderTodayShift(null);rerun=true;return;}
  const personal=submitted.data?.[0],collective=published?.[0];
  const currentMonth=day.slice(0,7),sameMonth=end=>end?.slice(0,7)===currentMonth;
  const collectiveEnd=collective?.kpi_reports?.report_end;
@@ -1151,6 +1191,7 @@ async function refresh(){if(!current)return;if(refreshBusy){rerun=true;return}re
  approvedDisplayGp=r.gp??null;
  const rankingOwner=current?.user_id,previous=official;
  const snapshot={shiftsWorked:shifts,actuals,gp:r.gp};
+ adtVerified={owner,day,end:r.kpi_reports.report_end,shifts};adtUnavailable=false;
  official=snapshot;
  if(storeRankState?.official===previous&&previous&&previous.shiftsWorked===shifts
     &&KEYS.every(k=>previous.actuals[k]===actuals[k]))storeRankState.official=snapshot;pending=clone(official);whatIf=clone(actuals);renderOfficial();renderGP();renderWhatIf(true);renderChart();
@@ -1166,7 +1207,7 @@ async function refresh(){if(!current)return;if(refreshBusy){rerun=true;return}re
  }catch{
   if(current?.user_id===rankingOwner&&official===snapshot){storeRankState=null;renderStoreRank();}
  }
- }catch(e){if(current){renderTodayUpload(null,'Unavailable');renderSalesCoverage(null,'Sales coverage unavailable.');wait('Unable to load employee data: '+e.message)}}finally{refreshBusy=false;if(rerun){rerun=false;void refresh()}}
+ }catch(e){if(current){adtUnavailable=true;syncAdtHandoff();renderTodayUpload(null,'Unavailable');renderSalesCoverage(null,'Sales coverage unavailable.');wait('Unable to load employee data: '+e.message)}}finally{refreshBusy=false;if(rerun){rerun=false;void refresh()}}
 }
 let shiftRequestBusy=false;
 function shiftNotice(message=''){
@@ -1256,6 +1297,7 @@ $('backToManagement').onclick = () => requestDashboardAction('management');
 
 $('employeeUndoButton').onclick=async()=>{const {data,error}=await client.rpc('undo_my_shift');if(error||!data){alert(error?.message||'Undo window has expired');return}clearInterval(undoTimer);$('employeeUndo').style.display='none';shiftNotice('Shift undone.');await refresh()};
 if(client)watchDashboardSession(client,()=>current?.user_id,()=>{clearManualAdt();appointments?.clear();document.body.hidden=true;current=null;employeeOwner=null});
+$("retryAdtVerification").addEventListener("click",()=>refresh());
 window.addEventListener('shiftchange',()=>refresh());
 if(!client){msg('Supabase library unavailable. Check internet access.');return}
 (async()=>{try{

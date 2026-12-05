@@ -23,7 +23,7 @@ const dir=path.resolve(__dirname,'..'),base='http://localhost:8580',day='2027-01
     window.shared=payload.text;throw new DOMException('Canceled','AbortError');
    }});
   });
-  let hasCurrentManual=false;
+  let hasCurrentManual=false,shiftCount=1,shiftReadFails=false,salesMissing=false;
   await page.route('**/*',route=>{
    const u=new URL(route.request().url()),p=u.pathname,send=(body,contentType)=>route.fulfill({body,contentType});
    if(u.origin===base&&p==='/')return send('<meta name="viewport" content="width=device-width"><body style="margin:0"><iframe style="width:100%;height:800px;border:0" src="/employee.html"></iframe></body>','text/html');
@@ -42,16 +42,25 @@ const dir=path.resolve(__dirname,'..'),base='http://localhost:8580',day='2027-01
     const {t,one,f}=JSON.parse(route.request().postData());
     let data=one?null:[];
     if(t==='team_profiles')data={user_id:'rep',full_name:'Sample Rep',active:true,role:'employee',att_uid:'ZZ0001'};
-    if(t==='shift_logs')data=[{shift_date:day}];
-    if(t==='employee_kpis')data=[{actuals:{VGA:1,OPPS:0,UP:2,INT:0,FN:1,CRU:0,EVENTS:2},
+    if(t==='shift_logs'){
+     if(shiftReadFails)return send(JSON.stringify({data:null,error:{message:'Shift check unavailable'}}),'application/json');
+     data=Array.from({length:shiftCount},(_,i)=>({shift_date:'2027-01-0'+(5-i)}));
+    }
+    if(t==='employee_kpis'&&!salesMissing)data=[{actuals:{VGA:1,OPPS:0,UP:2,INT:0,FN:1,CRU:0,EVENTS:2},
      gp:213,apo:0,htp:1,published_at:day+'T15:00:00Z',kpi_reports:{report_end:day,status:'published',created_at:day+'T14:00:00Z'}}];
     if(f==='get_my_automatic_bonus_estimate')data={status:'estimate',period_start:'2027-01-01',period_end:day,base:42.50,kicker:12,total:54.50};
     if(t==='estimate_publications')data=[...(hasCurrentManual?[{kind:'bonus',amount:82,period_start:'2027-01-01',period_end:day,approved_at:day+'T13:00:00Z'}]:[]),{kind:'bonus',amount:75,period_start:'2026-12-01',period_end:'2026-12-31',approved_at:day+'T12:00:00Z'}];
     return send(JSON.stringify({data,error:null}),'application/json');
    }
    const file=path.resolve(dir,'.'+p);
-   if(u.origin===base&&file.startsWith(dir+path.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile())
+   if(u.origin===base&&file.startsWith(dir+path.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile()){
+    if(p==='/employee.html'){
+     const html=fs.readFileSync(file,'utf8').replace('})();\n</script></body>',
+      'window.fixtureAdt={refresh,copyPriorityAdt,sharePriorityAdt};\n})();\n</script></body>');
+     return send(html,'text/html');
+    }
     return send(fs.readFileSync(file),p.endsWith('.html')?'text/html':p.endsWith('.css')?'text/css':'application/javascript');
+   }
    return route.fulfill({status:404,body:''});
   });
   await page.goto(base);
@@ -112,6 +121,55 @@ const dir=path.resolve(__dirname,'..'),base='http://localhost:8580',day='2027-01
   await body.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
   await dialog.waitFor({state:'hidden'});
   assert.equal(await manual.inputValue(),'');
+  await copy.click();
+  await dialog.waitFor();
+  await body.evaluate(()=>window.fixtureAdt.refresh());
+  assert.equal(await dialog.isVisible(),true,'an unchanged refresh keeps the selection');
+  assert.equal(await manual.inputValue(),lines.join('\n'));
+
+  shiftCount=2;
+  await body.evaluate(()=>window.fixtureAdt.refresh());
+  await dialog.waitFor({state:'hidden'});
+  assert.equal(await manual.inputValue(),'');
+  await frame.getByText('ADT targets were updated. Reopen the latest lines before copying.').waitFor();
+  await frame.getByRole('button',{name:'Show latest ADT lines'}).click();
+  await dialog.waitFor();
+  const latest=await manual.inputValue();
+  assert.equal(latest.split('\n').length,7);
+  assert.notEqual(latest,lines.join('\n'));
+
+  shiftReadFails=true;
+  await body.evaluate(()=>window.fixtureAdt.refresh());
+  await dialog.waitFor({state:'hidden'});
+  assert.equal(await manual.inputValue(),'');
+  assert.equal(await copy.isDisabled(),true);
+  const share=frame.getByRole('button',{name:'Share adjusted daily targets in priority order'});
+  assert.equal(await share.isDisabled(),true);
+  await frame.getByText(/Copy and Share are paused.*2027-01-05.*2 logged shifts/).waitFor();
+  await body.evaluate(()=>{
+   window.copied='unchanged';window.shared='unchanged';
+   return Promise.all([window.fixtureAdt.copyPriorityAdt(),window.fixtureAdt.sharePriorityAdt()]);
+  });
+  assert.deepEqual(await body.evaluate(()=>[window.copied,window.shared]),['unchanged','unchanged']);
+
+  shiftReadFails=false;
+  await frame.getByRole('button',{name:'Retry ADT check'}).click();
+  await copy.click();
+  await dialog.waitFor();
+  assert.equal(await manual.inputValue(),latest);
+  await page.clock.setFixedTime(new Date('2027-01-06T05:01:00Z'));
+  await frame.locator('#manualAdtSelect').click();
+  await dialog.waitFor({state:'hidden'});
+  assert.equal(await copy.isDisabled(),true);
+  assert.equal(await manual.inputValue(),'');
+  await page.clock.setFixedTime(new Date(day+'T16:00:00Z'));
+
+  salesMissing=true;
+  await body.evaluate(()=>window.fixtureAdt.refresh());
+  assert.equal(await copy.isDisabled(),true);
+  assert.equal(await manual.inputValue(),'');
+  assert.equal(await frame.getByRole('button',{name:'Retry ADT check'}).isVisible(),false);
+  salesMissing=false;
   hasCurrentManual=true;
   await page.goto(base);
   await frame.locator('#employeeBonus').getByText('$82.00',{exact:true}).waitFor();
