@@ -15,7 +15,7 @@ const appClient=`
  window.supabase={createClient:()=>({
   auth:{async getUser(){return {data:{user:{id:location.pathname.includes('employee')?'rep':'admin'}}}},onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}}},
   rpc(f,args){return ask({f,args})},
-  from(t){let filters={},sort=[],maxRows,single=false;return {select(){return this},eq(k,v){filters[k]=v;return this},
+  from(t){let filters={},sort=[],maxRows,single=false;return {select(){return this},eq(k,v){filters[k]=v;return this},in(k,v){filters[k]=v;return this},
    gte(){return this},lte(){return this},lt(){return this},order(k){sort.push(k);return this},limit(n){maxRows=n;return this},range(){return this},
    single(){single=true;return this},maybeSingle(){single=true;return this},
    then(y,n){return ask({t,filters,sort,maxRows,single}).then(y,n)}}}
@@ -31,7 +31,7 @@ const appClient=`
   const errors=[];
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
   await page.clock.setFixedTime(new Date(day+'T18:00:00Z'));
-  let alias=null,uid='ZZ222B',posted=false,linked=false,shift=false,rpcCalls=[];
+  let alias=null,uid='ZZ222B',posted=false,linked=false,shift=false,reviewScenario=null,rpcCalls=[];
   await page.route('**/*',route=>{
    const u=new URL(route.request().url()),p=u.pathname,send=(body,contentType)=>route.fulfill({body,contentType});
    if(u.origin===base&&(p==='/test-admin'||p==='/test-employee'))return send('<meta name="viewport" content="width=device-width"><body style="margin:0"><iframe style="width:100%;height:98vh;border:0" src="/'+(p==='/test-admin'?'admin':'employee')+'.html"></iframe></body>','text/html');
@@ -42,8 +42,23 @@ const appClient=`
     const owner={user_id:'admin',full_name:'Sample Owner',display_name:null,att_uid:'ZZ111A',active:true,role:'admin'};
     const employee={user_id:'rep',full_name:'Canonical Rep',display_name:alias,att_uid:uid,active:true,role:'employee'};
     let data=single?null:[];
+    if(t==='audit_events'){
+     assert.equal(rep,false);
+     assert.equal(filters.action,'invite_account');
+     assert.ok(filters.target_id.includes('rep'));
+     data=[{target_id:'rep'}];
+    }
+    if(t==='kpi_reports'&&!rep&&posted)data=[{id:'report',report_end:day,report_start:'2026-12-01',status:'published',created_at:day+'T18:00:00Z'}];
+    if(t==='employee_kpis'&&!rep&&linked)data=[{report_id:'report',employee_id:'rep',actuals:{VGA:5},gp:500}];
     if(t==='team_profiles')data=single?(filters.user_id==='rep'?employee:owner):[owner,employee];
     if(t==='kpi_reports'&&!rep)data=[{id:'previous',status:'published',report_start:'2026-11-01',report_end:'2026-11-13',created_at:'2026-11-14T14:00:00Z'},...(posted?[{id:'report',status:'published',report_start:'2026-12-01',report_end:day,created_at:day+'T18:00:00Z'}]:[])];
+    if(t==='report_imports'&&!rep&&reviewScenario==='older'){
+     const pending={id:'pending-ranker',status:'pending',report_type:'rsc_ranker',original_filename:'Older pending workbook.xlsx',created_at:'2026-11-30T12:00:00Z'};
+     const done=Array.from({length:30},(_,i)=>({id:'closed-'+i,status:'approved',report_type:'rsc_ranker',original_filename:'Completed '+i+'.xlsx',created_at:day+'T12:00:00Z'}));
+     if(Array.isArray(filters.status))data=[...done,pending].filter(r=>filters.status.includes(r.status)).slice(0,maxRows);
+     else if(filters.report_type==='rsc_ranker'&&!filters.status)data=done.slice(0,maxRows);
+    }
+    if(t==='shift_submissions'&&!rep&&reviewScenario==='individual'&&filters.status==='pending')data=[{id:'submission',employee_id:'rep',report_end:day,shift_number:1,actuals:{VGA:1}}];
     if(t==='shift_logs')data=rep?(single?(shift?{shift_date:day}:null):[{shift_date:'2026-12-01'},...(shift?[{shift_date:day}]:[])]):[];
     if(t==='employee_kpis'&&rep){
      const actuals={VGA:0,UP:0,CRU:0,FN:0,INT:0,OPPS:0,EVENTS:0};
@@ -58,7 +73,7 @@ const appClient=`
     }
     if(f){
      rpcCalls.push(f);
-     if(f==='management_workflow_status')data={sales_id:posted?'report':null,sales_through:posted?day:null,sales_updated_at:posted?day+'T18:00:00Z':null,unmatched_uids:posted&&!linked?['ZZ333C']:[],sales_matching_available:true,commission_through:'2026-12-03',commission_updated_at:day+'T17:00:00Z',pending_reports:0,pending_rules:0};
+     if(f==='management_workflow_status')data={sales_id:posted?'report':null,sales_through:posted?day:null,sales_updated_at:posted?day+'T18:00:00Z':null,unmatched_uids:posted&&!linked?['ZZ333C']:[],sales_matching_available:true,commission_through:'2026-12-03',commission_updated_at:day+'T17:00:00Z',pending_reports:reviewScenario?1:0,pending_rules:0};
      if(f==='publish_sales_with_refresh'){assert.equal(args.p_rows[1].uid,'ZZ333C');assert.ok(!('reportName' in args.p_rows[1]));posted=true;data={report_id:'report',matched:1,rows:2};}
      if(f==='correct_uid_and_link_sales'){assert.equal(args.p_employee_id,'rep');assert.equal(args.p_expected_uid,'ZZ222B');assert.equal(args.p_report_uid,'ZZ333C');uid='ZZ333C';linked=true;data={status:'linked',report_end:day};}
      if(f==='set_team_display_name'){assert.equal(args.p_employee_id,'rep');alias=args.p_display_name;data={display_name:alias};}
@@ -94,6 +109,13 @@ const appClient=`
   await dialog.getByRole('checkbox').check();
   await dialog.getByRole('button',{name:'Correct UID and refresh'}).click();
   await frame.locator('#salesMatchStatus').getByText(/No PDF upload needed/).waitFor();
+  const checklist=frame.locator('#onboardingChecklist');
+  await checklist.locator('summary').click();
+  await checklist.getByText('Invite sent · Account active · Sales matched through '+day,{exact:true}).waitFor();
+  await checklist.getByText('No invite recorded · Account active · Not matched to Sales through '+day,{exact:true}).waitFor();
+  const checklistBounds=await checklist.boundingBox();
+  assert.ok(checklistBounds.x+checklistBounds.width<=width+1);
+
   assert.equal(rpcCalls.filter(x=>x==='publish_sales_with_refresh').length,1);
   const name=frame.locator('#inviteForm').getByRole('textbox',{name:'Full name',exact:true});
   await name.waitFor();
@@ -136,6 +158,30 @@ const appClient=`
   const repBox=await employee.boundingBox();
   assert.ok(repBox.x+repBox.width<=width+1);
   assert.ok(repBox.height<=88,'Today is one compact strip');
+  for(const scenario of ['older','individual']){
+   reviewScenario=scenario;
+   await page.goto(base+'/test-admin');
+   const review=frame.locator('#reportReviewHeading');
+   await frame.locator('#managementToday').getByRole('button',{name:'Review reports'}).click();
+   assert.equal(await review.evaluate(node=>node.ownerDocument.activeElement===node),true);
+   const rows=frame.locator('#pendingReportList');
+   const history=frame.locator('#dailyImportHistory');
+   assert.equal(await history.evaluate(node=>node.closest('details').open),false);
+   const cards=frame.locator('#reportWorkflowSummary');
+   await cards.getByRole('heading',{name:'Sales',exact:true}).waitFor();
+   await cards.getByText('Through Dec 4, 2026',{exact:true}).waitFor();
+   assert.equal(await cards.getByRole('heading').count(),3);
+   if(scenario==='older'){
+    await rows.getByText('Older pending workbook.xlsx',{exact:true}).waitFor();
+    assert.equal(await rows.getByRole('group').count(),1);
+    assert.doesNotMatch(await history.textContent(),/Older pending workbook/);
+    assert.match(await history.textContent(),/Completed 29/);
+   }else{
+    await frame.locator('#shiftSubmissions').getByRole('button',{name:'Approve employee snapshot'}).waitFor();
+    await frame.locator('#reportReviewStatus').getByText('Open an item below to review it.').waitFor();
+    assert.equal(await rows.getByRole('group').count(),0);
+   }
+  }
   assert.deepEqual(errors,[]);
   await page.close();
  }

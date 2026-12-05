@@ -41,6 +41,7 @@ body.dashboard-open { background: #102540; color: #f1f6ff; }
 #dashboardLoader { min-height: 180px; flex: 1; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 24px; text-align: center; color: #d1e3f5; background: var(--elevate-bg,#102540); }
 #dashboardLoader p { margin: 0; }
 #login[hidden], #sessionSplash[hidden] { display: none !important; }
+#loginForm[hidden], #loginHelp[hidden], #retrySignIn[hidden] { display: none !important; }
 #sessionSplash {
   position: fixed; inset: 0; z-index: 10; overflow: auto; display: grid;
   place-items: center; background: #102540; color: #f1f6ff; text-align: center;
@@ -53,7 +54,7 @@ body.dashboard-open { background: #102540; color: #f1f6ff; }
 #sessionSplash button { min-height: 44px; padding-inline: 16px; }
 #dailySignInStatus { color: #cbe6fe; font-size: .85rem; line-height: 1.45; margin: 12px 0 0; }
 #dailySignInStatus:empty { display: none; }
-#retryDashboard { min-height: 44px; padding-inline: 16px; }
+#retryDashboard, #retrySignIn { min-height: 44px; padding-inline: 16px; }
 .dashboard-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 16px; background: #152e4b; }
 .dashboard-toolbar nav { flex-wrap: wrap; }
 .dashboard-open > header,
@@ -95,7 +96,7 @@ body.dashboard-open { background: #102540; color: #f1f6ff; }
   </div>
   <p class="login-slogan">Own your targets. Elevate your sales.</p>
   <h1 id="loginTitle">Sign in</h1>
-  <p class="login-help">Use your Elevate account to get started.</p>
+  <p class="login-help" id="loginHelp">Use your Elevate account to get started.</p>
   <form id="loginForm">
     <label class="login-field" for="email">Email<input type="email" id="email" autocomplete="username" required></label>
     <label class="login-field" for="password">Password<input type="password" id="password" autocomplete="current-password" required></label>
@@ -105,6 +106,7 @@ body.dashboard-open { background: #102540; color: #f1f6ff; }
   <button type="button" id="requestSetup">Email me a password setup link</button>
   <p id="dailySignInStatus" role="status"></p>
   <p id="setupStatus" role="status"></p><p id="loginError" class="error" role="alert"></p>
+  <button type="button" id="retrySignIn" hidden>Try again</button>
 </section><section id="app">
 
 <dialog id="passwordDialog" aria-labelledby="passwordTitle" class="card">
@@ -134,4 +136,4 @@ setTimeout(() => {
     retrySession.hidden = false;
   }
 }, 15000);
-</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script><script src="./session.js?v=dashboard-4"></script><script src="./shell.js?v=branded-splash-1"></script></body></html>
+</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script><script src="./session.js?v=dashboard-4"></script><script src="./shell.js?v=sign-in-retry-1"></script></body></html>

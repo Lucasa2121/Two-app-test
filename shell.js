@@ -9,6 +9,7 @@ let frameTimer;
 const frame = byId('dashboard');
 const loader = byId('dashboardLoader');
 const dailyStatus = byId('dailySignInStatus');
+const allowSetupEmail = true;
 const dailyStampKey = 'elevate.daily-sign-in.v1';
 let activeDailySession = null;
 let dayExpiryTimer;
@@ -123,7 +124,7 @@ function openDashboardFrame(view) {
 }
 
 if (loader) byId('retryDashboard').onclick = () => {
-  const requested = currentView;
+  const requested = retryView || currentView;
   if (!requested) return;
   currentView = null;
   void route(requested);
@@ -131,6 +132,9 @@ if (loader) byId('retryDashboard').onclick = () => {
 
 let revision = 0;
 let signingIn = false;
+let retryView = null;
+let routeRetryPending = false;
+let shiftConsent = null;
 let undoTimer;
 let deadline = 0;
 
@@ -181,7 +185,34 @@ function showSessionSplash(visible) {
   const splash = byId('sessionSplash');
   if (splash) splash.hidden = !visible;
 }
+function clearRouteRetry() {
+  routeRetryPending = false;
+  retryView = null;
+  const retry = byId('retrySignIn');
+  if (retry) retry.hidden = true;
+  byId('loginForm').hidden = false;
+  byId('requestSetup').hidden = !allowSetupEmail;
+  byId('loginTitle').textContent = 'Sign in';
+  const help = byId('loginHelp');
+  if (help) help.hidden = false;
+}
+
+function isMissingSession(error) {
+  return error?.name === 'AuthSessionMissingError' ||
+    ['session_not_found','session_expired','refresh_token_not_found','refresh_token_already_used','bad_jwt','user_not_found'].includes(error?.code);
+}
+
+function passwordErrorMessage(error) {
+  if (error?.code === 'invalid_credentials') return 'That email and password didn’t match. Check them and try again.';
+  if (error?.status === 429 || error?.code === 'over_request_rate_limit') return 'Too many sign-in attempts. Wait a minute and try again.';
+  if (error?.code === 'email_not_confirmed') return 'Finish setup with your Elevate email link, then sign in.';
+  return 'Couldn’t sign in right now. Check your connection and try again.';
+}
+
 function lock(showLogin = true) {
+  clearRouteRetry();
+  shiftConsent = null;
+  byId('loginError').textContent = '';
   document.body.classList.remove('dashboard-open');
   document.body.classList.remove('employee-view');
   if (passwordDialog.open) passwordDialog.close();
@@ -200,21 +231,55 @@ function lock(showLogin = true) {
   showSessionSplash(!showLogin);
 }
 
+function showRouteRetry(requested) {
+  const consent = shiftConsent;
+  const view = requested || currentView || retryView;
+  lock();
+  shiftConsent = consent?.day === storeDay() ? consent : null;
+  retryView = view;
+  routeRetryPending = true;
+  byId('loginError').textContent = 'Couldn’t verify access right now. Check your connection and try again.';
+  const retry = byId('retrySignIn');
+  if (retry) retry.hidden = false;
+  byId('loginForm').hidden = true;
+  byId('requestSetup').hidden = true;
+  byId('loginTitle').textContent = 'Can’t verify access';
+  const help = byId('loginHelp');
+  if (help) help.hidden = true;
+}
+
+const retrySignIn = byId('retrySignIn');
+if (retrySignIn) retrySignIn.onclick = async () => {
+  if (signingIn || endingDailySession) return;
+  signingIn = retrySignIn.disabled = true;
+  try { await route(retryView); }
+  finally { signingIn = retrySignIn.disabled = false; }
+};
+
 async function route(requested) {
   if (checkDailySession()) return;
+  requested ||= retryView;
   const version = ++revision;
   try {
-    const {data: {user}, error} = await client.auth.getUser();
+    const {data, error} = await client.auth.getUser();
     if (version !== revision) return;
+    if (error && !isMissingSession(error)) { showRouteRetry(requested); return; }
+    const user = data?.user;
     if (!user || error) { lock(); return; }
+    if (shiftConsent?.userId !== user.id) shiftConsent = null;
     if (account && user.id !== account.user_id) { lock(false); return route(); }
     const profile = await client.from('team_profiles').select('user_id,role,active')
-      .eq('user_id', user.id).single();
+      .eq('user_id', user.id).maybeSingle();
     if (version !== revision) return;
-    if (profile.error || !profile.data?.active || !['employee','admin'].includes(profile.data.role))
-      throw Error('Your dashboard is unavailable. Contact Management to verify access.');
+    if (profile.error) { showRouteRetry(requested); return; }
+    if (profile.data?.active !== true || !['employee','admin'].includes(profile.data.role)) {
+      lock();
+      byId('loginError').textContent = 'Your dashboard is unavailable. Contact Management to verify access.';
+      return;
+    }
     const sessionResult = await client.auth.getSession();
     if (version !== revision) return;
+    if (sessionResult.error && !isMissingSession(sessionResult.error)) { showRouteRetry(requested); return; }
     const session = sessionResult.data?.session;
     if (sessionResult.error || session?.user?.id !== user.id) { lock(); return; }
     const stamp = sessionDayStamp(user,session);
@@ -224,6 +289,8 @@ async function route(requested) {
     }
     if (!activeDailySession || activeDailySession.sessionId !== stamp.sessionId ||
         activeDailySession.day !== stamp.day) watchDailySession(stamp);
+    clearRouteRetry();
+    byId('loginError').textContent = '';
     if (dailyStatus) dailyStatus.textContent = '';
     account = profile.data;
     document.body.classList.add('dashboard-open');
@@ -242,9 +309,13 @@ async function route(requested) {
     // Keep the first-paint splash visible until the requested dashboard is ready.
     if (!pendingDashboard) showSessionSplash(false);
     if (openedFromEmail && !passwordPromptShown) openPassword();
+    const consent = shiftConsent;
+    shiftConsent = null;
+    if (consent?.sessionId && consent.sessionId === stamp.sessionId && consent.userId === user.id &&
+        consent.day === stamp.day && consent.day === storeDay()) await logOnLogin(user.id);
     return account;
-  } catch (err) {
-    if (version === revision) { lock(); byId('loginError').textContent = err.message; }
+  } catch {
+    if (version === revision) showRouteRetry(requested);
   }
 }
 
@@ -255,9 +326,11 @@ function undoStatus(message, canUndo = false) {
 }
 
 async function logOnLogin(owner) {
-  const {data,error} = await client.rpc('log_my_shift');
-  if (owner !== account?.user_id) return;
-  if (error) { undoStatus('Shift logging could not be confirmed. ' + error.message); return; }
+  const stamp = activeDailySession;
+  const {data,error} = await Promise.resolve().then(() => client.rpc('log_my_shift'))
+    .catch(e => ({error:e}));
+  if (owner !== account?.user_id || stamp !== activeDailySession) return;
+  if (error) { undoStatus('Shift logging could not be confirmed. Check your shift status before trying again.'); return; }
   deadline = Date.parse(data?.undo_deadline);
   clearInterval(undoTimer);
   function tick() {
@@ -276,7 +349,6 @@ if (emailCallbackError) {
     : 'This email link could not be verified. Enter your invited email address to request a new setup link.';
 }
 
-const allowSetupEmail = true;
 byId('requestSetup').hidden = !allowSetupEmail;
 byId('requestSetup').onclick = async () => {
   if(!allowSetupEmail)return;
@@ -305,16 +377,21 @@ byId('loginForm').onsubmit = async event => {
   signingIn = true;
   const button = event.currentTarget.querySelector('button');
   const shouldLog = byId('loginShift').checked;
+  const signInDay = storeDay();
+  clearRouteRetry();
+  shiftConsent = null;
   button.disabled = true;
   byId('loginError').textContent = '';
   try {
     const {data,error} = await client.auth.signInWithPassword({email:byId('email').value.trim(),password:byId('password').value});
-    if (error) throw Error('Sign-in failed. Check your credentials.');
+    if (error) throw error;
     byId('password').value = '';
     byId('loginShift').checked = false;
-    const verified = await route();
-    if (shouldLog && verified?.user_id === data.user.id) await logOnLogin(data.user.id);
-  } catch (err) { byId('loginError').textContent = err.message; }
+    const sessionId = sessionClaims(data.session).session_id;
+    if (shouldLog && data.user?.id && typeof sessionId === 'string' && signInDay === storeDay())
+      shiftConsent = {userId:data.user.id, sessionId, day:signInDay};
+    await route();
+  } catch (err) { byId('loginError').textContent = passwordErrorMessage(err); }
   finally { signingIn = false; button.disabled = false; }
 };
 byId('undoShift').onclick = async () => {
@@ -358,11 +435,13 @@ window.addEventListener('message', event => {
   }
 });
 if (client) {
-  const recheck = () => { if (!signingIn && !checkDailySession()) void route(); };
+  const recheck = () => { if (!signingIn && !routeRetryPending && !checkDailySession()) void route(); };
   client.auth.onAuthStateChange((event,session) => {
     if (event === 'SIGNED_OUT') lock();
     else if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
-      if (account && account.user_id !== session?.user?.id) lock(false);
+      if ((account && account.user_id !== session?.user?.id) ||
+          (shiftConsent && (shiftConsent.userId !== session?.user?.id ||
+            shiftConsent.sessionId !== sessionClaims(session).session_id))) lock(false);
       setTimeout(recheck,0);
     }
   });

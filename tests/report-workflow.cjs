@@ -42,7 +42,7 @@ function harness({duplicate=false,rowError=null,refreshError=false,active=['ZZ12
  const calls=[],elements=new Map();
  const $=id=>{if(!elements.has(id))elements.set(id,{replaceChildren(){},replaceWith(){},append(){}});return elements.get(id)};
  for(const id of ['salesImport','rankerImport','commissionImport'])$(id).files=[];
- const box={$,postCommissionUpload:async()=>{calls.push('commission-posted');return true},saveIntakeFiles:async(input)=>{for(const item of input)calls.push(item.type)},
+ const box={$,reportAttemptFailures:{},renderReportOverview(){},workflowData:null,postCommissionUpload:async()=>{calls.push('commission-posted');return true},saveIntakeFiles:async(input)=>{for(const item of input)calls.push(item.type)},
   me:admin?{role:'admin',active:true}:null,
   textPages:async()=>{calls.push('parse');return pages},
   storeDay:()=> '2026-12-02',
@@ -163,7 +163,7 @@ async function testRankerReceipt(existing){
   return elements.get(id);
  };
  const ctx={
-  $,reportReceipt:(...args)=>receipt.push(args),
+  $,reportAttemptFailures:{},openReportsReview(){historyOpened=true;},reportReceipt:(...args)=>receipt.push(args),
   db:{
    auth:{getUser:async()=>({data:{user:{id:'fixture-admin'}}})},
    storage:{from:()=>({upload:async()=>({error:existing?{message:'Object already exists'}:null})})},
@@ -182,9 +182,9 @@ async function testRankerReceipt(existing){
  assert.equal(receipt.length,1);
  const [type,title,detail,action,label]=receipt[0];
  assert.equal(type,'ranker');
- assert.equal(label,'Open report history');
+ assert.equal(label,existing?'Open report history':'Review reports');
  action();
- assert.equal(details.open,true);
+ assert.equal(details.open,Boolean(existing));
  assert.equal(historyOpened,true);
  if(existing){
   assert.equal(title,'Ranker already received');

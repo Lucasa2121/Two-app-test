@@ -227,8 +227,9 @@ for(const [kind,id] of [['commission','payoutCommissionRulesFile'],['bonus','pay
  };
 }
 
-async function reviewSubmissions(){
+async function reviewSubmissions(canRender=()=>true){
   const rows=take(await db.from('shift_submissions').select('*').eq('status','pending').order('report_end',{ascending:false}));
+  if(!canRender())return rows.length;
   const root=$('shiftSubmissions');root.replaceChildren(reviewElement('h2','Individual shift reports'));root.hidden=!rows.length;
   for(const row of rows){
     const entry=reviewElement('div'),heading=reviewElement('strong',name(row.employee_id)+' · '+row.report_end+' · shift '+row.shift_number);
@@ -238,9 +239,10 @@ async function reviewSubmissions(){
         if(!confirm('Mark this employee snapshot '+state+'?'))return;
         const updated=take(await db.from('shift_submissions').update({status:state}).eq('id',row.id).eq('status','pending').select('id'));
         if(!updated.length)throw Error('Report already reviewed.');
-        await reviewSubmissions();
+        if(typeof loadReportReview==='function'){await loadReportReview();void refreshWorkflow();}else await reviewSubmissions();
       }));
     }
     root.append(entry);
   }
+  return rows.length;
 }

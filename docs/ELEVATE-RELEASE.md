@@ -179,3 +179,28 @@ shift, KPI, payout, estimate, and history rows. Shared reports, original
 uploads, store totals and audit records remain. If the employee owns shared
 uploads or is linked to records that would prevent independent store totals
 from being preserved, the app blocks deletion and explains why.
+
+## January first-use check
+
+Do not send a test invitation or fabricate live shifts, report rows, goals, or
+payouts. Use a regular approved invitation and an ordinary report cycle.
+
+1. Onboard one real rep with the name as printed in Commission Detail and
+   the correct AT&T UID. Use Goes by only for the display name. In Employee
+   Management, Onboarding checklist can confirm an invite record, active access,
+   and whether the latest current-month Sales report is linked; it does not
+   confirm email delivery or completed setup.
+2. Have the rep finish password setup and reopen Elevate from their Home Screen
+   on their own phone. Confirm they see only their own dashboard. Leave the
+   shift checkbox unchecked for login-only verification; on a real workday,
+   confirm they can log one shift and it is not duplicated.
+3. With an ordinary Sales PDF, confirm Management's store totals and the
+   rep’s private dashboard agree with their respective source rows. Check one
+   Commission Detail receipt and the period and covered-day count for that
+   rep. For a complete period, wait until the employer export includes all
+   transactions for the final earning date. A date count is not payroll
+   confirmation. Use a single-rep original if other names do not yet have
+   active matching profiles. Evaluate a new Ranker through its normal review.
+4. Check management/employee switching, ADT navigation and Copy ADT on a phone.
+   Confirm sign-in is still required on the next Eastern day. Do not interpret
+   passing the synthetic regression suite as having completed this live check.
