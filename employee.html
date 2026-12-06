@@ -1218,6 +1218,7 @@ function shiftNotice(message=''){
 async function logShift(expectedDay=storeDay()){
  if(!current||shiftRequestBusy)return;
  const owner=current.user_id,button=$('employeeLogShift');
+ let writeStarted=false;
  shiftRequestBusy=true;button.disabled=true;shiftNotice('');
  try{
   if(expectedDay!==storeDay()){shiftNotice('It’s a new day. Open Log shift again to confirm today’s date.');return;}
@@ -1229,9 +1230,10 @@ async function logShift(expectedDay=storeDay()){
   if(existing){shiftNotice('Today’s shift is already recorded.');await refresh();return;}
   // The server enforces one shift per employee per Eastern date, even when
   // a second phone submits between the check above and this request.
+  writeStarted=true;
   const {data,error}=await client.rpc('log_my_shift');
   if(error)throw error;
-  if(current?.user_id!==owner)return;
+  if(current?.user_id!==owner||storeDay()!==expectedDay)return;
   undoDeadline=Date.parse(data?.undo_deadline);
   if(!Number.isFinite(undoDeadline))throw new Error('Shift confirmation was not received');
   clearInterval(undoTimer);
@@ -1245,7 +1247,19 @@ async function logShift(expectedDay=storeDay()){
   undoTimer=setInterval(tick,250);tick();
   await refresh();
  }catch(e){
-  if(current?.user_id===owner)shiftNotice('Could not confirm your shift. Please try again.');
+  const sameScope=()=>current?.user_id===owner&&storeDay()===expectedDay;
+  if(!sameScope())return;
+  if(!writeStarted){shiftNotice('Could not check today’s shift. No new shift request was sent.');return;}
+  shiftNotice('Checking whether today’s shift was recorded…');
+  renderTodayShift(null);
+  const result=await Promise.resolve().then(()=>countShifts(expectedDay,owner)).catch(()=>null);
+  if(!sameScope())return;
+  if(result?.loggedToday){
+   renderTodayShift(true);shiftNotice('Today’s shift is recorded.');await refresh();
+  }else{
+   shiftNotice(result?'Could not confirm the shift yet. Check again in a moment.':
+    'Could not check today’s shift. Check again when the connection recovers.');
+  }
  }finally{shiftRequestBusy=false;button.disabled=false;}
 }
 

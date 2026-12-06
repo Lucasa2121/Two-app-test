@@ -326,12 +326,29 @@ function undoStatus(message, canUndo = false) {
 }
 
 async function logOnLogin(owner) {
-  const stamp = activeDailySession;
+  const stamp = activeDailySession, day = stamp?.day;
+  const sameScope = () => owner === account?.user_id && stamp === activeDailySession && day === storeDay();
+  if (!sameScope()) return;
   const {data,error} = await Promise.resolve().then(() => client.rpc('log_my_shift'))
     .catch(e => ({error:e}));
-  if (owner !== account?.user_id || stamp !== activeDailySession) return;
-  if (error) { undoStatus('Shift logging could not be confirmed. Check your shift status before trying again.'); return; }
-  deadline = Date.parse(data?.undo_deadline);
+  if (!sameScope()) return;
+  const confirmedDeadline = Date.parse(data?.undo_deadline);
+  if (error || !Number.isFinite(confirmedDeadline)) {
+    undoStatus('Checking whether today’s shift was recorded…');
+    const result = await Promise.resolve().then(() => client.from('shift_logs').select('shift_date')
+      .eq('employee_id', owner).eq('shift_date', day).eq('state', 'active').maybeSingle())
+      .catch(() => null);
+    if (!sameScope()) return;
+    if (result?.data?.shift_date === day && !result.error) {
+      undoStatus('Today’s shift is recorded.');
+      byId('dashboard').contentWindow?.dispatchEvent(new Event('shiftchange'));
+    } else {
+      undoStatus(result && !result.error ? 'Could not confirm the shift yet. Check again in a moment.'
+        : 'Could not check today’s shift. Check again when the connection recovers.');
+    }
+    return;
+  }
+  deadline = confirmedDeadline;
   clearInterval(undoTimer);
   function tick() {
     const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
