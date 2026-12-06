@@ -1389,10 +1389,7 @@ $('managementToday').addEventListener('toggle',()=>{
  if($('managementToday').open)void refreshTodayAppointments();else clearTodayAppointments();
 });
 setInterval(()=>void refreshTodayAppointments(),15000);
-$('reportPayoutHistory').addEventListener('toggle',()=>{
- if($('reportPayoutHistory').open&&me?.active&&me.role==='admin')
-  loadPayoutReview().catch(()=>{$('payoutHistory').textContent='Payout history could not be loaded. Reopen to retry.';});
-});
+$('reportPayoutHistory').addEventListener('toggle',()=>void refreshOpenPayoutHistory());
 
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTodayAppointments();else void refreshTodayAppointments();});
 window.addEventListener('pagehide',clearTodayAppointments);
@@ -1497,4 +1494,4 @@ renderFastGoals();renderFast();
 
 if(db)watchDashboardSession(db,()=>me?.user_id,()=>{clearTodayAppointments();me=null;document.body.hidden=true});
 setInterval(()=>{if(me)load().catch(()=>{})},60000);
-</script><script>(function(){function update(){const el=document.getElementById('payoutLastReportDate'),out=document.getElementById('payoutNextReportReminder');if(!el||!out)return;const v=el.value;if(!v){out.textContent='Select the latest uploaded report date to see when the next upload is due. This reminder is local to this page.';return;}const date=new Date(v+'T12:00:00');if(Number.isNaN(date.getTime()))return;date.setDate(date.getDate()+3);out.textContent='Next recommended commission and bonus report upload: '+date.toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})+'. Upload the original reports when ready. Verified uploads post automatically; conflicts are flagged in Needs review.';}document.addEventListener('change',function(e){if(e.target&&e.target.id==='payoutLastReportDate')update();});})();</script><script src="./payout-rules.js?v=automatic-bonus-1"></script><script src="./commission-detail.js?v=1"></script><script src="./payout-review.js?v=commission-status-1"></script></body></html>
+</script><script>(function(){function update(){const el=document.getElementById('payoutLastReportDate'),out=document.getElementById('payoutNextReportReminder');if(!el||!out)return;const v=el.value;if(!v){out.textContent='Select the latest uploaded report date to see when the next upload is due. This reminder is local to this page.';return;}const date=new Date(v+'T12:00:00');if(Number.isNaN(date.getTime()))return;date.setDate(date.getDate()+3);out.textContent='Next recommended commission and bonus report upload: '+date.toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})+'. Upload the original reports when ready. Verified uploads post automatically; conflicts are flagged in Needs review.';}document.addEventListener('change',function(e){if(e.target&&e.target.id==='payoutLastReportDate')update();});})();</script><script src="./payout-rules.js?v=automatic-bonus-1"></script><script src="./commission-detail.js?v=1"></script><script src="./payout-review.js?v=commission-history-2"></script></body></html>

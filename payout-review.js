@@ -160,6 +160,7 @@ async function postCommissionUpload(file){
   if(typeof reportReceipt==='function')reportReceipt('commission',title,detail);
   status.textContent=typeof reportReceipt==='function'?'':title+'. '+detail;
   if(typeof refreshWorkflow==='function')void refreshWorkflow();
+  void refreshOpenPayoutHistory();
   return true;
  }catch(e){
   const definitelyRejected=['P0001','42501','22023'].includes(e?.code);
@@ -181,23 +182,38 @@ async function showCommissionPayPeriods(history){
   history.append(reviewElement('p','Commission Detail estimates unavailable. Reopen Reports to try again.'));
   return 'unavailable';
  }
- if(!result.data.length)return 'empty';
+ if(!result.data.length){history.append(reviewElement('p','No Commission Detail estimates yet.'));return 'empty';}
  history.append(reviewElement('h4','Commission Detail estimates'));
  for(const r of result.data)history.append(reviewElement('p',name(r.employee_id)+' · '+r.period_start+' to '+r.period_end+' · Pay date '+r.pay_date+' · '+money(r.amount_cents/100)+' · '+(r.covered_days<14?'Partial ('+r.covered_days+'/14 days)':'All 14 days covered')+' · Reported through '+(r.last_report_date>r.period_end?r.period_end:r.last_report_date)));
  return 'available';
 }
 
-async function loadPayoutReview() {
+let payoutHistoryRequest=0;
+function payoutHistoryOwner(){
+ return $('reportPayoutHistory')?.open&&me?.active&&me.role==='admin'?me.user_id:null;
+}
+async function refreshOpenPayoutHistory(){
+ const owner=payoutHistoryOwner(),request=++payoutHistoryRequest;
+ if(!owner)return;
+ try{await loadPayoutReview(()=>request===payoutHistoryRequest&&payoutHistoryOwner()===owner);}
+ catch{if(request===payoutHistoryRequest&&payoutHistoryOwner()===owner)$('payoutHistory').textContent='Payout history could not be loaded. Reopen to retry.';}
+}
+async function loadPayoutReview(valid) {
   const records=take(await db.from('estimate_publications').select('*').order('period_end',{ascending:false}));
-  const history=$('payoutHistory');history.replaceChildren(reviewElement('h3','Payout history'));
+  if(!valid())return;
+  const host=$('payoutHistory'),history=reviewElement('div');
+  history.append(reviewElement('h3','Payout history'));
   for(const row of records)history.append(reviewElement('p',name(row.employee_id)+' · '+row.kind+' · '+row.period_start+' to '+row.period_end+' · '+money(row.amount)+' · estimate only'));
-  const commission=await showCommissionPayPeriods(history);
-  if(!records.length&&commission==='empty')history.append(reviewElement('p','No published estimates yet.'));
-  const automatic=await db.rpc('get_team_automatic_bonus_estimates');
+  await showCommissionPayPeriods(history);
+  if(!valid())return;
+  const automatic=await Promise.resolve().then(()=>db.rpc('get_team_automatic_bonus_estimates')).catch(()=>null);
+  if(!valid())return;
   const automaticCard=reviewElement('details');
+  automaticCard.dataset.payoutBonusHistory='true';
+  automaticCard.open=host.querySelector('[data-payout-bonus-history]')?.open??false;
   automaticCard.append(reviewElement('summary','Automatic bonus estimates'));
   const automaticRows=automatic?.data;
-  if(automatic?.error)automaticCard.append(reviewElement('p','Automatic bonus estimates could not be checked.'));
+  if(!automatic||automatic.error)automaticCard.append(reviewElement('p','Automatic bonus estimates could not be checked.'));
   else if(!Array.isArray(automaticRows)||!automaticRows.length)automaticCard.append(reviewElement('p','No automatic bonus estimates yet. An approved current Ranker and verified bonus rules are required.'));
   else for(const {employee_id,estimate:e} of automaticRows){
    if(e?.status==='tier_mismatch'){
@@ -212,7 +228,7 @@ async function loadPayoutReview() {
   }
   if(automaticCard.children.length===1)automaticCard.append(reviewElement('p','Existing published estimates are listed above.'));
   history.append(automaticCard);
-
+  host.replaceChildren(...history.children);
 }
 
 let rulesUploadBusy=false;
