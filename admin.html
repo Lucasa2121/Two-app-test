@@ -702,19 +702,36 @@ $('manualShiftDialog').addEventListener('close',()=>{
 });
 $('manualShiftForm').onsubmit=async e=>{
  e.preventDefault();
- const owner=me?.user_id,id=missedShiftTarget,day=$('manualShiftDate').value;
- if(missedShiftBusy||!owner||!id||!day)return;
- if(day>storeDay()){$('manualShiftStatus').textContent='Choose today or an earlier shift date.';return;}
- missedShiftBusy=true;$('manualShiftSave').disabled=true;$('manualShiftCancel').disabled=true;
- const current=()=>me?.user_id===owner&&missedShiftTarget===id;
+ const date=$('manualShiftDate'),status=$('manualShiftStatus'),day=date.value,owner=me?.user_id,id=missedShiftTarget;
+ const save=$('manualShiftSave'),cancel=$('manualShiftCancel'),dialog=$('manualShiftDialog');
+ if(missedShiftBusy||!owner||!me?.active||me.role!=='admin'||!id||!day||!dialog.open)return;
+ if(day>storeDay()){status.textContent='Choose today or an earlier shift date.';return;}
+ missedShiftBusy=true;save.disabled=true;cancel.disabled=true;date.readOnly=true;
+ status.textContent='Saving shift for '+day+'…';
+ const current=()=>me?.user_id===owner&&me.active&&me.role==='admin'&&missedShiftTarget===id&&dialog.open&&date.value===day;
  try{
-  const {data,error}=await db.rpc('admin_add_missed_shift',{p_employee:id,p_date:day});
+  let result;
+  try{result=await db.rpc('admin_add_missed_shift',{p_employee:id,p_date:day});}catch{result=null;}
   if(!current())return;
-  if(error||!['added','already_logged'].includes(data?.status))throw error||Error('Could not confirm the change.');
-  $('manualShiftStatus').textContent=data.status==='already_logged'?'A shift is already logged for that date. Nothing changed.':'Shift added for '+day+'.';
-  if(data.status==='added'){try{await load();}catch{/* A failed refresh does not change the confirmed save. */}}
- }catch(e){if(current())$('manualShiftStatus').textContent='Shift not added. '+(e.message||'Try again.');}
- finally{missedShiftBusy=false;$('manualShiftSave').disabled=false;$('manualShiftCancel').disabled=false;}
+  const outcome=result?.data?.status;
+  if(['42501','22023'].includes(result?.error?.code)){
+   status.textContent='Shift not added. '+(result.error.message||'Check the account and worked date.');return;
+  }
+  if(!result?.error&&['added','already_logged'].includes(outcome)){
+   status.textContent=outcome==='added'?'Shift added for '+day+'.':'A shift is already logged for '+day+'. Nothing changed.';
+  }else{
+   status.textContent='Checking whether the shift for '+day+' is recorded…';
+   const checked=await Promise.resolve().then(()=>db.from('shift_logs').select('shift_date')
+    .eq('employee_id',id).eq('shift_date',day).eq('state','active').maybeSingle()).catch(()=>null);
+   if(!current())return;
+   if(checked?.error||checked?.data?.shift_date!==day){
+    status.textContent='Could not confirm the shift for '+day+'. Check that same date in Team Snapshots before trying again.';
+    return;
+   }
+   status.textContent='A shift is recorded for '+day+'.';
+  }
+  try{await load();}catch{if(current())status.textContent+=' The dashboard could not refresh.';}
+ }finally{missedShiftBusy=false;save.disabled=false;cancel.disabled=false;date.readOnly=false;}
 };
 let onboardingRequest=0;
 function renderOnboardingRows(people,invited,loading=false){
