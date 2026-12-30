@@ -87,6 +87,9 @@ function rankerBonusActuals(headers,row,rates){
   const v=rankerNumber(row[cols[0]]);
   if(Number.isFinite(v)&&(key==='Apo'||Number.isSafeInteger(v)&&v>=0))inputs[key]=v;
  }
+ // Optional January 2027 qualification input; older workbooks remain usable.
+ const tvColumns=Object.keys(headers).filter(col=>normalizedRankerHeading(headers[col])===normalizedRankerHeading('Prem TV Sales Cnt'));
+ if(tvColumns.length===1){const tv=rankerNumber(row[tvColumns[0]]);if(Number.isSafeInteger(tv)&&tv>=0)inputs.Tv=tv;}
  for(const [key,source] of [['Protection','protAdv'],['Next','nextUp'],['Htp','htpAr']]){
   const v=rates?.[source];
   if(Number.isFinite(v)&&v>=0)inputs[key]=v*100; // Official rules use percentage points.
@@ -197,7 +200,7 @@ function verifiedRankerIntake(metadata,today){
  if(metadata?.ranker_rate_version!==1||!rows.length)diagnostics.push('Could not verify the current-month store rows and rate source.');
  if(diagnostics.length)return {diagnostics:[...new Set(diagnostics)]};
  const incomplete=rows.filter(row=>Object.keys(row.rates||{}).length<4||Object.values(row.rates||{}).some(v=>!Number.isFinite(v))
-  ||Object.keys(row.bonus_actuals||{}).length<10||!row.bonus_home_store_confirmed).length;
+  ||['Apo','Voice','Internet','Opp','Cru','Events','Fn','Protection','Next','Htp'].some(k=>!Number.isFinite(row.bonus_actuals?.[k]))||!row.bonus_home_store_confirmed).length;
  return {start,end,rows,incomplete,diagnostics:[]};
 }
 
