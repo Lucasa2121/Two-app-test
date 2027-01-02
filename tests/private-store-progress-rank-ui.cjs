@@ -38,11 +38,22 @@ const expect=async value=>{await frame.getByText(value,{exact:true}).waitFor();a
 await expect('Rank in store: #1');
 let box=await badge.boundingBox();assert.ok(box.x+box.width<=320,'rank fits a narrow phone');
 assert.equal(await frame.locator('.lights .active').textContent(),'90%');
+const checkLights=async()=>frame.locator('.lights').evaluate(lights=>{
+ const bulbs=[...lights.querySelectorAll('.bulb')], boxes=bulbs.map(b=>b.getBoundingClientRect()), active=lights.querySelector('.active');
+ if(getComputedStyle(lights).display!=='grid')throw Error('Lights are not evenly distributed');
+ if(!boxes.every(b=>b.width>=45&&Math.abs(b.width-b.height)<1.5))throw Error('Circle is too small or not round');
+ const centers=boxes.map(b=>b.left+b.width/2);
+ if(Math.abs((centers[1]-centers[0])-(centers[2]-centers[1]))>1)throw Error('Circles are unevenly spaced');
+ if(active){const rng=document.createRange();rng.selectNodeContents(active);const text=rng.getBoundingClientRect(),circle=active.getBoundingClientRect();
+ if(text.left<circle.left+3||text.right>circle.right-3||text.top<circle.top||text.bottom>circle.bottom)throw Error('Progress text overflows circle');}
+});
+await checkLights();
+
 const refresh=()=>frame.locator('body').evaluate(()=>window.dispatchEvent(new Event('shiftchange')));
-score=70;rank=2;await refresh();await expect('Rank in store: #2');
+score=70;rank=2;await refresh();await expect('Rank in store: #2');await checkLights();
 score=90;rank=1;tie=true;await refresh();await expect('Rank in store: #1 (tie)');
 box=await badge.boundingBox();assert.ok(box.x+box.width<=320,'tied rank fits a narrow phone');
-shifts=false;await refresh();await expect('Rank in store: —');
+shifts=false;await refresh();await expect('Rank in store: —');await checkLights();
 assert.deepEqual(errors,[]);
 console.log('320px Employee Dashboard: #1, #2, #1 (tie), and unranked all rendered correctly.');
 }finally{await browser.close()}

@@ -40,7 +40,7 @@ const appClient=`
   const errors=[];
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
   await page.clock.setFixedTime(new Date(day+'T18:00:00Z'));
-  let alias=null,uid='ZZ222B',posted=false,linked=false,shift=false,reviewScenario=null,includeAppointment=true,appointmentFailure=false,missedShift=null,rpcCalls=[];
+  let alias=null,canonicalName='Canonical Rep',uid='ZZ222B',posted=false,linked=false,shift=false,reviewScenario=null,includeAppointment=true,appointmentFailure=false,missedShift=null,rpcCalls=[];
   await page.route('**/*',route=>{
    const u=new URL(route.request().url()),p=u.pathname,send=(body,contentType)=>route.fulfill({body,contentType});
    if(u.origin===base&&(p==='/test-admin'||p==='/test-employee'))return send('<meta name="viewport" content="width=device-width"><body style="margin:0"><iframe style="width:100%;height:98vh;border:0" src="/'+(p==='/test-admin'?'admin':'employee')+'.html"></iframe></body>','text/html');
@@ -49,7 +49,7 @@ const appClient=`
    if(u.origin===base&&p==='/mock'){
     const {f,t,args,single,filters,sort,maxRows,rep}=JSON.parse(route.request().postData());
     const owner={user_id:'admin',full_name:'Sample Owner',display_name:null,att_uid:'ZZ111A',active:true,role:'admin'};
-    const employee={user_id:'rep',full_name:'Canonical Rep',display_name:alias,att_uid:uid,active:true,role:'employee'};
+    const employee={user_id:'rep',full_name:canonicalName,display_name:alias,att_uid:uid,active:true,role:'employee'};
     let data=single?null:[];
     if(t==='audit_events'){
      assert.equal(rep,false);
@@ -91,6 +91,7 @@ const appClient=`
      if(f==='management_workflow_status')data={sales_id:posted?'report':null,sales_through:posted?day:null,sales_updated_at:posted?day+'T18:00:00Z':null,unmatched_uids:posted&&!linked?['ZZ333C']:[],sales_matching_available:true,commission_through:'2026-12-03',commission_updated_at:day+'T17:00:00Z',pending_reports:reviewScenario?1:0,pending_rules:0};
      if(f==='publish_sales_with_refresh'){assert.equal(args.p_rows[1].uid,'ZZ333C');assert.ok(!('reportName' in args.p_rows[1]));posted=true;data={report_id:'report',matched:1,rows:2};}
      if(f==='correct_uid_and_link_sales'){assert.equal(args.p_employee_id,'rep');assert.equal(args.p_expected_uid,'ZZ222B');assert.equal(args.p_report_uid,'ZZ333C');uid='ZZ333C';linked=true;data={status:'linked',report_end:day};}
+     if(f==='set_team_report_name'){assert.equal(args.p_employee_id,'rep');assert.equal(args.p_expected_name,canonicalName);canonicalName=args.p_full_name;data={full_name:canonicalName};}
      if(f==='set_team_display_name'){assert.equal(args.p_employee_id,'rep');alias=args.p_display_name;data={display_name:alias};}
      if(f==='log_my_shift'){shift=true;data={shift_date:day,can_undo:false,undo_deadline:day+'T18:00:30Z'};}
      if(f==='admin_add_missed_shift'){assert.equal(rep,false);assert.equal(args.p_employee,'rep');assert.equal(args.p_date,'2026-12-02');data={status:missedShift?'already_logged':'added'};missedShift=args.p_date;}
@@ -201,6 +202,22 @@ const appClient=`
   await edit.getByRole('button',{name:'Save display name'}).click();
   await edit.getByText('Saved. Report matching is unchanged.').waitFor();
   await frame.getByText('Report name: Canonical Rep',{exact:true}).waitFor();
+  const rename=frame.locator('[data-edit-report-name="rep"]');
+  await rename.click();
+  const naming=frame.getByRole('dialog',{name:'Edit name'});
+  assert.equal(await naming.getByRole('textbox',{name:'Name on reports'}).inputValue(),'Canonical Rep');
+  await naming.getByRole('textbox',{name:'Name on reports'}).fill('Discarded name');
+  await naming.getByRole('button',{name:'Cancel'}).click();
+  assert.equal(rpcCalls.includes('set_team_report_name'),false);
+  await rename.click();
+  await naming.getByRole('textbox',{name:'Name on reports'}).fill('Corrected Report Name');
+  await naming.getByRole('button',{name:'Save name'}).click();
+  await naming.waitFor({state:'hidden'});
+  await frame.getByText('Report name: Corrected Report Name',{exact:true}).waitFor();
+  assert.equal(alias,'Friendly Rep');
+  assert.equal(rpcCalls.filter(x=>x==='set_team_report_name').length,1);
+  if(process.env.ELEVATE_TEST_REPORT_NAME_ONLY){ assert.deepEqual(errors,[]); await page.close(); continue; }
+
   await frame.locator('body').evaluate(()=>openEmployee('rep'));
   assert.equal(await frame.locator('#fixDate').inputValue(),day);
   await frame.locator('#detailOfficial').getByText(/Official AGT \/ ADT Results · 1 shifts/).waitFor();
